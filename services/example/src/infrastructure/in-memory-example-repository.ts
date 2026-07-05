@@ -23,9 +23,9 @@ export class InMemoryExampleRepository implements ExampleRepository {
     this.context = deps.context;
   }
 
-  async save(example: ExampleAggregate): Promise<void> {
+  async save(example: ExampleAggregate, tx?: unknown): Promise<void> {
     this.store.set(example.id.toString(), example);
-    await this.outbox.write(example.pullDomainEvents(), this.context, undefined);
+    await this.outbox.write(example.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<ExampleAggregate | null> {

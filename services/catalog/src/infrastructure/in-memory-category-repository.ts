@@ -21,9 +21,9 @@ export class InMemoryCategoryRepository implements CategoryRepository {
     this.context = deps.context;
   }
 
-  async save(category: Category): Promise<void> {
+  async save(category: Category, tx?: unknown): Promise<void> {
     this.store.set(category.id.toString(), category);
-    await this.outbox.write(category.pullDomainEvents(), this.context, undefined);
+    await this.outbox.write(category.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<Category | null> {

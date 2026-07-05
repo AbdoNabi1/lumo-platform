@@ -38,9 +38,4 @@ export abstract class AggregateRoot<TProps> extends Entity<TProps> {
     this._domainEvents.clear();
     return events;
   }
-
-  /** Clears collected events without returning them. Retained for backward compatibility. */
-  clearEvents(): void {
-    this._domainEvents.clear();
-  }
 }

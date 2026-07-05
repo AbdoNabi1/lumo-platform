@@ -1,0 +1,20 @@
+# Sprint 2.2.5 — Prometheus scrape config. Infrastructure metrics only; application metrics
+# arrive via the OTel Collector's prometheus exporter (:8889) once instrumentation lands.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: otel-collector
+    static_configs:
+      - targets: ["otel-collector:8889"] # application telemetry (future)
+      - targets: ["otel-collector:8888"] # collector self-metrics
+
+  - job_name: redpanda
+    metrics_path: /public_metrics
+    static_configs:
+      - targets: ["redpanda:9644"]

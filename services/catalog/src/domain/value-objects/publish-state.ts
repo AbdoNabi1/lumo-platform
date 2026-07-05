@@ -20,6 +20,11 @@ export class PublishState extends ValueObject<PublishStateProps> {
     return new PublishState({ value: "archived" });
   }
 
+  /** Rehydrates a persisted state value (infrastructure trusts stored data; G-12). */
+  static from(value: PublishStateValue): PublishState {
+    return new PublishState({ value });
+  }
+
   get value(): PublishStateValue {
     return this.props.value;
   }

@@ -1,5 +1,4 @@
-import { Entity, type UniqueEntityId } from "@platform/domain";
-import type { Money } from "./value-objects/money";
+import { Entity, type Money, type UniqueEntityId } from "@platform/domain";
 import type { Sku } from "./value-objects/sku";
 
 interface VariantProps {

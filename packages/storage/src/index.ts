@@ -8,6 +8,15 @@ import { createStorageHealthCheck } from "./health";
 export { createS3Client } from "./client";
 export { S3StorageService, type StorageService, type SignedUrlOptions } from "./storage";
 export { createStorageHealthCheck } from "./health";
+export { S3ObjectStorage } from "./s3-object-storage";
+export {
+  StorageKeyFactory,
+  resolveBucket,
+  type BucketPurpose,
+  type BuildKeyInput,
+  type StorageKeyFactoryDeps,
+} from "./keys";
+export { validateUpload, type UploadCandidate, type UploadPolicy } from "./upload-policy";
 
 export type BucketName = "media" | "exports" | "backups";
 

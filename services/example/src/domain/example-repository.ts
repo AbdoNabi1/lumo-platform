@@ -5,6 +5,6 @@ import type { ExampleAggregate } from "./example-aggregate";
  * pure — only `@platform/domain` + its own types). Implemented in infrastructure.
  */
 export interface ExampleRepository {
-  save(example: ExampleAggregate): Promise<void>;
-  findById(id: string): Promise<ExampleAggregate | null>;
+  save(example: ExampleAggregate, tx?: unknown): Promise<void>;
+  findById(id: string, tx?: unknown): Promise<ExampleAggregate | null>;
 }

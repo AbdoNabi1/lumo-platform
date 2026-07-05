@@ -1,13 +1,12 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { UniqueEntityId } from "@platform/domain";
+import { Money, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import { type DomainError, ValidationError } from "@platform/utils";
 import { Product } from "../domain/product";
 import type { ProductRepository } from "../domain/product-repository";
 import { MediaRef } from "../domain/value-objects/media-ref";
-import { Money } from "../domain/value-objects/money";
 import { Sku } from "../domain/value-objects/sku";
 import { Slug } from "../domain/value-objects/slug";
 import { Variant } from "../domain/variant";
@@ -84,7 +83,7 @@ export class CreateProduct implements UseCase<
       media.push(ref.value);
     }
 
-    return this.deps.unitOfWork.run<Result<CreateProductOutput, DomainError>>(async () => {
+    return this.deps.unitOfWork.run<Result<CreateProductOutput, DomainError>>(async (tx) => {
       const id = UniqueEntityId.from(this.deps.idGenerator.generate());
       const product = Product.create(id, {
         sku: sku.value,
@@ -93,7 +92,7 @@ export class CreateProduct implements UseCase<
         variants,
         media,
       });
-      await this.deps.products.save(product);
+      await this.deps.products.save(product, tx);
       return ok({ id: id.toString() });
     });
   }

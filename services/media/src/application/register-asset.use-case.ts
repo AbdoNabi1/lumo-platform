@@ -43,7 +43,7 @@ export class RegisterAsset implements UseCase<
     const contentType = ContentType.create(input.contentType);
     if (!contentType.ok) return err(contentType.error);
 
-    return this.deps.unitOfWork.run<Result<RegisterAssetOutput, DomainError>>(async () => {
+    return this.deps.unitOfWork.run<Result<RegisterAssetOutput, DomainError>>(async (tx) => {
       const id = UniqueEntityId.from(this.deps.idGenerator.generate());
       const asset = Asset.register(
         id,
@@ -52,7 +52,7 @@ export class RegisterAsset implements UseCase<
         this.deps.idGenerator.generate(),
         this.deps.clock.now(),
       );
-      await this.deps.assets.save(asset);
+      await this.deps.assets.save(asset, tx);
       return ok({ id: id.toString() });
     });
   }

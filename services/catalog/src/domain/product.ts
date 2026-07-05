@@ -43,6 +43,27 @@ export class Product extends AggregateRoot<ProductProps> {
     );
   }
 
+  /**
+   * Rebuilds a persisted product exactly as stored - no domain events raised, persisted `version`
+   * carried for optimistic locking (ADR-0003, G-12).
+   */
+  static reconstitute(
+    id: UniqueEntityId,
+    sku: Sku,
+    name: string,
+    slug: Slug,
+    status: PublishState,
+    variants: readonly Variant[],
+    media: readonly MediaRef[],
+    version: number,
+  ): Product {
+    return new Product(
+      { sku, name, slug, status, variants: [...variants], media: [...media] },
+      id,
+      version,
+    );
+  }
+
   publish(eventId: string, occurredAt: Date): void {
     if (this.props.status.isPublished) {
       throw new BusinessRuleError("Product is already published");

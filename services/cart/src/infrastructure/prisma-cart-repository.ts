@@ -1,0 +1,72 @@
+import type { Database, TransactionClient } from "@platform/db";
+import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { ConcurrencyError } from "@platform/utils";
+import type { Cart } from "../domain/cart";
+import type { CartRepository } from "../domain/cart-repository";
+import { CartMapper } from "./cart.mapper";
+
+export interface PrismaCartRepositoryDeps {
+  readonly prisma: Database;
+  readonly outbox: OutboxWriter<TransactionClient>;
+  readonly context: EventContext;
+  /** Tenant scope for every query (ADR-0008 §2) — injected by the composition root. */
+  readonly tenantId: string;
+}
+
+/**
+ * Production `CartRepository` on the `cart` schema (Postgres is the durable source of truth;
+ * Redis fronts it in Step 3). Optimistic locking on the cart row; the mutable line set is
+ * replaced in the same transaction; outbox append shares the transaction (ADR-0003).
+ */
+export class PrismaCartRepository implements CartRepository {
+  private readonly deps: PrismaCartRepositoryDeps;
+
+  constructor(deps: PrismaCartRepositoryDeps) {
+    this.deps = deps;
+  }
+
+  async save(cart: Cart, tx?: unknown): Promise<void> {
+    const client = this.requireTx(tx);
+    const tenantId = this.deps.tenantId;
+    const cartId = cart.id.toString();
+
+    if (cart.version === 0) {
+      await client.cart.create({ data: CartMapper.toCartRow(cart, tenantId) });
+    } else {
+      const updated = await client.cart.updateMany({
+        where: { id: cartId, tenantId, version: cart.version },
+        data: { status: cart.status, version: { increment: 1 } },
+      });
+      if (updated.count === 0) {
+        throw new ConcurrencyError(
+          `Cart ${cartId} was modified concurrently (expected version ${cart.version})`,
+        );
+      }
+      await client.cartItem.deleteMany({ where: { cartId, tenantId } });
+    }
+    const items = CartMapper.toItemRows(cart, tenantId);
+    if (items.length > 0) {
+      await client.cartItem.createMany({ data: items });
+    }
+
+    await this.deps.outbox.write(cart.pullDomainEvents(), this.deps.context, client);
+  }
+
+  async findById(id: string, tx?: unknown): Promise<Cart | null> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const row = await client.cart.findFirst({
+      where: { id, tenantId: this.deps.tenantId },
+      include: { items: true },
+    });
+    return row === null ? null : CartMapper.toDomain(row, row.items);
+  }
+
+  private requireTx(tx: unknown): TransactionClient {
+    if (tx === undefined || tx === null) {
+      throw new Error(
+        "PrismaCartRepository.save requires the unit of work's transaction client (ADR-0003).",
+      );
+    }
+    return tx as TransactionClient;
+  }
+}

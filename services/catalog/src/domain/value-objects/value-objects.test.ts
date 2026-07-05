@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { Money } from "./money";
 import { Sku } from "./sku";
 import { Slug } from "./slug";
 
@@ -15,13 +14,5 @@ describe("Slug", () => {
     expect(Slug.create("red-wagon").ok).toBe(true);
     expect(Slug.create("Red Wagon").ok).toBe(false);
     expect(Slug.create("-leading").ok).toBe(false);
-  });
-});
-
-describe("Money", () => {
-  it("requires integer minor units and a 3-letter ISO currency", () => {
-    expect(Money.create(1999, "USD").ok).toBe(true);
-    expect(Money.create(19.99, "USD").ok).toBe(false);
-    expect(Money.create(100, "us").ok).toBe(false);
   });
 });

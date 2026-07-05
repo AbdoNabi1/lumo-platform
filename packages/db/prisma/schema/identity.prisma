@@ -1,0 +1,54 @@
+// `identity` schema — Customer (+Address, +ConsentRecord) (services/identity).
+// Email uniqueness is PER TENANT (ADR-0008) — this unique index replaces the in-memory scan
+// (D-032 trade-off repaid). PII encryption at rest (G-4) lands as column-level changes here.
+
+model Customer {
+  id        String    @id @db.Uuid
+  tenantId  String    @map("tenant_id")
+  email     String // stored trimmed + lower-cased (domain `Email` VO)
+  name      String
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at") // GDPR erasure = anonymize + soft delete (G-25)
+
+  addresses Address[]
+  consents  ConsentRecord[]
+
+  @@unique([tenantId, email])
+  @@map("customers")
+  @@schema("identity")
+}
+
+model Address {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id")
+  customerId String   @map("customer_id") @db.Uuid
+  line1      String
+  city       String
+  postalCode String   @map("postal_code")
+  country    String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("addresses")
+  @@schema("identity")
+}
+
+/// Append-only consent log (D-032): consent state is DERIVED from the latest record per scope.
+model ConsentRecord {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id")
+  customerId String   @map("customer_id") @db.Uuid
+  scope      String // marketing | analytics | data_sharing (domain-enforced)
+  granted    Boolean
+  occurredAt DateTime @map("occurred_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, scope, occurredAt])
+  @@map("consent_records")
+  @@schema("identity")
+}

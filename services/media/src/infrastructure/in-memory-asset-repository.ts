@@ -18,9 +18,9 @@ export class InMemoryAssetRepository implements AssetRepository {
     this.context = deps.context;
   }
 
-  async save(asset: Asset): Promise<void> {
+  async save(asset: Asset, tx?: unknown): Promise<void> {
     this.store.set(asset.id.toString(), asset);
-    await this.outbox.write(asset.pullDomainEvents(), this.context, undefined);
+    await this.outbox.write(asset.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<Asset | null> {

@@ -1,0 +1,81 @@
+import type { Database, TransactionClient } from "@platform/db";
+import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { ConcurrencyError } from "@platform/utils";
+import type { PaymentIntent } from "../domain/payment-intent";
+import type { PaymentIntentRepository } from "../domain/payment-intent-repository";
+import { PaymentIntentMapper } from "./payment-intent.mapper";
+
+export interface PrismaPaymentIntentRepositoryDeps {
+  readonly prisma: Database;
+  readonly outbox: OutboxWriter<TransactionClient>;
+  readonly context: EventContext;
+  /** Tenant scope for every query (ADR-0008 §2) — injected by the composition root. */
+  readonly tenantId: string;
+}
+
+/**
+ * Production `PaymentIntentRepository` on the `payments` schema. Charges/refunds are append-only
+ * (`skipDuplicates`, PK = entity id — the financial trail is never rewritten). Optimistic
+ * locking + same-transaction outbox per ADR-0003. Only `psp_token` is stored — card data never
+ * touches this schema (G-27).
+ */
+export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
+  private readonly deps: PrismaPaymentIntentRepositoryDeps;
+
+  constructor(deps: PrismaPaymentIntentRepositoryDeps) {
+    this.deps = deps;
+  }
+
+  async save(intent: PaymentIntent, tx?: unknown): Promise<void> {
+    const client = this.requireTx(tx);
+    const tenantId = this.deps.tenantId;
+    const intentId = intent.id.toString();
+
+    if (intent.version === 0) {
+      await client.paymentIntent.create({
+        data: PaymentIntentMapper.toIntentRow(intent, tenantId),
+      });
+    } else {
+      const updated = await client.paymentIntent.updateMany({
+        where: { id: intentId, tenantId, version: intent.version },
+        data: { status: intent.status.value, version: { increment: 1 } },
+      });
+      if (updated.count === 0) {
+        throw new ConcurrencyError(
+          `PaymentIntent ${intentId} was modified concurrently (expected version ${intent.version})`,
+        );
+      }
+    }
+    const charges = PaymentIntentMapper.toChargeRows(intent, tenantId);
+    if (charges.length > 0) {
+      await client.charge.createMany({ data: charges, skipDuplicates: true });
+    }
+    const refunds = PaymentIntentMapper.toRefundRows(intent, tenantId);
+    if (refunds.length > 0) {
+      await client.refund.createMany({ data: refunds, skipDuplicates: true });
+    }
+
+    await this.deps.outbox.write(intent.pullDomainEvents(), this.deps.context, client);
+  }
+
+  async findById(id: string, tx?: unknown): Promise<PaymentIntent | null> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const row = await client.paymentIntent.findFirst({
+      where: { id, tenantId: this.deps.tenantId },
+      include: {
+        charges: { orderBy: { occurredAt: "asc" } },
+        refunds: { orderBy: { occurredAt: "asc" } },
+      },
+    });
+    return row === null ? null : PaymentIntentMapper.toDomain(row, row.charges, row.refunds);
+  }
+
+  private requireTx(tx: unknown): TransactionClient {
+    if (tx === undefined || tx === null) {
+      throw new Error(
+        "PrismaPaymentIntentRepository.save requires the unit of work's transaction client (ADR-0003).",
+      );
+    }
+    return tx as TransactionClient;
+  }
+}

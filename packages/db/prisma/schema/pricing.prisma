@@ -1,0 +1,36 @@
+// `pricing` schema — PriceList, Price (services/pricing).
+// Price ↔ PriceList are distinct aggregates: the reference is a bare indexed column, not an FK.
+
+model PriceList {
+  id        String    @id @db.Uuid
+  tenantId  String    @map("tenant_id")
+  name      String
+  currency  String
+  status    String // draft | active (domain-enforced)
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@unique([tenantId, name])
+  @@index([tenantId, status])
+  @@map("price_lists")
+  @@schema("pricing")
+}
+
+model Price {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id")
+  productRef   String   @map("product_ref") // bare id into Catalog — never an FK
+  priceListRef String?  @map("price_list_ref") @db.Uuid
+  amountMinor  Int      @map("amount_minor")
+  currency     String
+  version      Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId, productRef])
+  @@index([tenantId, priceListRef])
+  @@map("prices")
+  @@schema("pricing")
+}

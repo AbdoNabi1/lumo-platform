@@ -1,0 +1,62 @@
+import type { Authenticator, Cache, IdempotencyKeyStore, RateLimiter } from "@platform/contracts";
+import { HealthRegistry } from "@platform/health";
+import {
+  createHttpServer,
+  headerTenantResolver,
+  registerRoutes,
+  type HttpServerDeps,
+} from "@platform/http";
+import type { FastifyInstance } from "fastify";
+import { logger } from "@platform/utils";
+import { AllowAllAccessControl } from "../infrastructure/allow-all-access-control";
+import { InMemoryAuditTrail } from "../infrastructure/in-memory-audit-trail";
+import { AdminGuard } from "../interfaces/admin-guard";
+import { wireAdmin, type AdminWiringDeps } from "../composition";
+import { adminRoutes } from "./admin-routes";
+
+export interface AdminHttpDeps extends AdminWiringDeps {
+  readonly authenticator: Authenticator;
+  readonly rateLimiter: RateLimiter;
+  readonly idempotencyKeys: IdempotencyKeyStore;
+  readonly responseCache: Cache;
+  readonly health?: HealthRegistry;
+}
+
+/**
+ * The admin API composition root (Sprint 2.6): wires the Phase-1 admin facade behind the
+ * production HTTP transport. `AdminGuard` (ADR-0007/0009) IS the transport's permission guard —
+ * one policy engine, injected structurally (packages never import apps). Tenant resolution is
+ * header-based for this internal surface (behind authentication); the storefront tier resolves
+ * by domain (doc 25 §3). In production the composition receives Ory/Redis adapters; tests
+ * inject fakes — the transport cannot tell the difference, which is the point.
+ */
+export async function createAdminHttpApi(deps: AdminHttpDeps): Promise<FastifyInstance> {
+  const admin = wireAdmin(deps);
+  const guard = new AdminGuard({
+    accessControl: deps.accessControl ?? new AllowAllAccessControl(),
+    auditTrail: deps.auditTrail ?? new InMemoryAuditTrail(),
+    clock: deps.clock,
+  });
+
+  const httpDeps: HttpServerDeps = {
+    logger,
+    idGenerator: deps.idGenerator,
+    authenticator: deps.authenticator,
+    guard,
+    tenantResolvers: [headerTenantResolver],
+    rateLimiter: deps.rateLimiter,
+    rateLimit: { limit: 300, windowMs: 60_000 },
+    idempotencyKeys: deps.idempotencyKeys,
+    responseCache: deps.responseCache,
+    health: deps.health ?? new HealthRegistry(),
+    api: {
+      title: "Lumo Admin API",
+      description: "Backoffice API over the Phase-1 admin facade (v1).",
+    },
+  };
+
+  const app = createHttpServer(httpDeps);
+  await registerRoutes(app, httpDeps, adminRoutes(admin));
+  await app.ready();
+  return app;
+}

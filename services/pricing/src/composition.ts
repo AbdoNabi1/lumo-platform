@@ -41,6 +41,7 @@ export function wirePricing(deps: PricingWiringDeps): WiredPricing {
     translator: new PricingEventTranslator(),
     serializer: deps.serializer,
     clock: deps.clock,
+    producer: "pricing",
   });
   const context = rootEventContext(deps.idGenerator);
 

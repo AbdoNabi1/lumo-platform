@@ -1,12 +1,11 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { UniqueEntityId } from "@platform/domain";
+import { ProductRef, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import type { DomainError } from "@platform/utils";
 import { InventoryItem } from "../domain/inventory-item";
 import type { InventoryItemRepository } from "../domain/inventory-item-repository";
-import { ProductRef } from "../domain/value-objects/product-ref";
 import { Quantity } from "../domain/value-objects/quantity";
 import { WarehouseId } from "../domain/value-objects/warehouse-id";
 
@@ -43,10 +42,11 @@ export class ReceiveStock implements UseCase<ReceiveStockInput, ReceiveStockOutp
     const quantity = Quantity.create(input.quantity);
     if (!quantity.ok) return err(quantity.error);
 
-    return this.deps.unitOfWork.run<Result<ReceiveStockOutput, DomainError>>(async () => {
+    return this.deps.unitOfWork.run<Result<ReceiveStockOutput, DomainError>>(async (tx) => {
       const existing = await this.deps.items.findByProductAndWarehouse(
         product.value.value,
         warehouse.value.value,
+        tx,
       );
       const item =
         existing ??
@@ -57,7 +57,7 @@ export class ReceiveStock implements UseCase<ReceiveStockInput, ReceiveStockOutp
         );
 
       item.receive(quantity.value, this.deps.idGenerator.generate(), this.deps.clock.now());
-      await this.deps.items.save(item);
+      await this.deps.items.save(item, tx);
       return ok({ available: item.stockLevel.available });
     });
   }

@@ -43,6 +43,12 @@ export interface WriteRepository<TEntity, TId> {
 /**
  * A transaction boundary that exposes the transaction-scoped context to the work callback
  * (e.g. a Prisma interactive transaction client). Implemented by an infrastructure adapter.
+ *
+ * Seam contract (ADR-0003): the use case receives `context` from `run` and passes it to **every**
+ * repository call inside the boundary (`repo.save(aggregate, tx)`, `repo.findById(id, tx)`).
+ * Repository ports accept it as a trailing optional `tx?: unknown`; adapters that need a real
+ * transaction (Prisma) narrow it and MUST fail loudly when it is missing, so the aggregate write
+ * and its outbox append always commit atomically. The in-memory adapters ignore it.
  */
 export interface TransactionalUnitOfWork<TContext> {
   run<T>(work: (context: TContext) => Promise<T>): Promise<T>;

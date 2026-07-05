@@ -47,6 +47,7 @@ export function wireCatalog(deps: CatalogWiringDeps): WiredCatalog {
     translator: new CatalogEventTranslator(),
     serializer: deps.serializer,
     clock: deps.clock,
+    producer: "catalog",
   });
   const context = rootEventContext(deps.idGenerator);
 

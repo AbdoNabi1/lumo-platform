@@ -1,0 +1,100 @@
+import { wireCatalog } from "@platform/catalog";
+import type { AccessControl, AuditTrail, Clock, IdGenerator } from "@platform/contracts";
+import type { EventSerializer } from "@platform/domain-events";
+import { wireIdentity } from "@platform/identity";
+import { wireInventory } from "@platform/inventory";
+import { wireOrders } from "@platform/orders";
+import { wirePricing } from "@platform/pricing";
+import { AllowAllAccessControl } from "./infrastructure/allow-all-access-control";
+import { InMemoryAuditTrail } from "./infrastructure/in-memory-audit-trail";
+import { AdminGuard } from "./interfaces/admin-guard";
+import { CustomersAdminController } from "./interfaces/customers.admin-controller";
+import { InventoryAdminController } from "./interfaces/inventory.admin-controller";
+import { OrdersAdminController } from "./interfaces/orders.admin-controller";
+import { PricingAdminController } from "./interfaces/pricing.admin-controller";
+import { ProductsAdminController } from "./interfaces/products.admin-controller";
+
+export interface AdminWiringDeps {
+  readonly serializer: EventSerializer;
+  readonly idGenerator: IdGenerator;
+  readonly clock: Clock;
+  /**
+   * RBAC decision point for every admin action (ADR-0007). Defaults to the permissive
+   * `AllowAllAccessControl` until the real provider (Ory/Keto, Phase 2) is wired — swapping it is
+   * a composition change only; controller signatures stay frozen.
+   */
+  readonly accessControl?: AccessControl;
+  /**
+   * Immutable audit sink for every authorization decision (ADR-0009). Defaults to the in-memory
+   * trail; the production adapter appends `audit.entry.recorded` through the outbox.
+   */
+  readonly auditTrail?: AuditTrail;
+}
+
+export interface WiredAdmin {
+  /** Products screen → Catalog. */
+  readonly products: ProductsAdminController;
+  /** Inventory screen → Inventory. */
+  readonly inventory: InventoryAdminController;
+  /** Orders screen → Orders. */
+  readonly orders: OrdersAdminController;
+  /** Customers screen → Identity. */
+  readonly customers: CustomersAdminController;
+  /** Discounts + Coupons screens → Pricing. */
+  readonly pricing: PricingAdminController;
+  /** Drains every wired context's outbox once; returns the total number of events published. */
+  readonly drainOutbox: () => Promise<number>;
+  /** Integration-event types delivered so far across all wired contexts (for demonstration/tests). */
+  readonly deliveredEventTypes: readonly string[];
+}
+
+interface DrainableContext {
+  readonly drainOutbox: () => Promise<number>;
+  readonly deliveredEventTypes: readonly string[];
+}
+
+/**
+ * Composition root for the admin application. Wires the Phase-1 admin screens (Products, Inventory,
+ * Orders, Customers, Discounts/Coupons) to their owning contexts by composing each context and
+ * exposing a screen-oriented facade. Framework-agnostic (no HTTP server) — an HTTP/RPC transport
+ * adapter for the frozen admin UI is deferred. Adds no business behaviour; each context keeps its own
+ * in-memory persistence + outbox. Serializer/id/clock are injected and shared across contexts.
+ */
+export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
+  const catalog = wireCatalog(deps);
+  const inventory = wireInventory(deps);
+  const orders = wireOrders(deps);
+  const identity = wireIdentity(deps);
+  const pricing = wirePricing(deps);
+  const accessControl = deps.accessControl ?? new AllowAllAccessControl();
+  const auditTrail = deps.auditTrail ?? new InMemoryAuditTrail();
+  const guard = new AdminGuard({ accessControl, auditTrail, clock: deps.clock });
+
+  const contexts: readonly DrainableContext[] = [catalog, inventory, orders, identity, pricing];
+
+  return {
+    products: new ProductsAdminController({
+      products: catalog.products,
+      categories: catalog.categories,
+      guard,
+    }),
+    inventory: new InventoryAdminController({ inventory: inventory.inventory, guard }),
+    orders: new OrdersAdminController({ orders: orders.orders, guard }),
+    customers: new CustomersAdminController({ customers: identity.customers, guard }),
+    pricing: new PricingAdminController({
+      prices: pricing.prices,
+      priceLists: pricing.priceLists,
+      guard,
+    }),
+    drainOutbox: async () => {
+      let total = 0;
+      for (const context of contexts) {
+        total += await context.drainOutbox();
+      }
+      return total;
+    },
+    get deliveredEventTypes(): readonly string[] {
+      return contexts.flatMap((context) => [...context.deliveredEventTypes]);
+    },
+  };
+}

@@ -15,6 +15,17 @@ export class PriceList extends AggregateRoot<PriceListProps> {
     return new PriceList({ name, currency, status: "draft" }, id);
   }
 
+  /** Rebuilds a persisted list - no events, persisted `version` carried (ADR-0003, G-12). */
+  static reconstitute(
+    id: UniqueEntityId,
+    name: string,
+    currency: Currency,
+    status: PriceListStatus,
+    version: number,
+  ): PriceList {
+    return new PriceList({ name, currency, status }, id, version);
+  }
+
   activate(): void {
     if (this.props.status === "active") {
       throw new BusinessRuleError("Price list is already active");

@@ -39,8 +39,8 @@ export class UpdateProduct implements UseCase<
     const slug = Slug.create(input.slug);
     if (!slug.ok) return err(slug.error);
 
-    return this.deps.unitOfWork.run<Result<UpdateProductOutput, DomainError>>(async () => {
-      const product = await this.deps.products.findById(input.productId);
+    return this.deps.unitOfWork.run<Result<UpdateProductOutput, DomainError>>(async (tx) => {
+      const product = await this.deps.products.findById(input.productId, tx);
       if (product === null) {
         return err(new NotFoundError("Product not found"));
       }
@@ -51,7 +51,7 @@ export class UpdateProduct implements UseCase<
         this.deps.idGenerator.generate(),
         this.deps.clock.now(),
       );
-      await this.deps.products.save(product);
+      await this.deps.products.save(product, tx);
       return ok({ id: product.id.toString() });
     });
   }

@@ -12,6 +12,11 @@ export class Category extends AggregateRoot<CategoryProps> {
     return new Category({ name, slug }, id);
   }
 
+  /** Rebuilds a persisted category - no events, persisted `version` carried (ADR-0003, G-12). */
+  static reconstitute(id: UniqueEntityId, name: string, slug: Slug, version: number): Category {
+    return new Category({ name, slug }, id, version);
+  }
+
   get name(): string {
     return this.props.name;
   }

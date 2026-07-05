@@ -1,11 +1,10 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { Money } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import { type DomainError, NotFoundError } from "@platform/utils";
 import type { PriceRepository } from "../domain/price-repository";
-import { Currency } from "../domain/value-objects/currency";
-import { Money } from "../domain/value-objects/money";
 
 export interface ChangePriceInput {
   readonly priceId: string;
@@ -33,19 +32,17 @@ export class ChangePrice implements UseCase<ChangePriceInput, ChangePriceOutput,
   }
 
   async execute(input: ChangePriceInput): Promise<Result<ChangePriceOutput, DomainError>> {
-    const currency = Currency.create(input.currency);
-    if (!currency.ok) return err(currency.error);
-    const amount = Money.create(input.amountMinor, currency.value);
+    const amount = Money.create(input.amountMinor, input.currency);
     if (!amount.ok) return err(amount.error);
 
-    return this.deps.unitOfWork.run<Result<ChangePriceOutput, DomainError>>(async () => {
-      const price = await this.deps.prices.findById(input.priceId);
+    return this.deps.unitOfWork.run<Result<ChangePriceOutput, DomainError>>(async (tx) => {
+      const price = await this.deps.prices.findById(input.priceId, tx);
       if (price === null) {
         return err(new NotFoundError("Price not found"));
       }
 
       price.change(amount.value, this.deps.idGenerator.generate(), this.deps.clock.now());
-      await this.deps.prices.save(price);
+      await this.deps.prices.save(price, tx);
       return ok({ id: price.id.toString() });
     });
   }

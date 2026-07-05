@@ -1,0 +1,18 @@
+// `checkout` schema — CheckoutSession (services/checkout).
+
+model CheckoutSession {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id")
+  cartRef     String   @map("cart_ref") // bare id into Cart — never an FK
+  customerRef String   @map("customer_ref") // bare id into Identity — never an FK
+  state       String // started | completed | failed (domain-enforced)
+  orderRef    String?  @map("order_ref") // bare id into Orders — never an FK
+  version     Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId, cartRef])
+  @@index([tenantId, state])
+  @@map("checkout_sessions")
+  @@schema("checkout")
+}

@@ -1,13 +1,28 @@
-# Local development environment. Run from the repo root:
-#   docker compose -f infrastructure/docker/docker-compose.yml up
+# ─────────────────────────────────────────────────────────────────────────────────────────
+# Lumo platform — local/production-parity infrastructure stack (Sprint 2.2.5).
+# Run from the repo root:
+#   docker compose -f infrastructure/docker/docker-compose.yml up -d
+# Operations guide: infrastructure/docker/README.md
+# Topology rationale: docs/architecture/26-infrastructure-topology.md
 #
 # Credentials below are LOCAL DEVELOPMENT ONLY. Production secrets come from the secret
 # manager / Vault (docs/architecture/14) — never from committed compose files.
+#
+# Networks (least privilege): `data` (stateful stores + app), `messaging` (broker plane),
+# `observability` (telemetry plane), `tools` (operator UIs). A service joins only the planes
+# it needs; operator UIs never join the messaging plane unless they operate it.
+# ─────────────────────────────────────────────────────────────────────────────────────────
 
 name: lumo
 
 networks:
-  lumo:
+  data:
+    driver: bridge
+  messaging:
+    driver: bridge
+  observability:
+    driver: bridge
+  tools:
     driver: bridge
 
 volumes:
@@ -15,11 +30,35 @@ volumes:
   redis-data:
   clickhouse-data:
   minio-data:
+  redpanda-data:
+  prometheus-data:
+  grafana-data:
+  loki-data:
+  tempo-data:
+  pgadmin-data:
+  redisinsight-data:
 
 services:
+  # ── Data plane ─────────────────────────────────────────────────────────────────────────
+
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    # Logical replication ON from day one: Debezium streams `platform.outbox` via CDC
+    # (docs/architecture/05 §1.1). Replica/PITR settings are prepared, not enabled —
+    # archive_mode stays off locally; production turns it on with a WAL archive target.
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_wal_senders=8
+      - -c
+      - max_replication_slots=8
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - max_connections=200
     environment:
       POSTGRES_USER: lumo
       POSTGRES_PASSWORD: lumo
@@ -28,19 +67,33 @@ services:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U lumo -d lumo"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 1g
     networks:
-      - lumo
+      - data
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory",
+        "256mb",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
     ports:
       - "6379:6379"
     volumes:
@@ -50,8 +103,12 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 384m
     networks:
-      - lumo
+      - data
 
   clickhouse:
     image: clickhouse/clickhouse-server:24.8-alpine
@@ -70,13 +127,18 @@ services:
         soft: 262144
         hard: 262144
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8123/ping || exit 1"]
+      test:
+        ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8123/ping || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 1g
     networks:
-      - lumo
+      - data
 
   minio:
     image: minio/minio:latest
@@ -96,9 +158,15 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
     networks:
-      - lumo
+      - data
 
+  # Bucket conventions (docs/architecture/26 §5): media (served via signed URLs), exports/
+  # imports (short-lifecycle transfer areas, 30-day expiry), backups (versioned, long retention).
   createbuckets:
     image: minio/mc:latest
     depends_on:
@@ -109,9 +177,335 @@ services:
       - -c
       - >
         mc alias set local http://minio:9000 minioadmin minioadmin &&
-        mc mb --ignore-existing local/media local/exports local/backups
+        mc mb --ignore-existing local/media local/exports local/imports local/backups &&
+        mc version enable local/backups &&
+        (mc ilm rule add local/exports --expire-days 30 2>/dev/null || true) &&
+        (mc ilm rule add local/imports --expire-days 30 2>/dev/null || true)
     networks:
-      - lumo
+      - data
+
+  # ── Messaging plane ────────────────────────────────────────────────────────────────────
+
+  redpanda:
+    image: redpandadata/redpanda:v24.2.7
+    restart: unless-stopped
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+      - --pandaproxy-addr=0.0.0.0:8082
+      - --advertise-pandaproxy-addr=localhost:8082
+      - --rpc-addr=0.0.0.0:33145
+      - --advertise-rpc-addr=redpanda:33145
+    ports:
+      - "19092:19092" # Kafka API (host clients)
+      - "8082:8082" # HTTP proxy
+      - "9644:9644" # Admin API / Prometheus metrics
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health --exit-when-healthy || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 1536m
+    networks:
+      - messaging
+      - observability
+
+  # Topic bootstrap: business topics per docs/architecture/20 §1.1 + per-topic `.retry`/`.dlq`
+  # companions (docs/architecture/05 §2). Idempotent — safe to re-run.
+  redpanda-topics:
+    image: redpandadata/redpanda:v24.2.7
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "/bootstrap/bootstrap-topics.sh"]
+    environment:
+      REDPANDA_BROKERS: redpanda:9092
+    volumes:
+      - ./redpanda/bootstrap-topics.sh:/bootstrap/bootstrap-topics.sh:ro
+    networks:
+      - messaging
+
+  redpanda-console:
+    image: redpandadata/console:v2.7.2
+    restart: unless-stopped
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      CONNECT_ENABLED: "true"
+      CONNECT_CLUSTERS_NAME: lumo-connect
+      CONNECT_CLUSTERS_URL: http://debezium:8083
+    ports:
+      - "8085:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    networks:
+      - messaging
+      - tools
+
+  debezium:
+    image: debezium/connect:2.7
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: redpanda:9092
+      GROUP_ID: lumo-connect
+      CONFIG_STORAGE_TOPIC: _connect.configs
+      OFFSET_STORAGE_TOPIC: _connect.offsets
+      STATUS_STORAGE_TOPIC: _connect.status
+      CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      STATUS_STORAGE_REPLICATION_FACTOR: "1"
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8083/connectors || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    networks:
+      - messaging
+      - data
+
+  apicurio:
+    image: apicurio/apicurio-registry-sql:2.6.5.Final
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      REGISTRY_DATASOURCE_URL: jdbc:postgresql://postgres:5432/apicurio
+      REGISTRY_DATASOURCE_USERNAME: apicurio
+      REGISTRY_DATASOURCE_PASSWORD: apicurio
+    ports:
+      - "8086:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+    networks:
+      - messaging
+      - data
+
+  # ── Observability plane (infrastructure bootstrap only — application instrumentation is
+  #    a later sprint; the collector's OTLP endpoints are the prepared seam) ──────────────
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.115.1
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317" # OTLP gRPC (applications send here)
+      - "4318:4318" # OTLP HTTP
+    depends_on:
+      - tempo
+      - loki
+    read_only: true
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    networks:
+      - observability
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --no-verbose --tries=1 --spider http://localhost:9090/-/healthy || exit 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    networks:
+      - observability
+      - messaging
+
+  loki:
+    image: grafana/loki:3.2.1
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    user: "10001"
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3100/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    networks:
+      - observability
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    user: "10001"
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    expose:
+      - "3200" # query API (Grafana, observability network only)
+      - "4317" # OTLP gRPC from the collector
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    networks:
+      - observability
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3001:3000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --no-verbose --tries=1 --spider http://localhost:3000/api/health || exit 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    networks:
+      - observability
+      - tools
+
+  # ── Operator tools ─────────────────────────────────────────────────────────────────────
+
+  mailpit:
+    image: axllent/mailpit:v1.21.5
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP (applications send here)
+      - "8025:8025" # Web UI
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    networks:
+      - data
+      - tools
+
+  pgadmin:
+    image: dpage/pgadmin4:8.13
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@lumo.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    ports:
+      - "5050:80"
+    deploy:
+      resources:
+        limits:
+          memory: 384m
+    networks:
+      - data
+      - tools
+
+  redisinsight:
+    image: redis/redisinsight:2.60
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - redisinsight-data:/data
+    ports:
+      - "5540:5540"
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    networks:
+      - data
+      - tools
+
+  # ── Application (walking-skeleton web; joins only the planes it uses) ─────────────────
 
   web:
     build:
@@ -136,4 +530,6 @@ services:
       retries: 3
       start_period: 20s
     networks:
-      - lumo
+      - data
+      - messaging
+      - observability

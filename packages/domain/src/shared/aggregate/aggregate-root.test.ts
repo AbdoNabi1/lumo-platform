@@ -26,13 +26,13 @@ class Order extends AggregateRoot<OrderProps> {
 }
 
 describe("AggregateRoot", () => {
-  it("collects and clears domain events", () => {
+  it("collects domain events until they are pulled", () => {
     const order = Order.create(100, UniqueEntityId.from("o-1"));
     expect(order.domainEvents).toHaveLength(0);
     order.place("evt-1", new Date("2026-06-28T00:00:00.000Z"));
     expect(order.domainEvents).toHaveLength(1);
     expect(order.domainEvents[0]?.eventName).toBe("order.placed");
-    order.clearEvents();
+    order.pullDomainEvents();
     expect(order.domainEvents).toHaveLength(0);
   });
 
@@ -44,7 +44,7 @@ describe("AggregateRoot", () => {
     const order = Order.create(1, UniqueEntityId.from("o-3"));
     order.place("e", new Date(0));
     const snapshot = order.domainEvents;
-    order.clearEvents();
+    order.pullDomainEvents();
     expect(snapshot).toHaveLength(1);
   });
 

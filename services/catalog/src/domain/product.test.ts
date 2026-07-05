@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { BusinessRuleError, Money, UniqueEntityId } from "@platform/domain";
 import { Product } from "./product";
 import { Variant } from "./variant";
-import { Money } from "./value-objects/money";
 import { Sku } from "./value-objects/sku";
 import { Slug } from "./value-objects/slug";
 

@@ -39,10 +39,10 @@ export class CreatePriceList implements UseCase<
     const currency = Currency.create(input.currency);
     if (!currency.ok) return err(currency.error);
 
-    return this.deps.unitOfWork.run<Result<CreatePriceListOutput, DomainError>>(async () => {
+    return this.deps.unitOfWork.run<Result<CreatePriceListOutput, DomainError>>(async (tx) => {
       const id = UniqueEntityId.from(this.deps.idGenerator.generate());
       const priceList = PriceList.create(id, input.name, currency.value);
-      await this.deps.priceLists.save(priceList);
+      await this.deps.priceLists.save(priceList, tx);
       return ok({ id: id.toString() });
     });
   }

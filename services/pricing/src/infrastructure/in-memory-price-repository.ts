@@ -18,9 +18,9 @@ export class InMemoryPriceRepository implements PriceRepository {
     this.context = deps.context;
   }
 
-  async save(price: Price): Promise<void> {
+  async save(price: Price, tx?: unknown): Promise<void> {
     this.store.set(price.id.toString(), price);
-    await this.outbox.write(price.pullDomainEvents(), this.context, undefined);
+    await this.outbox.write(price.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<Price | null> {

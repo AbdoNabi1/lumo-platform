@@ -38,6 +38,7 @@ export function wireInventory(deps: InventoryWiringDeps): WiredInventory {
     translator: new InventoryEventTranslator(),
     serializer: deps.serializer,
     clock: deps.clock,
+    producer: "inventory",
   });
   const context = rootEventContext(deps.idGenerator);
 

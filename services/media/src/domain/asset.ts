@@ -27,6 +27,19 @@ export class Asset extends AggregateRoot<AssetProps> {
     return asset;
   }
 
+  /**
+   * Rebuilds a persisted asset exactly as stored - no domain events raised, persisted `version`
+   * carried for optimistic locking (ADR-0003, G-12).
+   */
+  static reconstitute(
+    id: UniqueEntityId,
+    storageKey: StorageKey,
+    contentType: ContentType,
+    version: number,
+  ): Asset {
+    return new Asset({ storageKey, contentType }, id, version);
+  }
+
   get storageKey(): StorageKey {
     return this.props.storageKey;
   }

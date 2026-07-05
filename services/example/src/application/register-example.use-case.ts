@@ -40,7 +40,7 @@ export class RegisterExample implements UseCase<
   }
 
   async execute(input: RegisterExampleInput): Promise<Result<RegisterExampleOutput, DomainError>> {
-    return this.deps.unitOfWork.run<Result<RegisterExampleOutput, DomainError>>(async () => {
+    return this.deps.unitOfWork.run<Result<RegisterExampleOutput, DomainError>>(async (tx) => {
       const id = UniqueEntityId.from(this.deps.idGenerator.generate());
       const example = ExampleAggregate.register(
         id,
@@ -48,7 +48,7 @@ export class RegisterExample implements UseCase<
         this.deps.idGenerator.generate(),
         this.deps.clock.now(),
       );
-      await this.deps.examples.save(example);
+      await this.deps.examples.save(example, tx);
       return ok({ id: id.toString() });
     });
   }

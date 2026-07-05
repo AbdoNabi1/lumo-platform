@@ -39,10 +39,10 @@ export class CreateCategory implements UseCase<
     const slug = Slug.create(input.slug);
     if (!slug.ok) return err(slug.error);
 
-    return this.deps.unitOfWork.run<Result<CreateCategoryOutput, DomainError>>(async () => {
+    return this.deps.unitOfWork.run<Result<CreateCategoryOutput, DomainError>>(async (tx) => {
       const id = UniqueEntityId.from(this.deps.idGenerator.generate());
       const category = Category.create(id, input.name, slug.value);
-      await this.deps.categories.save(category);
+      await this.deps.categories.save(category, tx);
       return ok({ id: id.toString() });
     });
   }

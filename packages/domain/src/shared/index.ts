@@ -1,4 +1,5 @@
 export * from "./value-object";
+export * from "./value-objects";
 export * from "./entity";
 export * from "./aggregate";
 export * from "./events";

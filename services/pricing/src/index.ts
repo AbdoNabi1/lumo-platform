@@ -7,3 +7,8 @@ export { Price } from "./domain/price";
 export { PriceList } from "./domain/price-list";
 export type { PriceRepository } from "./domain/price-repository";
 export type { PriceListRepository } from "./domain/price-list-repository";
+export {
+  PrismaPriceRepository,
+  PrismaPriceListRepository,
+  type PrismaPricingRepositoryDeps,
+} from "./infrastructure/prisma-pricing-repositories";

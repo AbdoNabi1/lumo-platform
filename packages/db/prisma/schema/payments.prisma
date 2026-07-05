@@ -1,0 +1,52 @@
+// `payments` schema — PaymentIntent (+Charge, +Refund) (services/payments).
+// Card data NEVER touches these tables: `psp_token` is the provider's tokenized reference
+// (PCI scope containment, gap register G-27).
+
+model PaymentIntent {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id")
+  orderRef    String   @map("order_ref") // bare id into Orders — never an FK
+  amountMinor Int      @map("amount_minor")
+  currency    String
+  status      String // created | captured | failed | refunded (domain-enforced)
+  version     Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  charges Charge[]
+  refunds Refund[]
+
+  @@index([tenantId, orderRef])
+  @@index([tenantId, status])
+  @@map("payment_intents")
+  @@schema("payments")
+}
+
+model Charge {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id")
+  intentId    String   @map("intent_id") @db.Uuid
+  pspToken    String   @map("psp_token")
+  amountMinor Int      @map("amount_minor")
+  occurredAt  DateTime @map("occurred_at")
+
+  intent PaymentIntent @relation(fields: [intentId], references: [id], onDelete: Restrict)
+
+  @@index([intentId])
+  @@map("charges")
+  @@schema("payments")
+}
+
+model Refund {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id")
+  intentId    String   @map("intent_id") @db.Uuid
+  amountMinor Int      @map("amount_minor")
+  occurredAt  DateTime @map("occurred_at")
+
+  intent PaymentIntent @relation(fields: [intentId], references: [id], onDelete: Restrict)
+
+  @@index([intentId])
+  @@map("refunds")
+  @@schema("payments")
+}

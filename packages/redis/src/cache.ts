@@ -1,13 +1,9 @@
 import type { Redis } from "ioredis";
+import type { Cache } from "@platform/contracts";
 import { jsonSerializer, type Serializer } from "./serialization";
 
-/** Generic key/value cache abstraction (no business caching policy). */
-export interface Cache {
-  get<T>(key: string): Promise<T | null>;
-  set<T>(key: string, value: T, ttlSeconds?: number): Promise<void>;
-  delete(key: string): Promise<void>;
-  has(key: string): Promise<boolean>;
-}
+// The `Cache` port moved to `@platform/contracts` (D-018/D-044); re-exported for back-compat.
+export type { Cache };
 
 export interface RedisCacheOptions {
   readonly serializer?: Serializer;

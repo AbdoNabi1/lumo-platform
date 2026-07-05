@@ -33,8 +33,8 @@ export class ActivatePriceList implements UseCase<
   async execute(
     input: ActivatePriceListInput,
   ): Promise<Result<ActivatePriceListOutput, DomainError>> {
-    return this.deps.unitOfWork.run<Result<ActivatePriceListOutput, DomainError>>(async () => {
-      const priceList = await this.deps.priceLists.findById(input.priceListId);
+    return this.deps.unitOfWork.run<Result<ActivatePriceListOutput, DomainError>>(async (tx) => {
+      const priceList = await this.deps.priceLists.findById(input.priceListId, tx);
       if (priceList === null) {
         return err(new NotFoundError("Price list not found"));
       }
@@ -46,7 +46,7 @@ export class ActivatePriceList implements UseCase<
         throw error;
       }
 
-      await this.deps.priceLists.save(priceList);
+      await this.deps.priceLists.save(priceList, tx);
       return ok({ id: priceList.id.toString() });
     });
   }

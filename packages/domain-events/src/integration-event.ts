@@ -27,6 +27,14 @@ export interface IntegrationEvent<TPayload> {
   readonly correlationId: string;
   /** The id of the message/command that directly caused this event. */
   readonly causationId: string;
+  /**
+   * The tenant (merchant/store) this event belongs to, when the platform runs multi-tenant
+   * (ADR-0004). Optional today — single-tenant deployments omit it; adding it later to live
+   * topics would be a breaking schema change, so the field is reserved now.
+   */
+  readonly tenantId?: string;
+  /** The bounded context that produced the event (e.g. `orders`), for tracing and audit. */
+  readonly producer?: string;
   /** Context-defined, serializable event body. */
   readonly payload: TPayload;
   /** Small string→string metadata bag (empty when none). */

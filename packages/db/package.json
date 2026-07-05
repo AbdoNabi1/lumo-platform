@@ -21,11 +21,14 @@
     "postinstall": "prisma generate"
   },
   "prisma": {
+    "schema": "prisma/schema",
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@platform/config": "workspace:*",
+    "@platform/contracts": "workspace:*",
     "@platform/health": "workspace:*",
+    "@platform/messaging": "workspace:*",
     "@platform/repository": "workspace:*",
     "@platform/utils": "workspace:*",
     "@prisma/client": "^6.5.0"

@@ -12,12 +12,15 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"no tests yet\""
+    "test": "vitest run"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.670.0",
     "@aws-sdk/s3-request-presigner": "^3.670.0",
     "@platform/config": "workspace:*",
+    "@platform/contracts": "workspace:*",
+    "@platform/types": "workspace:*",
+    "@platform/utils": "workspace:*",
     "@platform/health": "workspace:*"
   },
   "devDependencies": {
@@ -25,6 +28,7 @@
     "@platform/tsconfig": "workspace:*",
     "@types/node": "^22.7.5",
     "eslint": "^9.13.0",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
   }
 }

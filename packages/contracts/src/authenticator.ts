@@ -9,3 +9,18 @@ import type { Principal } from "./principal";
 export interface Authenticator {
   verify(token: string): Promise<Principal | null>;
 }
+
+/** Verified token claims exposed for transport concerns (tenant resolution — ADR-0008). */
+export interface AuthenticatedContext {
+  readonly principal: Principal;
+  readonly claims: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * ADDITIVE extension (Sprint 2.7, D-048): adapters that can expose verified claims implement
+ * this alongside `verify`, letting the transport run its claim-based tenant resolver without
+ * ever parsing tokens itself. Optional — existing `Authenticator` implementations stay valid.
+ */
+export interface ClaimsAuthenticator extends Authenticator {
+  verifyWithClaims(token: string): Promise<AuthenticatedContext | null>;
+}

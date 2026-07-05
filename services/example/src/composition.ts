@@ -62,6 +62,7 @@ export function wireExample(deps: ExampleWiringDeps): WiredExample {
     translator: new ExampleEventTranslator(),
     serializer: deps.serializer,
     clock: deps.clock,
+    producer: "example",
   });
   const repository = new InMemoryExampleRepository({
     outbox: outboxWriter,

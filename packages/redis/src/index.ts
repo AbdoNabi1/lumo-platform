@@ -9,6 +9,9 @@ export { jsonSerializer, type Serializer } from "./serialization";
 export { createRedisConnection, type RedisConnectionOptions } from "./connection";
 export { RedisCache, type Cache, type RedisCacheOptions } from "./cache";
 export { createRedisHealthCheck } from "./health";
+export { RedisDistributedLock } from "./locks";
+export { RedisRateLimiter } from "./rate-limiter";
+export { RedisIdempotencyKeyStore } from "./idempotency";
 
 /** A managed Redis handle: client, cache, health probe, and lifecycle. */
 export interface RedisHandle {
@@ -19,7 +22,10 @@ export interface RedisHandle {
 }
 
 /** Composition root for the Redis infrastructure (dependency-injected config). */
-export function createRedis(config: RedisConfig, options: RedisConnectionOptions = {}): RedisHandle {
+export function createRedis(
+  config: RedisConfig,
+  options: RedisConnectionOptions = {},
+): RedisHandle {
   const client = createRedisConnection(config, options);
   return {
     client,

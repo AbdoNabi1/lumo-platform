@@ -21,9 +21,9 @@ export class InMemoryInventoryItemRepository implements InventoryItemRepository 
     this.context = deps.context;
   }
 
-  async save(item: InventoryItem): Promise<void> {
+  async save(item: InventoryItem, tx?: unknown): Promise<void> {
     this.store.set(item.id.toString(), item);
-    await this.outbox.write(item.pullDomainEvents(), this.context, undefined);
+    await this.outbox.write(item.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<InventoryItem | null> {

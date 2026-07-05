@@ -1,6 +1,9 @@
 import type { ProcessedEventStore } from "./processed-event-store";
 
-/** In-memory `ProcessedEventStore` for local development and tests. Not for production. */
+/**
+ * In-memory `ProcessedEventStore` for local development and tests. `recordIfNew` is atomic within
+ * this process (a single synchronous map check-and-set). Unbounded — not for production.
+ */
 export class InMemoryProcessedEventStore implements ProcessedEventStore {
   private readonly processed = new Map<string, string>();
 
@@ -8,9 +11,11 @@ export class InMemoryProcessedEventStore implements ProcessedEventStore {
     return this.processed.has(messageId);
   }
 
-  async record(messageId: string, processedAt: string): Promise<void> {
-    if (!this.processed.has(messageId)) {
-      this.processed.set(messageId, processedAt);
+  async recordIfNew(messageId: string, processedAt: string, _tx?: unknown): Promise<boolean> {
+    if (this.processed.has(messageId)) {
+      return false;
     }
+    this.processed.set(messageId, processedAt);
+    return true;
   }
 }

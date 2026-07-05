@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { BusinessRuleError, ProductRef, UniqueEntityId } from "@platform/domain";
 import { InventoryItem } from "./inventory-item";
-import { ProductRef } from "./value-objects/product-ref";
 import { Quantity } from "./value-objects/quantity";
 import { WarehouseId } from "./value-objects/warehouse-id";
 

@@ -22,9 +22,14 @@ export interface EventConsumerDeps {
  * Turns a raw broker message into a typed, idempotent, retried handler call. Transport-agnostic: a
  * broker adapter (Redpanda, later) feeds it `IncomingMessage`s; tests feed them directly.
  *
- * Flow: deserialize → idempotency check (skip if already processed) → handle → record processed.
- * On handler failure it retries with bounded backoff; on exhaustion the message is dead-lettered
- * and acknowledged. Idempotency is keyed by `messageId`, so redelivery is safe.
+ * Flow: deserialize → idempotency pre-check (fast skip if already processed) → handle →
+ * `recordIfNew` (atomic claim). On handler failure it retries with bounded backoff; on exhaustion
+ * the message is dead-lettered and acknowledged. Idempotency is keyed by `messageId`.
+ *
+ * The pre-check narrows the duplicate window but cannot close it (check-then-act); the atomic
+ * `recordIfNew` detects a concurrent duplicate after the fact. Handlers must therefore be
+ * idempotent themselves (ADR-0005) — the production adapter closes the window fully by writing
+ * the processed marker inside the handler's own transaction.
  */
 export class EventConsumer<TPayload> {
   private readonly handler: EventHandler<TPayload>;
@@ -45,10 +50,16 @@ export class EventConsumer<TPayload> {
     for (let attempt = 1; ; attempt += 1) {
       try {
         await this.handler.handle(event);
-        await this.deps.processedEvents.record(
+        const isNew = await this.deps.processedEvents.recordIfNew(
           event.messageId,
           this.deps.clock.now().toISOString(),
         );
+        if (!isNew) {
+          this.deps.logger.warn("integration event was concurrently processed twice", {
+            messageId: event.messageId,
+            topic: message.topic,
+          });
+        }
         return;
       } catch (error) {
         if (attempt >= this.deps.retryPolicy.maxAttempts) {

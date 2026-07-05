@@ -44,6 +44,13 @@ jobs:
       - name: Architecture (dependency rules)
         run: pnpm arch
 
+      # Non-blocking until the known dev-tooling advisories (vitest/vite/esbuild/postcss/OTel,
+      # gap register G-6b) are cleared by a dependency-upgrade sprint; then drop continue-on-error
+      # to make this a hard gate.
+      - name: Dependency audit (visibility)
+        run: pnpm audit --audit-level high
+        continue-on-error: true
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:

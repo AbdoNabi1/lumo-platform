@@ -52,7 +52,7 @@ module.exports = {
         "Application must not import `@platform/messaging` or any infrastructure adapter — it depends on domain + ports only (Dependency Inversion).",
       from: { path: "(^packages/application/src/)|(^services/[^/]+/src/application/)" },
       to: {
-        path: "^packages/(messaging|db|redis|clickhouse|storage|secrets|observability|health|id|clock)/src/",
+        path: "^packages/(messaging|db|kafka|redis|clickhouse|storage|secrets|observability|health|id|clock)/src/",
       },
     },
     {
@@ -62,7 +62,7 @@ module.exports = {
         "Messaging sits above application and below infrastructure: it must not import the application layer or any infrastructure adapter.",
       from: { path: "^packages/messaging/src/" },
       to: {
-        path: "^packages/(application|db|redis|clickhouse|storage|secrets|observability|health|id|clock)/src/",
+        path: "^packages/(application|db|kafka|redis|clickhouse|storage|secrets|observability|health|id|clock)/src/",
       },
     },
     {

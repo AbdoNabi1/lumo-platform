@@ -7,6 +7,8 @@ packages:
 # build scripts by default; these are required to run (Prisma query engine, esbuild
 # binary for Vitest/tsx, sharp native, protobufjs).
 allowBuilds:
+  "@swc/core": true
+  "@temporalio/core-bridge": true
   "@prisma/client": true
   "@prisma/engines": true
   esbuild: true

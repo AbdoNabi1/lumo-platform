@@ -1,0 +1,46 @@
+import { ConsumerSupervisor } from "@platform/kafka";
+import { logger } from "@platform/utils";
+import { loadRuntimeConfig, type RuntimeConfig } from "./config";
+import { buildPaymentCapturedRuntime, buildRuntimeCore, type RuntimeCore } from "./composition";
+
+/**
+ * Worker entrypoint (Sprint 2.9): the Kafka consumer fleet under the `ConsumerSupervisor`
+ * (health = readiness; lag via admin), starting with the platform's first real cross-context
+ * flow — `payments.payment_intent.captured` → `MarkOrderPaid` over the PRODUCTION Prisma slice
+ * (tx-scoped outbox, Postgres inbox idempotency, retry topics, DLQ topic + row).
+ *
+ * The Temporal worker joins this process when its activities become composable — blocked
+ * honestly on: a price-quote use case (read side, G-8), the ADR-0013 reservation-commit
+ * implementation, and payments carrying the checkout-session ref for the signal bridge
+ * (ADR-0012 follow-up, G-40). Registering a worker whose activities cannot exist would be a
+ * fake adapter, which this codebase does not do.
+ */
+export async function startWorker(
+  config: RuntimeConfig,
+  core?: RuntimeCore,
+): Promise<ConsumerSupervisor> {
+  const runtime = core ?? buildRuntimeCore(config);
+  const supervisor = new ConsumerSupervisor(runtime.kafka, runtime.logger);
+  supervisor.register(buildPaymentCapturedRuntime(runtime));
+  runtime.health.register(supervisor.healthCheck());
+
+  await supervisor.startAll();
+  logger.info("worker started", { consumers: supervisor.status().length, env: config.APP_ENV });
+
+  const shutdown = async (): Promise<void> => {
+    logger.info("worker shutting down");
+    await supervisor.stopAll();
+    await runtime.redis.disconnect();
+    await runtime.prisma.$disconnect();
+  };
+  process.once("SIGINT", () => void shutdown());
+  process.once("SIGTERM", () => void shutdown());
+  return supervisor;
+}
+
+if (process.argv[1]?.endsWith("worker.ts") || process.argv[1]?.endsWith("worker.js")) {
+  startWorker(loadRuntimeConfig()).catch((error: unknown) => {
+    logger.error("worker failed to start", { error: String(error) });
+    process.exitCode = 1;
+  });
+}

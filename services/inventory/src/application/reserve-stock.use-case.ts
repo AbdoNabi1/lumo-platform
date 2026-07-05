@@ -1,11 +1,10 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { Guard, isDomainError, UniqueEntityId } from "@platform/domain";
+import { Guard, isDomainError, ProductRef, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import { type DomainError, NotFoundError } from "@platform/utils";
 import type { InventoryItemRepository } from "../domain/inventory-item-repository";
-import { ProductRef } from "../domain/value-objects/product-ref";
 import { Quantity } from "../domain/value-objects/quantity";
 import { WarehouseId } from "../domain/value-objects/warehouse-id";
 
@@ -47,10 +46,11 @@ export class ReserveStock implements UseCase<ReserveStockInput, ReserveStockOutp
     const reference = Guard.againstEmpty(input.reference, "reference");
     if (!reference.ok) return err(reference.error);
 
-    return this.deps.unitOfWork.run<Result<ReserveStockOutput, DomainError>>(async () => {
+    return this.deps.unitOfWork.run<Result<ReserveStockOutput, DomainError>>(async (tx) => {
       const item = await this.deps.items.findByProductAndWarehouse(
         product.value.value,
         warehouse.value.value,
+        tx,
       );
       if (item === null) {
         return err(new NotFoundError("Inventory item not found"));
@@ -70,7 +70,7 @@ export class ReserveStock implements UseCase<ReserveStockInput, ReserveStockOutp
         throw error;
       }
 
-      await this.deps.items.save(item);
+      await this.deps.items.save(item, tx);
       return ok({ reservationId: reservationId.toString(), available: item.stockLevel.available });
     });
   }

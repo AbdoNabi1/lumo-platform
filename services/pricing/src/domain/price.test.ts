@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { BusinessRuleError, Money, ProductRef, UniqueEntityId } from "@platform/domain";
 import { Price } from "./price";
 import { PriceList } from "./price-list";
 import { Currency } from "./value-objects/currency";
-import { Money } from "./value-objects/money";
-import { ProductRef } from "./value-objects/product-ref";
 
 function usd(amount: number): Money {
-  const currency = Currency.create("USD");
-  if (!currency.ok) throw new Error("invalid fixture");
-  const money = Money.create(amount, currency.value);
+  const money = Money.create(amount, "USD");
   if (!money.ok) throw new Error("invalid fixture");
   return money.value;
 }

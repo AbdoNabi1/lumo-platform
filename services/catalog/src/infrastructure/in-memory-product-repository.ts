@@ -21,9 +21,9 @@ export class InMemoryProductRepository implements ProductRepository {
     this.context = deps.context;
   }
 
-  async save(product: Product): Promise<void> {
+  async save(product: Product, tx?: unknown): Promise<void> {
     this.store.set(product.id.toString(), product);
-    await this.outbox.write(product.pullDomainEvents(), this.context, undefined);
+    await this.outbox.write(product.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<Product | null> {

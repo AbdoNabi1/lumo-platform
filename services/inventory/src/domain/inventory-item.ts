@@ -1,10 +1,14 @@
-import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
+import {
+  AggregateRoot,
+  BusinessRuleError,
+  type ProductRef,
+  type UniqueEntityId,
+} from "@platform/domain";
 import {
   InventoryAdjusted,
   type InventoryAdjustmentReason,
 } from "./events/inventory-adjusted.event";
 import { Reservation } from "./reservation";
-import type { ProductRef } from "./value-objects/product-ref";
 import type { Quantity } from "./value-objects/quantity";
 import { StockLevel } from "./value-objects/stock-level";
 import type { WarehouseId } from "./value-objects/warehouse-id";
@@ -25,6 +29,25 @@ export class InventoryItem extends AggregateRoot<InventoryItemProps> {
     return new InventoryItem(
       { product, warehouseId, stockLevel: StockLevel.zero(), reservations: [] },
       id,
+    );
+  }
+
+  /**
+   * Rebuilds a persisted item exactly as stored — no domain events raised, persisted `version`
+   * carried for optimistic locking (ADR-0003, G-12). Reservations must be the live set.
+   */
+  static reconstitute(
+    id: UniqueEntityId,
+    product: ProductRef,
+    warehouseId: WarehouseId,
+    stockLevel: StockLevel,
+    reservations: readonly Reservation[],
+    version: number,
+  ): InventoryItem {
+    return new InventoryItem(
+      { product, warehouseId, stockLevel, reservations: [...reservations] },
+      id,
+      version,
     );
   }
 
@@ -70,6 +93,11 @@ export class InventoryItem extends AggregateRoot<InventoryItemProps> {
 
   get stockLevel(): StockLevel {
     return this.props.stockLevel;
+  }
+
+  /** The live reservation set (persisted verbatim; releases remove entries). */
+  get reservations(): readonly Reservation[] {
+    return this.props.reservations;
   }
 
   private recordAdjustment(

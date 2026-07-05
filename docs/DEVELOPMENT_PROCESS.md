@@ -54,3 +54,15 @@ Update, as applicable:
 
 **Only after Phases 4 and 5 are complete and all four commands are green** is the work commit-ready
 (Conventional Commits). Then **stop** — do not start the next sprint until instructed.
+
+## Sprint-close contract (Sprint 3.0A, D-051 — MANDATORY)
+
+A sprint is NOT complete until ALL of these are updated in the same change set:
+
+1. `PROJECT_STATE.md` — new sprint row (chronological order) + current/next sprint.
+2. `DECISIONS.md` — append-only D-entry for any new convention (ADR first if architectural, D-017).
+3. `AI_CONTEXT.md` — a dated addendum section (never rewrite history).
+4. `CHANGELOG_AI.md` — one index row (summary, key files, breaking/migration).
+5. `KNOWN_GAPS.md` + `architecture/23-platform-gap-register.md` — both, for any gap opened/closed.
+6. `implementation/SPRINT_<n>_REPORT.md` — the full record.
+   Then run every gate (lint/typecheck/test/build/arch) and report results honestly — gated ≠ green.

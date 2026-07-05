@@ -1,11 +1,10 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { isDomainError } from "@platform/domain";
+import { isDomainError, ProductRef } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import { type DomainError, NotFoundError } from "@platform/utils";
 import type { InventoryItemRepository } from "../domain/inventory-item-repository";
-import { ProductRef } from "../domain/value-objects/product-ref";
 import { WarehouseId } from "../domain/value-objects/warehouse-id";
 
 export interface ReleaseReservationInput {
@@ -45,10 +44,11 @@ export class ReleaseReservation implements UseCase<
     const warehouse = WarehouseId.create(input.warehouseId);
     if (!warehouse.ok) return err(warehouse.error);
 
-    return this.deps.unitOfWork.run<Result<ReleaseReservationOutput, DomainError>>(async () => {
+    return this.deps.unitOfWork.run<Result<ReleaseReservationOutput, DomainError>>(async (tx) => {
       const item = await this.deps.items.findByProductAndWarehouse(
         product.value.value,
         warehouse.value.value,
+        tx,
       );
       if (item === null) {
         return err(new NotFoundError("Inventory item not found"));
@@ -65,7 +65,7 @@ export class ReleaseReservation implements UseCase<
         throw error;
       }
 
-      await this.deps.items.save(item);
+      await this.deps.items.save(item, tx);
       return ok({ available: item.stockLevel.available });
     });
   }

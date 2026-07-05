@@ -12,6 +12,8 @@ export interface OutboxWriterDeps<TTx> {
   readonly translator: IntegrationEventTranslator;
   readonly serializer: EventSerializer;
   readonly clock: Clock;
+  /** The producing bounded context (e.g. `orders`); stamped on every envelope for tracing/audit. */
+  readonly producer?: string;
 }
 
 /**
@@ -56,6 +58,8 @@ export class OutboxWriter<TTx = unknown> {
       occurredAt: event.occurredAt.toISOString(),
       correlationId: context.correlationId,
       causationId: context.causationId,
+      ...(context.tenantId !== undefined ? { tenantId: context.tenantId } : {}),
+      ...(this.deps.producer !== undefined ? { producer: this.deps.producer } : {}),
       payload: descriptor.payload,
       metadata: descriptor.metadata ?? {},
     };
@@ -74,6 +78,8 @@ export class OutboxWriter<TTx = unknown> {
         contentType: serialized.contentType,
         correlationId: envelope.correlationId,
         causationId: envelope.causationId,
+        ...(envelope.tenantId !== undefined ? { tenantId: envelope.tenantId } : {}),
+        ...(envelope.producer !== undefined ? { producer: envelope.producer } : {}),
       },
       status: "pending",
       createdAt: this.deps.clock.now().toISOString(),

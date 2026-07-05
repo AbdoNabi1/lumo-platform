@@ -35,6 +35,7 @@ export function wireMedia(deps: MediaWiringDeps): WiredMedia {
     translator: new MediaEventTranslator(),
     serializer: deps.serializer,
     clock: deps.clock,
+    producer: "media",
   });
   const context = rootEventContext(deps.idGenerator);
 
