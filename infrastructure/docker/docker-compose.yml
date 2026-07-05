@@ -261,7 +261,7 @@ services:
       - tools
 
   debezium:
-    image: debezium/connect:2.7
+    image: debezium/connect:2.7.3.Final
     restart: unless-stopped
     depends_on:
       postgres:

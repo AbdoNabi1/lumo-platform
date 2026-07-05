@@ -153,3 +153,7 @@ Attempt #2: engine verified UP, then CRASHED during the first `compose up` pull 
 ## Sprint 3.0C addendum (2026-07-05)
 
 Baseline committed as ONE honest commit (sprint-3.0C-baseline tag) — per-sprint history for 1.3–3.0B lives in the sprint reports, NOT in git (retro-separation would have fabricated states). From now on: one commit per sprint, tagged `sprint-<n>` (D-051/RELEASE_PROCESS). Operator''s next action: push main+tags to GitHub. Local bundle backup exists outside the repo.
+
+## Sprint 3.1 addendum (2026-07-05)
+
+Docker diagnosis is now evidence-complete (SPRINT_3_1_REPORT): the backend DID run and start our containers once, then died mid-startup (likely WSL resources); headless launches never spawn the backend. Do not attempt headless starts again — require the operator''s interactive start + raised WSL resources, then follow the 3.0B Retry-#2 runbook.
