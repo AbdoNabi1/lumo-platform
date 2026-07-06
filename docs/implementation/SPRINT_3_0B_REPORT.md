@@ -82,3 +82,43 @@ platform issue: the stack definition validated, and the engine accepted commands
 
 Status: **still blocked-on-operator (G-41)** — now specifically on engine _stability_, not
 first-run. Nothing downstream was claimed; nothing was faked.
+
+## First Boot — MAJOR PROGRESS (2026-07-06, Docker stable this session)
+
+Docker survived a full working session. First Boot advanced through the infrastructure layer;
+three distinct root causes found and fixed with live evidence, one new blocker diagnosed.
+
+### Steps PASSED (with proof)
+
+1–2. Engine stable; `docker compose config` valid.
+3–5. Full stack up; 16 infra containers healthy (postgres/redis/redpanda/apicurio/clickhouse/
+minio/grafana/prometheus/loki/tempo/mailpit/pgadmin/redisinsight/otel/console + debezium). 6. **`prisma migrate deploy` SUCCEEDED** — `1 migration found` (proves the multi-file-schema
+migrations-location fix `3afe0c5`); `20260704000000_init` applied.
+7–8. Schema verified: all 10 Postgres schemas; `platform.outbox`, `platform.inbox_processed_events`,
+`orders.orders`, `payments.payment_intents` present. 9. CDC publication: `ALTER PUBLICATION lumo_outbox ADD TABLE platform.outbox` OK; slot `lumo_outbox`
+(pgoutput) exists. 10. Debezium connector `lumo-outbox` registered → **connector.state=RUNNING, task[0]=RUNNING**.
+
+### Root causes fixed live (commit `3f2520e`)
+
+- **Redpanda memory:** `--memory=1G` + ~240 deliberate partitions (ADR-0004) exhausted the
+  4 MiB/partition budget → `_connect.offsets` (25 partitions) could not be created. Raised to
+  `--memory=2G`. Verified: offsets topic created; data preserved. (The explicitly-requested fix.)
+- **Connect internal-topic policy:** the `_connect.*` topics auto-created by the failed boots had
+  `cleanup.policy=delete`; Connect requires `compact` → herder ConfigException crash. Deleted the
+  malformed leftovers (empty, no connector) → recreated `compact`; herder stable. `bootstrap-topics.sh`
+  now pre-creates them compact so it cannot recur.
+- **Prisma migrations location** (`3afe0c5`, prior): moved to `prisma/schema/migrations` — proven by step 6.
+
+### NEW BLOCKER — G-42 (diagnosed, not worked around)
+
+`prisma migrate deploy` + connector RUNNING, but the replication slot is `active=f` and an inserted
+outbox row does NOT reach its topic. Debezium log root cause:
+`org.apache.kafka.connect.errors.DataException: Invalid schema type for ByteArrayConverter: STRUCT`
+→ `Tolerance exceeded in error handler` → `Finished streaming` (stream closes, slot goes inactive).
+The outbox EventRouter transform (`table.field.event.payload=payload`, `value.converter=ByteArrayConverter`,
+`table.expand.json.payload=false`) is handing a STRUCT to the ByteArrayConverter instead of the raw
+`payload` bytea. This is a connector serialization-config issue in
+`infrastructure/docker/debezium/outbox-connector.json` — the next infrastructure fix. It must NOT
+change the byte-identical envelope rule (doc 26 §3 / ADR-0004); the fix is aligning the EventRouter
+payload extraction with the converter so the message value is exactly the stored envelope bytes.
+Steps 11 (CDC end-to-end proof) → 25 remain blocked behind G-42.
