@@ -3,6 +3,16 @@
 > Phase 2 Step 1. Schemas live in `prisma/schema/` (one file per bounded context + `platform`);
 > one PostgreSQL schema per context (D-002); conventions in `schema/main.prisma`.
 
+## 0. Migrations location (root-cause fix, 2026-07-05)
+
+**`prisma/schema/migrations/` — INSIDE the schema folder.** With a multi-file schema, Prisma
+anchors the migrations directory to the directory of the `.prisma` file containing the
+`datasource` block (verified in the installed `prisma@6.19.3` build: `primaryDatasourceDirectory
+?? schemaRootDir ?? cwd/prisma`), NOT to `prisma/` as with single-file schemas. The Sprint-2.1
+offline bootstrap placed it at the single-file location by mistake; `migrate deploy`/`status`
+therefore reported "No migration found". Fixed by `git mv` to the documented location. The
+Prisma-7 `prisma.config.ts` migration (§4) will pin it explicitly via `migrations.path`.
+
 ## 1. Workflow
 
 - **Bootstrap:** the initial migration (`20260704000000_init`) was generated **offline** with
