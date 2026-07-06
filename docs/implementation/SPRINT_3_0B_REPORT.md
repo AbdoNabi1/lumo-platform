@@ -122,3 +122,7 @@ The outbox EventRouter transform (`table.field.event.payload=payload`, `value.co
 change the byte-identical envelope rule (doc 26 §3 / ADR-0004); the fix is aligning the EventRouter
 payload extraction with the converter so the message value is exactly the stored envelope bytes.
 Steps 11 (CDC end-to-end proof) → 25 remain blocked behind G-42.
+
+## G-42 RESOLVED (2026-07-06)
+
+Root cause (official Debezium docs): `ByteArrayConverter` is the MongoDB-outbox converter; the PostgreSQL connector with a `bytea` payload column must use `io.debezium.converters.BinaryDataConverter` (with a JSON delegate) to pass the payload bytes as-is. Smallest fix = swap `value.converter` in `outbox-connector.json` (+ delegate). Proven end-to-end: replication slot `active=t` (was f); an inserted outbox row is consumed on `orders.order.placed.v1` with a BYTE-IDENTICAL payload and the correct routing key; EventRouter/key.converter/column/infra untouched. Steps 11-25 unblocked.
