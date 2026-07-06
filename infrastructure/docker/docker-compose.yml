@@ -194,7 +194,13 @@ services:
       - start
       - --mode=dev-container
       - --smp=1
-      - --memory=1G
+      # Effective memory limit (Compose ignores deploy.resources outside Swarm, so this is the
+      # REAL constraint). Sized for the platform's DELIBERATE partition count — 54 business topics
+      # + .retry/.dlq companions + audit ≈ 240 partitions (ADR-0004), plus Kafka Connect's own
+      # internal topics (_connect.offsets = 25 partitions). At topic_memory_per_partition = 4 MiB,
+      # ~270 partitions need ~1.1 GiB just for partition buffers; 2 GiB gives headroom without
+      # shrinking the event architecture. Raise further only if the topic set grows.
+      - --memory=2G
       - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
       - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
       - --pandaproxy-addr=0.0.0.0:8082
@@ -216,7 +222,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1536m
+          memory: 2560m # advisory only under Compose; kept ≥ --memory=2G for Swarm/k8s parity
     networks:
       - messaging
       - observability
@@ -472,8 +478,8 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@lumo.local
-      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_DEFAULT_EMAIL: abdoheyday@gmail.com
+      PGADMIN_DEFAULT_PASSWORD: Admin11@
       PGADMIN_CONFIG_SERVER_MODE: "False"
     volumes:
       - pgadmin-data:/var/lib/pgadmin

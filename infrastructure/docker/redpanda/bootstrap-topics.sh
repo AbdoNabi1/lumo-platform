@@ -50,4 +50,17 @@ with_companions identity.customer.consent_changed.v1 6 "$RET_7Y"
 # Audit (ADR-0009; producer added with the outbox-backed AuditTrail adapter) ---------------
 with_companions platform.audit.entry_recorded.v1    6 "$RET_7Y"
 
+# Kafka Connect internal topics (Sprint 3.0B First Boot fix): Debezium requires its config/
+# offset/status topics to be `cleanup.policy=compact`. If Connect auto-creates them against a
+# broker whose default is `delete` (Redpanda's default), the herder refuses to start with a
+# ConfigException. Pre-creating them here with compact removes that boot ordering hazard so
+# Connect always finds correctly-configured topics. Compacted (no retention.ms).
+compact() { # name partitions
+  rpk topic create "$1" --brokers "$BROKERS" -p "$2" -r 1 -c "cleanup.policy=compact" 2>/dev/null \
+    && echo "created  $1 (compact)" || echo "exists   $1"
+}
+compact _connect.configs 1
+compact _connect.offsets 25
+compact _connect.status 5
+
 echo "topic bootstrap complete"
