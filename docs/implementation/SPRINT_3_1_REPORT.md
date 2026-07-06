@@ -25,3 +25,22 @@ Two independent operator-level requirements before ANY re-attempt (do not re-try
 
 Tasks 2–9 remain blocked and unclaimed. No suite was marked green; no container status was
 fabricated. The repository baseline (3.0C) means this machine instability now risks nothing.
+
+## First Boot attempt #3 (2026-07-05, same day — via the Prisma-diagnosis window)
+
+New facts only (full evidence chain: 3.0B report + retry #2, 3.1 report):
+
+1. **Longest observed engine uptime yet:** during the Prisma root-cause diagnosis the operator''s
+   interactive start kept the engine alive **43+ minutes with `lumo-postgres-1` healthy** —
+   interactive starts DO work and stability improved vs the pull-crash. It then died again
+   between two commands (P1001 → pipe gone), still without surviving a full session.
+2. **A guaranteed Step-5 failure was found and fixed AHEAD of the boot:** `migrate deploy` would
+   have failed even on a healthy engine — the migrations folder was at the single-file-schema
+   location while prisma@6.19.3 anchors it to the datasource file''s directory for folder
+   schemas. Root-caused from the installed build, fixed by `git mv` to
+   `prisma/schema/migrations` (commit `3afe0c5`, MIGRATIONS.md §0).
+3. Attempt #3 status: **blocked at Step 1** (engine down at t0; headless re-attempt skipped per
+   the recorded rule). Steps 2 (compose config ✅, unchanged) noted; 3–25 blocked.
+
+Operator sequence remains unchanged (3.0B §Retry #2) — with one improvement: once the engine is
+up, Step 5 will now succeed on the first try.
