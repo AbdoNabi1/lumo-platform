@@ -9,6 +9,12 @@ model PaymentIntent {
   amountMinor Int      @map("amount_minor")
   currency    String
   status      String // created | captured | failed | refunded (domain-enforced)
+  /// Caller-supplied idempotency key for intent creation (Sprint A0 precondition, A3). Nullable —
+  /// no code path writes it yet (the domain aggregate carries no such field); A3 threads it through
+  /// `CreatePaymentIntent` to dedupe retried saga-activity calls. New column, all-NULL today, so
+  /// the unique constraint below is safe to apply without a data audit (Postgres treats each NULL
+  /// as distinct in a unique index).
+  idempotencyKey String? @map("idempotency_key")
   version     Int      @default(0)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
@@ -16,6 +22,7 @@ model PaymentIntent {
   charges Charge[]
   refunds Refund[]
 
+  @@unique([tenantId, idempotencyKey])
   @@index([tenantId, orderRef])
   @@index([tenantId, status])
   @@map("payment_intents")

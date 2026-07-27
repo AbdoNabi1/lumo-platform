@@ -1,13 +1,19 @@
 import type { Clock } from "@platform/contracts";
-import type { EventSerializer, SerializedEnvelope } from "@platform/domain-events";
+import type {
+  EventSerializer,
+  IntegrationEvent,
+  SerializedEnvelope,
+} from "@platform/domain-events";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import type { Logger } from "@platform/utils";
 import type { DeadLetterStore } from "../dlq/dead-letter-store";
+import { DuplicateProcessedEventError } from "../idempotency/duplicate-processed-event-error";
 import type { ProcessedEventStore } from "../idempotency/processed-event-store";
 import type { RetryPolicy } from "../retry/retry-policy";
 import type { EventHandler } from "./event-handler";
 import type { IncomingMessage } from "./incoming-message";
 
-export interface EventConsumerDeps {
+export interface EventConsumerDeps<TContext = unknown> {
   readonly serializer: EventSerializer;
   readonly processedEvents: ProcessedEventStore;
   readonly deadLetters: DeadLetterStore;
@@ -16,6 +22,12 @@ export interface EventConsumerDeps {
   readonly logger: Logger;
   /** Delays between retries; injected so tests stay deterministic and production controls timing. */
   readonly sleep: (ms: number) => Promise<void>;
+  /**
+   * Opt-in atomic capability (Sprint A0, ADR-0005): when provided, and the handler implements
+   * `handleAtomic`, the handler's domain write and the processed-marker write commit inside one
+   * transaction. Omit for handlers that only implement `handle` — nothing changes for them.
+   */
+  readonly unitOfWork?: TransactionalUnitOfWork<TContext>;
 }
 
 /**
@@ -31,11 +43,11 @@ export interface EventConsumerDeps {
  * idempotent themselves (ADR-0005) — the production adapter closes the window fully by writing
  * the processed marker inside the handler's own transaction.
  */
-export class EventConsumer<TPayload> {
-  private readonly handler: EventHandler<TPayload>;
-  private readonly deps: EventConsumerDeps;
+export class EventConsumer<TPayload, TContext = unknown> {
+  private readonly handler: EventHandler<TPayload, TContext>;
+  private readonly deps: EventConsumerDeps<TContext>;
 
-  constructor(handler: EventHandler<TPayload>, deps: EventConsumerDeps) {
+  constructor(handler: EventHandler<TPayload, TContext>, deps: EventConsumerDeps<TContext>) {
     this.handler = handler;
     this.deps = deps;
   }
@@ -49,6 +61,10 @@ export class EventConsumer<TPayload> {
 
     for (let attempt = 1; ; attempt += 1) {
       try {
+        if (this.handler.handleAtomic !== undefined && this.deps.unitOfWork !== undefined) {
+          await this.consumeAtomic(event, message);
+          return;
+        }
         await this.handler.handle(event);
         const isNew = await this.deps.processedEvents.recordIfNew(
           event.messageId,
@@ -86,6 +102,47 @@ export class EventConsumer<TPayload> {
         });
         await this.deps.sleep(this.deps.retryPolicy.delayForAttempt(attempt));
       }
+    }
+  }
+
+  /**
+   * Atomic path (opt-in, Sprint A0): runs `handleAtomic` and the processed-marker write inside one
+   * transaction. If `recordIfNew` loses the race to a concurrent redelivery, throws
+   * `DuplicateProcessedEventError` from inside the transaction — rolling back the handler's domain
+   * write, so a lost race never leaves a half-applied effect. That specific error is swallowed here
+   * (logged, not retried, not dead-lettered); anything else propagates to `consume`'s retry/DLQ
+   * handling unchanged.
+   */
+  private async consumeAtomic(
+    event: IntegrationEvent<TPayload>,
+    message: IncomingMessage,
+  ): Promise<void> {
+    const handleAtomic = this.handler.handleAtomic;
+    const unitOfWork = this.deps.unitOfWork;
+    if (handleAtomic === undefined || unitOfWork === undefined) {
+      throw new Error("consumeAtomic requires both handleAtomic and unitOfWork to be defined");
+    }
+    try {
+      await unitOfWork.run(async (tx) => {
+        await handleAtomic(event, tx);
+        const isNew = await this.deps.processedEvents.recordIfNew(
+          event.messageId,
+          this.deps.clock.now().toISOString(),
+          tx,
+        );
+        if (!isNew) {
+          throw new DuplicateProcessedEventError(event.messageId);
+        }
+      });
+    } catch (error) {
+      if (error instanceof DuplicateProcessedEventError) {
+        this.deps.logger.warn("integration event was concurrently processed twice", {
+          messageId: event.messageId,
+          topic: message.topic,
+        });
+        return;
+      }
+      throw error;
     }
   }
 }

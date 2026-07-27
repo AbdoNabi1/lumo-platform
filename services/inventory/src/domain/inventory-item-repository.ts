@@ -10,4 +10,15 @@ export interface InventoryItemRepository {
     warehouseId: string,
     tx?: unknown,
   ): Promise<InventoryItem | null>;
+  /**
+   * Looks up the item owning an existing reservation by `(itemId, reference)` — scaffolding for
+   * A3's saga-activity idempotency (Sprint A0 precondition). Returns the item so a caller can
+   * inspect its live reservation set for the matching entry rather than blindly re-reserving on a
+   * retried call. Not yet wired into any use case.
+   */
+  findByReservationReference(
+    itemId: string,
+    reference: string,
+    tx?: unknown,
+  ): Promise<InventoryItem | null>;
 }

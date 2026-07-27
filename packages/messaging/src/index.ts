@@ -28,6 +28,7 @@ export type { EventConsumerDeps } from "./consumer/event-consumer";
 // Idempotency
 export type { ProcessedEventStore } from "./idempotency/processed-event-store";
 export { InMemoryProcessedEventStore } from "./idempotency/in-memory-processed-event-store";
+export { DuplicateProcessedEventError } from "./idempotency/duplicate-processed-event-error";
 
 // Retry
 export { RetryPolicy } from "./retry/retry-policy";

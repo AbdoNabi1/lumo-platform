@@ -4,4 +4,11 @@ import type { PaymentIntent } from "./payment-intent";
 export interface PaymentIntentRepository {
   save(intent: PaymentIntent, tx?: unknown): Promise<void>;
   findById(id: string, tx?: unknown): Promise<PaymentIntent | null>;
+  /**
+   * Looks up an intent by its caller-supplied idempotency key — scaffolding for A3's saga-activity
+   * idempotency (Sprint A0 precondition). Returns `null` today for every key: the domain aggregate
+   * carries no `idempotencyKey` field yet, so nothing writes the column this queries. A3 threads
+   * the field through `PaymentIntent`/`CreatePaymentIntent` to make this live.
+   */
+  findByIdempotencyKey(idempotencyKey: string, tx?: unknown): Promise<PaymentIntent | null>;
 }

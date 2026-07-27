@@ -41,4 +41,15 @@ export class InMemoryInventoryItemRepository implements InventoryItemRepository 
     }
     return null;
   }
+
+  /** Scaffolding for A3's saga-activity idempotency (Sprint A0 precondition); not yet called by any use case. */
+  async findByReservationReference(
+    itemId: string,
+    reference: string,
+  ): Promise<InventoryItem | null> {
+    const item = this.store.get(itemId);
+    if (item === undefined) return null;
+    const hasMatch = item.reservations.some((r) => r.reference === reference);
+    return hasMatch ? item : null;
+  }
 }

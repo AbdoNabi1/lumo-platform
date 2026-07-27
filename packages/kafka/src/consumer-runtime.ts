@@ -1,7 +1,13 @@
 import type { Consumer, EachMessagePayload, Kafka } from "kafkajs";
 import type { Clock } from "@platform/contracts";
-import type { EventSerializer } from "@platform/domain-events";
-import type { EventHandler, EventPublisher, ProcessedEventStore } from "@platform/messaging";
+import type { EventSerializer, IntegrationEvent } from "@platform/domain-events";
+import {
+  DuplicateProcessedEventError,
+  type EventHandler,
+  type EventPublisher,
+  type ProcessedEventStore,
+} from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import type { Logger } from "@platform/utils";
 import type { DeadLetterPublisher } from "./dead-letter-publisher";
 import { noopMetrics, type MessagingMetrics } from "./metrics";
@@ -13,9 +19,9 @@ import {
   type RetrySchedule,
 } from "./retry-schedule";
 
-export interface KafkaConsumerRuntimeDeps<TPayload> {
+export interface KafkaConsumerRuntimeDeps<TPayload, TContext = unknown> {
   readonly kafka: Kafka;
-  readonly handler: EventHandler<TPayload>;
+  readonly handler: EventHandler<TPayload, TContext>;
   readonly consumerGroup: string;
   readonly serializer: EventSerializer;
   /** ADR-0005 idempotency — Postgres remains the source of truth (`PrismaProcessedEventStore`). */
@@ -29,6 +35,12 @@ export interface KafkaConsumerRuntimeDeps<TPayload> {
   readonly retrySchedule?: RetrySchedule;
   /** Injected so tests stay deterministic; production waits for a retry message's due time. */
   readonly sleep?: (ms: number) => Promise<void>;
+  /**
+   * Opt-in atomic capability (Sprint A0, ADR-0005): when provided, and `handler` implements
+   * `handleAtomic`, the handler's domain write and the processed-marker write commit inside one
+   * transaction. Omit for handlers that only implement `handle` — nothing changes for them.
+   */
+  readonly unitOfWork?: TransactionalUnitOfWork<TContext>;
 }
 
 /**
@@ -49,14 +61,14 @@ export interface KafkaConsumerRuntimeDeps<TPayload> {
  * the handler records the marker inside its own transaction (`PrismaProcessedEventStore`
  * accepts the tx); handlers remain idempotent regardless (ADR-0005).
  */
-export class KafkaConsumerRuntime<TPayload> {
-  private readonly deps: KafkaConsumerRuntimeDeps<TPayload>;
+export class KafkaConsumerRuntime<TPayload, TContext = unknown> {
+  private readonly deps: KafkaConsumerRuntimeDeps<TPayload, TContext>;
   private readonly metrics: MessagingMetrics;
   private readonly schedule: RetrySchedule;
   private readonly sleep: (ms: number) => Promise<void>;
   private consumer: Consumer | null = null;
 
-  constructor(deps: KafkaConsumerRuntimeDeps<TPayload>) {
+  constructor(deps: KafkaConsumerRuntimeDeps<TPayload, TContext>) {
     this.deps = deps;
     this.metrics = deps.metrics ?? noopMetrics;
     this.schedule = deps.retrySchedule ?? DEFAULT_RETRY_SCHEDULE;
@@ -125,11 +137,21 @@ export class KafkaConsumerRuntime<TPayload> {
     }
 
     try {
-      await this.deps.handler.handle(envelope);
-      await this.deps.processedEvents.recordIfNew(
-        envelope.messageId,
-        this.deps.clock.now().toISOString(),
-      );
+      if (this.deps.handler.handleAtomic !== undefined && this.deps.unitOfWork !== undefined) {
+        const handled = await this.handleAtomic(envelope);
+        if (!handled) {
+          // Lost the recordIfNew race inside the transaction — a concurrent redelivery already
+          // effected this message; the domain write rolled back with it. Benign duplicate, ack.
+          this.metrics.duplicate(this.topic, this.deps.consumerGroup);
+          return;
+        }
+      } else {
+        await this.deps.handler.handle(envelope);
+        await this.deps.processedEvents.recordIfNew(
+          envelope.messageId,
+          this.deps.clock.now().toISOString(),
+        );
+      }
       this.metrics.processed(
         this.topic,
         this.deps.consumerGroup,
@@ -145,6 +167,39 @@ export class KafkaConsumerRuntime<TPayload> {
         messageId: envelope.messageId,
         error,
       });
+    }
+  }
+
+  /**
+   * Atomic path (opt-in, Sprint A0): runs `handleAtomic` and the processed-marker write inside one
+   * transaction. Returns `false` if a concurrent redelivery won the `recordIfNew` race (the
+   * transaction is rolled back in that case, per `DuplicateProcessedEventError`); returns `true` on
+   * a normal commit. Any other error propagates to `handleMessage`'s retry/DLQ handling unchanged.
+   */
+  private async handleAtomic(envelope: IntegrationEvent<TPayload>): Promise<boolean> {
+    const handleAtomic = this.deps.handler.handleAtomic;
+    const unitOfWork = this.deps.unitOfWork;
+    if (handleAtomic === undefined || unitOfWork === undefined) {
+      throw new Error("handleAtomic requires both handler.handleAtomic and deps.unitOfWork");
+    }
+    try {
+      await unitOfWork.run(async (tx) => {
+        await handleAtomic(envelope, tx);
+        const isNew = await this.deps.processedEvents.recordIfNew(
+          envelope.messageId,
+          this.deps.clock.now().toISOString(),
+          tx,
+        );
+        if (!isNew) {
+          throw new DuplicateProcessedEventError(envelope.messageId);
+        }
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof DuplicateProcessedEventError) {
+        return false;
+      }
+      throw error;
     }
   }
 

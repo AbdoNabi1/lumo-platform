@@ -19,6 +19,7 @@
     "@platform/domain-events": "workspace:*",
     "@platform/health": "workspace:*",
     "@platform/messaging": "workspace:*",
+    "@platform/repository": "workspace:*",
     "@platform/utils": "workspace:*",
     "kafkajs": "^2.2.4"
   },

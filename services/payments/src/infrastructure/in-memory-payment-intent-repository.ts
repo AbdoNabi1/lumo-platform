@@ -26,4 +26,13 @@ export class InMemoryPaymentIntentRepository implements PaymentIntentRepository 
   async findById(id: string): Promise<PaymentIntent | null> {
     return this.store.get(id) ?? null;
   }
+
+  /**
+   * Scaffolding for A3's saga-activity idempotency (Sprint A0 precondition); not yet called by any
+   * use case. Always returns `null` — the domain aggregate carries no `idempotencyKey` field yet,
+   * so there is nothing to match against (mirrors the Prisma adapter's always-NULL column today).
+   */
+  async findByIdempotencyKey(_idempotencyKey: string): Promise<PaymentIntent | null> {
+    return null;
+  }
 }

@@ -22,6 +22,11 @@ model InventoryItem {
   @@schema("inventory")
 }
 
+/// `@@unique([tenantId, itemId, reference])` (Sprint A0 precondition, A3): closes the retried-saga-
+/// activity duplicate-reservation gap ahead of A3's own idempotency work landing. Additive on
+/// already-populated columns — deploy requires the pre-migration duplicate audit in
+/// `docs/implementation/SPRINT_A0_REPORT.md` (migration notes) to run first; see that report for
+/// the exact audit query. No business logic reads/writes against this constraint yet.
 model Reservation {
   id        String   @id @db.Uuid
   tenantId  String   @map("tenant_id")
@@ -32,6 +37,7 @@ model Reservation {
 
   item InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
+  @@unique([tenantId, itemId, reference])
   @@index([itemId])
   @@index([tenantId, reference])
   @@map("reservations")

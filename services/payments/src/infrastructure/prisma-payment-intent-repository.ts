@@ -70,6 +70,19 @@ export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
     return row === null ? null : PaymentIntentMapper.toDomain(row, row.charges, row.refunds);
   }
 
+  /** Scaffolding for A3's saga-activity idempotency (Sprint A0 precondition); not yet called by any use case. */
+  async findByIdempotencyKey(idempotencyKey: string, tx?: unknown): Promise<PaymentIntent | null> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const row = await client.paymentIntent.findFirst({
+      where: { idempotencyKey, tenantId: this.deps.tenantId },
+      include: {
+        charges: { orderBy: { occurredAt: "asc" } },
+        refunds: { orderBy: { occurredAt: "asc" } },
+      },
+    });
+    return row === null ? null : PaymentIntentMapper.toDomain(row, row.charges, row.refunds);
+  }
+
   private requireTx(tx: unknown): TransactionClient {
     if (tx === undefined || tx === null) {
       throw new Error(
