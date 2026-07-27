@@ -688,6 +688,9 @@ importers:
       '@platform/messaging':
         specifier: workspace:*
         version: link:../messaging
+      '@platform/repository':
+        specifier: workspace:*
+        version: link:../repository
       '@platform/utils':
         specifier: workspace:*
         version: link:../utils
@@ -725,6 +728,9 @@ importers:
       '@platform/domain-events':
         specifier: workspace:*
         version: link:../domain-events
+      '@platform/repository':
+        specifier: workspace:*
+        version: link:../repository
       '@platform/utils':
         specifier: workspace:*
         version: link:../utils
