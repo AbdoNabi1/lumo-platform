@@ -31,3 +31,16 @@ export interface Paginated<T> {
     readonly endCursor: Nullable<string>;
   };
 }
+
+/**
+ * Cursor pagination arguments (cursor-only per docs/architecture/04 §2). Lives here (not
+ * `@platform/repository`) so domain-layer repository ports can request a page of results without
+ * importing an infrastructure package (`domain-stays-pure`, dependency-cruiser) — this type and
+ * {@link Paginated} are the only two pieces of the pagination contract a pure domain port needs.
+ */
+export interface CursorPage {
+  readonly first?: number;
+  readonly after?: string;
+  readonly last?: number;
+  readonly before?: string;
+}
