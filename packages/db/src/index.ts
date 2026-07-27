@@ -1,4 +1,5 @@
 export { type Database, createPrismaClient } from "./client";
+export type { Prisma } from "@prisma/client";
 export { type TransactionClient, type TransactionOptions, runInTransaction } from "./transaction";
 export { createDatabaseHealthCheck } from "./health";
 export { type BackupPlan, resolveBackupPlan } from "./backup";
