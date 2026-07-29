@@ -5,3 +5,10 @@
  */
 export { USAGE_RESOURCES, isRegisteredResource } from "./usage-resource";
 export type { UsageResource } from "./usage-resource";
+export {
+  UsageResourceRegistry,
+  usageResourceRegistry,
+  USAGE_METRIC_TYPES,
+  isUsageMetricType,
+} from "./usage-registry";
+export type { UsageResourceDefinition, UsageCategory, UsageMetricType } from "./usage-registry";

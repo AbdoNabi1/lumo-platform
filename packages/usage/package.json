@@ -18,6 +18,7 @@
     "@platform/contracts": "workspace:*",
     "@platform/domain": "workspace:*",
     "@platform/messaging": "workspace:*",
+    "@platform/registry": "workspace:*",
     "@platform/types": "workspace:*",
     "@platform/utils": "workspace:*"
   },
