@@ -12,3 +12,9 @@ export {
   isUsageMetricType,
 } from "./usage-registry";
 export type { UsageResourceDefinition, UsageCategory, UsageMetricType } from "./usage-registry";
+export type { UsageRecord } from "./usage-record";
+export { isValidUsageRecord, normalizeUsageRecord } from "./usage-record";
+export { UsageRecorded, PLATFORM_USAGE_EVENT } from "./usage-recorded.event";
+export { UsageEventTranslator, PLATFORM_USAGE_PUBLISHED_EVENTS } from "./usage-event-translator";
+export { OutboxUsageRecorder, InMemoryUsageRecorder } from "./usage-recorder.port";
+export type { UsageRecorderPort, OutboxUsageRecorderDeps } from "./usage-recorder.port";
