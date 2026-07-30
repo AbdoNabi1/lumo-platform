@@ -11,10 +11,19 @@ import {
 } from "@platform/messaging";
 import { AddAddress } from "./application/add-address.use-case";
 import { ChangeConsent } from "./application/change-consent.use-case";
+import { AddMembership, ChangeMembershipRole } from "./application/membership.use-cases";
+import { ArchiveOrganization, CreateOrganization } from "./application/organization.use-cases";
 import { RegisterCustomer } from "./application/register-customer.use-case";
+import { CreateUser, DeactivateUser, RenameUser } from "./application/user.use-cases";
 import { IdentityEventTranslator } from "./infrastructure/identity-event-translator";
+import {
+  InMemoryMembershipRepository,
+  InMemoryOrganizationRepository,
+  InMemoryUserRepository,
+} from "./infrastructure/in-memory-access-repositories";
 import { InMemoryCustomerRepository } from "./infrastructure/in-memory-customer-repository";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import { AccessController } from "./interfaces/access.controller";
 import { CustomerController } from "./interfaces/customer.controller";
 
 export interface IdentityWiringDeps {
@@ -25,6 +34,8 @@ export interface IdentityWiringDeps {
 
 export interface WiredIdentity {
   readonly customers: CustomerController;
+  /** Users/Organizations/Memberships (Sprint 4.1, Option A) — additive to the Customer vertical. */
+  readonly access: AccessController;
   readonly drainOutbox: () => Promise<number>;
   readonly deliveredEventTypes: readonly string[];
 }
@@ -60,6 +71,55 @@ export function wireIdentity(deps: IdentityWiringDeps): WiredIdentity {
     }),
   });
 
+  const users = new InMemoryUserRepository({ outbox: outboxWriter, context });
+  const organizations = new InMemoryOrganizationRepository({ outbox: outboxWriter, context });
+  const memberships = new InMemoryMembershipRepository({ outbox: outboxWriter, context });
+
+  const access = new AccessController({
+    createUser: new CreateUser({
+      users,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    renameUser: new RenameUser({
+      users,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    deactivateUser: new DeactivateUser({
+      users,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    createOrganization: new CreateOrganization({
+      organizations,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    archiveOrganization: new ArchiveOrganization({
+      organizations,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    addMembership: new AddMembership({
+      memberships,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    changeMembershipRole: new ChangeMembershipRole({
+      memberships,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+  });
+
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
   const sink: Subscriber = async (record) => {
@@ -67,6 +127,12 @@ export function wireIdentity(deps: IdentityWiringDeps): WiredIdentity {
   };
   bus.subscribe("identity.customer.registered.v1", sink);
   bus.subscribe("identity.customer.consent_changed.v1", sink);
+  bus.subscribe("identity.user.created.v1", sink);
+  bus.subscribe("identity.user.updated.v1", sink);
+  bus.subscribe("identity.user.deactivated.v1", sink);
+  bus.subscribe("identity.organization.created.v1", sink);
+  bus.subscribe("identity.membership.created.v1", sink);
+  bus.subscribe("identity.membership.role_changed.v1", sink);
 
   const relay = new OutboxRelay({
     store: outboxStore,
@@ -76,6 +142,7 @@ export function wireIdentity(deps: IdentityWiringDeps): WiredIdentity {
 
   return {
     customers: controller,
+    access,
     drainOutbox: () => relay.drainOnce(),
     deliveredEventTypes: delivered,
   };

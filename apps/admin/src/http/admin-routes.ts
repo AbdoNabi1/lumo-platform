@@ -120,6 +120,34 @@ const readModelQuery = z.object({
   cursor: z.string().min(1).optional(),
 });
 
+// -- Access: Users/Organizations/Memberships (Sprint 4.1, Option A) ----------------------------
+
+const createUserBody = z.object({
+  tenantId: z.string().min(1),
+  email: z.string().min(1),
+  name: z.string().min(1),
+});
+const userIdParams = z.object({ userId: z.string().min(1) });
+const renameUserBody = z.object({ tenantId: z.string().min(1), name: z.string().min(1) });
+const tenantScopedBody = z.object({ tenantId: z.string().min(1) });
+const createOrganizationBody = z.object({
+  tenantId: z.string().min(1),
+  slug: z.string().min(1),
+  name: z.string().min(1),
+});
+const organizationIdParams = z.object({ organizationId: z.string().min(1) });
+const addMembershipBody = z.object({
+  tenantId: z.string().min(1),
+  userId: z.string().min(1),
+  organizationId: z.string().min(1),
+  roleName: z.string().min(1),
+});
+const membershipIdParams = z.object({ membershipId: z.string().min(1) });
+const changeMembershipRoleBody = z.object({
+  tenantId: z.string().min(1),
+  roleName: z.string().min(1),
+});
+
 /**
  * The v1 admin HTTP surface (Sprint 2.6): pure delegation to the existing admin facade
  * controllers — zod validates the boundary, the facade authorizes + audits (AdminGuard), the
@@ -338,6 +366,86 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       schema: { params: readModelListParams, querystring: readModelQuery },
       handle: ({ params, query, context }) =>
         admin.finance.queryReadModel(context.principal, { model: params.model, ...query }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/users",
+      version: 1,
+      permission: "users:create",
+      idempotent: true,
+      summary: "Create a user",
+      schema: { body: createUserBody },
+      handle: ({ body, context }) => admin.access.createUser(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/users/:userId",
+      version: 1,
+      permission: "users:rename",
+      idempotent: true,
+      summary: "Rename a user",
+      schema: { params: userIdParams, body: renameUserBody },
+      handle: ({ params, body, context }) =>
+        admin.access.renameUser(context.principal, { userId: params.userId, ...body }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/users/:userId/deactivate",
+      version: 1,
+      permission: "users:deactivate",
+      idempotent: true,
+      summary: "Deactivate a user",
+      schema: { params: userIdParams, body: tenantScopedBody },
+      handle: ({ params, body, context }) =>
+        admin.access.deactivateUser(context.principal, { userId: params.userId, ...body }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/organizations",
+      version: 1,
+      permission: "organizations:create",
+      idempotent: true,
+      summary: "Create an organization",
+      schema: { body: createOrganizationBody },
+      handle: ({ body, context }) => admin.access.createOrganization(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/organizations/:organizationId/archive",
+      version: 1,
+      permission: "organizations:archive",
+      idempotent: true,
+      summary: "Archive an organization",
+      schema: { params: organizationIdParams, body: tenantScopedBody },
+      handle: ({ params, body, context }) =>
+        admin.access.archiveOrganization(context.principal, {
+          organizationId: params.organizationId,
+          ...body,
+        }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/memberships",
+      version: 1,
+      permission: "memberships:add",
+      idempotent: true,
+      summary: "Add a user to an organization with a role",
+      schema: { body: addMembershipBody },
+      handle: ({ body, context }) => admin.access.addMembership(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/memberships/:membershipId/role",
+      version: 1,
+      permission: "memberships:change_role",
+      idempotent: true,
+      summary: "Change a membership's role",
+      schema: { params: membershipIdParams, body: changeMembershipRoleBody },
+      handle: ({ params, body, context }) =>
+        admin.access.changeMembershipRole(context.principal, {
+          membershipId: params.membershipId,
+          ...body,
+        }),
     }),
   ] as readonly RouteDefinition[];
 }

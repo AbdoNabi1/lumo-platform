@@ -9,6 +9,7 @@ import { wireOrders } from "@platform/orders";
 import { wirePricing } from "@platform/pricing";
 import { AllowAllAccessControl } from "./infrastructure/allow-all-access-control";
 import { InMemoryAuditTrail } from "./infrastructure/in-memory-audit-trail";
+import { AccessAdminController } from "./interfaces/access.admin-controller";
 import { AdminGuard } from "./interfaces/admin-guard";
 import { CustomersAdminController } from "./interfaces/customers.admin-controller";
 import { FinanceAdminController } from "./interfaces/finance.admin-controller";
@@ -59,6 +60,8 @@ export interface WiredAdmin {
   readonly orders: OrdersAdminController;
   /** Customers screen → Identity. */
   readonly customers: CustomersAdminController;
+  /** Users/Organizations/Memberships screens → Identity's Access slice (Sprint 4.1). */
+  readonly access: AccessAdminController;
   /** Discounts + Coupons screens → Pricing. */
   readonly pricing: PricingAdminController;
   /** Finance screen → Finance (ADR-0024). */
@@ -110,6 +113,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     inventory: new InventoryAdminController({ inventory: inventory.inventory, guard }),
     orders: new OrdersAdminController({ orders: orders.orders, guard }),
     customers: new CustomersAdminController({ customers: identity.customers, guard }),
+    access: new AccessAdminController({ access: identity.access, guard }),
     pricing: new PricingAdminController({
       prices: pricing.prices,
       priceLists: pricing.priceLists,

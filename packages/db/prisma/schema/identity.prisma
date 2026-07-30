@@ -52,3 +52,55 @@ model ConsentRecord {
   @@map("consent_records")
   @@schema("identity")
 }
+
+// -- Access: User / Organization / Membership (Sprint 4.1, Option A) --------------------------
+// Additive to the Customer vertical above (SPRINT_4_1_IDENTITY_CORE_REPORT.md §1: "left
+// untouched"). No cross-aggregate FK (D-002): Membership's userId/organizationId are bare text
+// references, not relations — consistent with the rest of this schema's Address/ConsentRecord
+// FKs being intra-aggregate only. Roles/permissions are Keto's; roleName is a bare reference.
+
+model User {
+  id        String    @id @db.Uuid
+  tenantId  String    @map("tenant_id")
+  email     String // stored trimmed + lower-cased (domain `Email` VO)
+  name      String
+  status    String    @default("active") // active | deactivated (domain-enforced)
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, email])
+  @@map("users")
+  @@schema("identity")
+}
+
+model Organization {
+  id        String    @id @db.Uuid
+  tenantId  String    @map("tenant_id")
+  slug      String
+  name      String
+  status    String    @default("active") // active | archived (domain-enforced)
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, slug])
+  @@map("organizations")
+  @@schema("identity")
+}
+
+model Membership {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id")
+  userId         String   @map("user_id") @db.Uuid // bare reference (D-002), no FK
+  organizationId String   @map("organization_id") @db.Uuid // bare reference (D-002), no FK
+  roleName       String   @map("role_name") // Keto-owned role, referenced by name only
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, userId, organizationId])
+  @@index([tenantId, organizationId])
+  @@map("memberships")
+  @@schema("identity")
+}
