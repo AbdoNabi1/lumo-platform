@@ -65,6 +65,9 @@ importers:
       '@platform/domain-events':
         specifier: workspace:*
         version: link:../../packages/domain-events
+      '@platform/finance':
+        specifier: workspace:*
+        version: link:../../services/finance
       '@platform/health':
         specifier: workspace:*
         version: link:../../packages/health
@@ -502,6 +505,34 @@ importers:
         specifier: ^2.1.4
         version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
 
+  packages/entitlement:
+    dependencies:
+      '@platform/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@platform/types':
+        specifier: workspace:*
+        version: link:../types
+      '@platform/utils':
+        specifier: workspace:*
+        version: link:../utils
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
+
   packages/eslint-config:
     dependencies:
       '@eslint/js':
@@ -531,6 +562,28 @@ importers:
       typescript-eslint:
         specifier: ^8.10.0
         version: 8.62.0(eslint@9.39.4(jiti@2.7.0))(typescript@5.9.3)
+
+  packages/expression:
+    dependencies:
+      '@platform/types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
 
   packages/feature-flags:
     devDependencies:
@@ -825,6 +878,31 @@ importers:
         specifier: ^2.1.4
         version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
 
+  packages/registry:
+    dependencies:
+      '@platform/types':
+        specifier: workspace:*
+        version: link:../types
+      '@platform/utils':
+        specifier: workspace:*
+        version: link:../utils
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
+
   packages/repository:
     dependencies:
       '@platform/types':
@@ -843,6 +921,28 @@ importers:
       typescript:
         specifier: ^5.6.3
         version: 5.9.3
+
+  packages/rules:
+    dependencies:
+      '@platform/expression':
+        specifier: workspace:*
+        version: link:../expression
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
 
   packages/secrets:
     dependencies:
@@ -1026,6 +1126,43 @@ importers:
       typescript:
         specifier: ^5.6.3
         version: 5.9.3
+
+  packages/usage:
+    dependencies:
+      '@platform/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@platform/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@platform/messaging':
+        specifier: workspace:*
+        version: link:../messaging
+      '@platform/registry':
+        specifier: workspace:*
+        version: link:../registry
+      '@platform/types':
+        specifier: workspace:*
+        version: link:../types
+      '@platform/utils':
+        specifier: workspace:*
+        version: link:../utils
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
 
   packages/utils:
     devDependencies:
@@ -1219,6 +1356,58 @@ importers:
       '@platform/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
+
+  services/finance:
+    dependencies:
+      '@clickhouse/client':
+        specifier: ^1.7.0
+        version: 1.22.0
+      '@platform/application':
+        specifier: workspace:*
+        version: link:../../packages/application
+      '@platform/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@platform/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@platform/domain-events':
+        specifier: workspace:*
+        version: link:../../packages/domain-events
+      '@platform/messaging':
+        specifier: workspace:*
+        version: link:../../packages/messaging
+      '@platform/repository':
+        specifier: workspace:*
+        version: link:../../packages/repository
+      '@platform/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@platform/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: ^22.7.5
+        version: 22.20.0
       eslint:
         specifier: ^9.13.0
         version: 9.39.4(jiti@2.7.0)
@@ -1687,6 +1876,7 @@ packages:
 
   '@clickhouse/client-common@1.22.0':
     resolution: {integrity: sha512-MQgXRhoYXut6GhRrTJlub42bnPX7+5Vm+5gHNR0zZXU5+EwZKsBgMXiWXPOerAmQd3weGKm8hzoeZJCfU3Cw2w==}
+    deprecated: 'Deprecated: import from @clickhouse/client or @clickhouse/client-web instead.'
 
   '@clickhouse/client@1.22.0':
     resolution: {integrity: sha512-iQAAM4VT9fO7mYVOkGB/Ul9Xxuf0atKn+GFceZqfE8xFakV8KOAQxR3tfNrXFMlJ8T+Q3gbrpfLFyj7/TbOwyA==}

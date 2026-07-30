@@ -18,6 +18,7 @@
     "@platform/catalog": "workspace:*",
     "@platform/contracts": "workspace:*",
     "@platform/domain-events": "workspace:*",
+    "@platform/finance": "workspace:*",
     "@platform/health": "workspace:*",
     "@platform/http": "workspace:*",
     "@platform/identity": "workspace:*",

@@ -1,6 +1,8 @@
 import { wireCatalog } from "@platform/catalog";
 import type { AccessControl, AuditTrail, Clock, IdGenerator } from "@platform/contracts";
 import type { EventSerializer } from "@platform/domain-events";
+import { wireFinance } from "@platform/finance";
+import type { PostingAccounts } from "@platform/finance";
 import { wireIdentity } from "@platform/identity";
 import { wireInventory } from "@platform/inventory";
 import { wireOrders } from "@platform/orders";
@@ -9,10 +11,27 @@ import { AllowAllAccessControl } from "./infrastructure/allow-all-access-control
 import { InMemoryAuditTrail } from "./infrastructure/in-memory-audit-trail";
 import { AdminGuard } from "./interfaces/admin-guard";
 import { CustomersAdminController } from "./interfaces/customers.admin-controller";
+import { FinanceAdminController } from "./interfaces/finance.admin-controller";
 import { InventoryAdminController } from "./interfaces/inventory.admin-controller";
 import { OrdersAdminController } from "./interfaces/orders.admin-controller";
 import { PricingAdminController } from "./interfaces/pricing.admin-controller";
 import { ProductsAdminController } from "./interfaces/products.admin-controller";
+
+/**
+ * Chart-of-accounts references Finance's `LedgerPoster` posts commerce events to (Sprint 3.1).
+ * Not named by any primary source at file-level — a documented composition-time default, held
+ * here rather than invented inside the Finance package itself.
+ */
+const DEFAULT_FINANCE_POSTING_ACCOUNTS: PostingAccounts = {
+  revenue: "4000-REVENUE",
+  receivable: "1200-ACCOUNTS-RECEIVABLE",
+  cogs: "5000-COGS",
+  inventory: "1300-INVENTORY",
+  refundContra: "4900-REFUNDS",
+  expense: "6000-EXPENSES",
+  cash: "1000-CASH",
+  fees: "6100-FEES",
+};
 
 export interface AdminWiringDeps {
   readonly serializer: EventSerializer;
@@ -42,6 +61,8 @@ export interface WiredAdmin {
   readonly customers: CustomersAdminController;
   /** Discounts + Coupons screens → Pricing. */
   readonly pricing: PricingAdminController;
+  /** Finance screen → Finance (ADR-0024). */
+  readonly finance: FinanceAdminController;
   /** Drains every wired context's outbox once; returns the total number of events published. */
   readonly drainOutbox: () => Promise<number>;
   /** Integration-event types delivered so far across all wired contexts (for demonstration/tests). */
@@ -66,11 +87,19 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const orders = wireOrders(deps);
   const identity = wireIdentity(deps);
   const pricing = wirePricing(deps);
+  const finance = wireFinance({ ...deps, postingAccounts: DEFAULT_FINANCE_POSTING_ACCOUNTS });
   const accessControl = deps.accessControl ?? new AllowAllAccessControl();
   const auditTrail = deps.auditTrail ?? new InMemoryAuditTrail();
   const guard = new AdminGuard({ accessControl, auditTrail, clock: deps.clock });
 
-  const contexts: readonly DrainableContext[] = [catalog, inventory, orders, identity, pricing];
+  const contexts: readonly DrainableContext[] = [
+    catalog,
+    inventory,
+    orders,
+    identity,
+    pricing,
+    finance,
+  ];
 
   return {
     products: new ProductsAdminController({
@@ -86,6 +115,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
       priceLists: pricing.priceLists,
       guard,
     }),
+    finance: new FinanceAdminController({ finance: finance.finance, guard }),
     drainOutbox: async () => {
       let total = 0;
       for (const context of contexts) {
