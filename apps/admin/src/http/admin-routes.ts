@@ -5,6 +5,7 @@ import { cartRoutes } from "./cart-routes";
 import { checkoutRoutes } from "./checkout-routes";
 import { fulfillmentRoutes } from "./fulfillment-routes";
 import { paymentsRoutes } from "./payments-routes";
+import { shippingRoutes } from "./shipping-routes";
 
 const placeOrderBody = z.object({
   customerRef: z.string().min(1),
@@ -1082,5 +1083,6 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...checkoutRoutes(admin),
     ...paymentsRoutes(admin),
     ...fulfillmentRoutes(admin),
+    ...shippingRoutes(admin),
   ] as readonly RouteDefinition[];
 }

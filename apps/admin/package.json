@@ -29,6 +29,7 @@
     "@platform/orders": "workspace:*",
     "@platform/payments": "workspace:*",
     "@platform/pricing": "workspace:*",
+    "@platform/shipping": "workspace:*",
     "@platform/utils": "workspace:*",
     "fastify": "^5.1.0",
     "zod": "^3.25.0"
