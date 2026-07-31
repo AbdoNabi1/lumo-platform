@@ -1,3 +1,4 @@
+import { wireCart } from "@platform/cart";
 import { wireCatalog } from "@platform/catalog";
 import type { AccessControl, AuditTrail, Clock, IdGenerator } from "@platform/contracts";
 import type { EventSerializer } from "@platform/domain-events";
@@ -11,6 +12,7 @@ import { AllowAllAccessControl } from "./infrastructure/allow-all-access-control
 import { InMemoryAuditTrail } from "./infrastructure/in-memory-audit-trail";
 import { AccessAdminController } from "./interfaces/access.admin-controller";
 import { AdminGuard } from "./interfaces/admin-guard";
+import { CartAdminController } from "./interfaces/cart.admin-controller";
 import { CustomersAdminController } from "./interfaces/customers.admin-controller";
 import { FinanceAdminController } from "./interfaces/finance.admin-controller";
 import { InventoryAdminController } from "./interfaces/inventory.admin-controller";
@@ -64,6 +66,8 @@ export interface WiredAdmin {
   readonly access: AccessAdminController;
   /** Discounts + Coupons screens → Pricing. */
   readonly pricing: PricingAdminController;
+  /** Cart screen → Cart (Sprint 4.5 — Cart's first admin-transport wiring). */
+  readonly cart: CartAdminController;
   /** Finance screen → Finance (ADR-0024). */
   readonly finance: FinanceAdminController;
   /** Drains every wired context's outbox once; returns the total number of events published. */
@@ -91,6 +95,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const identity = wireIdentity(deps);
   const pricing = wirePricing(deps);
   const finance = wireFinance({ ...deps, postingAccounts: DEFAULT_FINANCE_POSTING_ACCOUNTS });
+  const cart = wireCart(deps);
   const accessControl = deps.accessControl ?? new AllowAllAccessControl();
   const auditTrail = deps.auditTrail ?? new InMemoryAuditTrail();
   const guard = new AdminGuard({ accessControl, auditTrail, clock: deps.clock });
@@ -102,6 +107,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     identity,
     pricing,
     finance,
+    cart,
   ];
 
   return {
@@ -126,6 +132,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
       guard,
     }),
     finance: new FinanceAdminController({ finance: finance.finance, guard }),
+    cart: new CartAdminController({ cart: cart.cart, guard }),
     drainOutbox: async () => {
       let total = 0;
       for (const context of contexts) {

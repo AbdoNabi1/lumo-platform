@@ -6,7 +6,18 @@ import type {
 } from "../application/change-item-quantity.use-case";
 import type { CheckOutCart, CheckOutCartInput } from "../application/check-out-cart.use-case";
 import type { CreateCart, CreateCartInput } from "../application/create-cart.use-case";
+import type {
+  CartLifecycleInput,
+  ClearCart,
+  ExpireCart,
+  LockCart,
+  RestoreCart,
+  SaveCartForLater,
+  UnlockCart,
+} from "../application/cart-lifecycle.use-cases";
+import type { MergeGuestCart, MergeGuestCartInput } from "../application/merge-cart.use-case";
 import type { RemoveItem, RemoveItemInput } from "../application/remove-item.use-case";
+import type { ReplaceVariant, ReplaceVariantInput } from "../application/replace-variant.use-case";
 import { type ControllerResponse, present } from "./presenter";
 
 export interface CartControllerDeps {
@@ -16,6 +27,14 @@ export interface CartControllerDeps {
   readonly changeItemQuantity: ChangeItemQuantity;
   readonly checkOutCart: CheckOutCart;
   readonly abandonCart: AbandonCart;
+  readonly replaceVariant: ReplaceVariant;
+  readonly mergeGuestCart: MergeGuestCart;
+  readonly lockCart: LockCart;
+  readonly unlockCart: UnlockCart;
+  readonly saveCartForLater: SaveCartForLater;
+  readonly restoreCart: RestoreCart;
+  readonly expireCart: ExpireCart;
+  readonly clearCart: ClearCart;
 }
 
 /** Framework-agnostic interface boundary for cart use-cases (no HTTP server). */
@@ -42,11 +61,43 @@ export class CartController {
     return present(await this.deps.changeItemQuantity.execute(input), 200);
   }
 
+  async replaceVariant(input: ReplaceVariantInput): Promise<ControllerResponse> {
+    return present(await this.deps.replaceVariant.execute(input), 200);
+  }
+
   async checkOut(input: CheckOutCartInput): Promise<ControllerResponse> {
     return present(await this.deps.checkOutCart.execute(input), 200);
   }
 
   async abandon(input: AbandonCartInput): Promise<ControllerResponse> {
     return present(await this.deps.abandonCart.execute(input), 200);
+  }
+
+  async merge(input: MergeGuestCartInput): Promise<ControllerResponse> {
+    return present(await this.deps.mergeGuestCart.execute(input), 200);
+  }
+
+  async lock(input: CartLifecycleInput): Promise<ControllerResponse> {
+    return present(await this.deps.lockCart.execute(input), 200);
+  }
+
+  async unlock(input: CartLifecycleInput): Promise<ControllerResponse> {
+    return present(await this.deps.unlockCart.execute(input), 200);
+  }
+
+  async saveForLater(input: CartLifecycleInput): Promise<ControllerResponse> {
+    return present(await this.deps.saveCartForLater.execute(input), 200);
+  }
+
+  async restore(input: CartLifecycleInput): Promise<ControllerResponse> {
+    return present(await this.deps.restoreCart.execute(input), 200);
+  }
+
+  async expire(input: CartLifecycleInput): Promise<ControllerResponse> {
+    return present(await this.deps.expireCart.execute(input), 200);
+  }
+
+  async clear(input: CartLifecycleInput): Promise<ControllerResponse> {
+    return present(await this.deps.clearCart.execute(input), 200);
   }
 }

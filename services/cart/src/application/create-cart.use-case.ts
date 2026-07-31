@@ -8,7 +8,9 @@ import { Cart } from "../domain/cart";
 import type { CartRepository } from "../domain/cart-repository";
 
 export interface CreateCartInput {
-  readonly customerRef: string;
+  /** Omitted for a guest cart (Sprint 4.5). */
+  readonly customerRef?: string;
+  readonly sessionRef: string;
   readonly currency: string;
 }
 
@@ -22,7 +24,7 @@ export interface CreateCartDeps {
   readonly idGenerator: IdGenerator;
 }
 
-/** Opens a new, empty active cart for a customer/session reference. */
+/** Opens a new, empty active cart for a customer (or, if `customerRef` is omitted, a guest session). */
 export class CreateCart implements UseCase<CreateCartInput, CreateCartOutput, DomainError> {
   private readonly deps: CreateCartDeps;
 
@@ -31,8 +33,12 @@ export class CreateCart implements UseCase<CreateCartInput, CreateCartOutput, Do
   }
 
   async execute(input: CreateCartInput): Promise<Result<CreateCartOutput, DomainError>> {
-    const customerRef = Guard.againstEmpty(input.customerRef, "customerRef");
-    if (!customerRef.ok) return err(customerRef.error);
+    const sessionRef = Guard.againstEmpty(input.sessionRef, "sessionRef");
+    if (!sessionRef.ok) return err(sessionRef.error);
+    if (input.customerRef !== undefined) {
+      const customerRef = Guard.againstEmpty(input.customerRef, "customerRef");
+      if (!customerRef.ok) return err(customerRef.error);
+    }
     // Reuse Money's currency validation (ISO-4217) without introducing a separate VO.
     const currency = Money.create(0, input.currency);
     if (!currency.ok) return err(currency.error);
@@ -41,6 +47,7 @@ export class CreateCart implements UseCase<CreateCartInput, CreateCartOutput, Do
       const cart = Cart.create(
         UniqueEntityId.from(this.deps.idGenerator.generate()),
         input.customerRef,
+        input.sessionRef,
         input.currency,
       );
       await this.deps.carts.save(cart, tx);

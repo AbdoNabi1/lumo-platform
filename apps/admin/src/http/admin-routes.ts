@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineRoute, type RouteDefinition } from "@platform/http";
 import type { WiredAdmin } from "../composition";
+import { cartRoutes } from "./cart-routes";
 
 const placeOrderBody = z.object({
   customerRef: z.string().min(1),
@@ -985,5 +986,6 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       handle: ({ params, context }) =>
         admin.inventory.deactivateWarehouse(context.principal, params),
     }),
+    ...cartRoutes(admin),
   ] as readonly RouteDefinition[];
 }

@@ -7,7 +7,8 @@ import { Quantity } from "../domain/value-objects/quantity";
 
 export interface CartRow {
   readonly id: string;
-  readonly customerRef: string;
+  readonly customerRef: string | null;
+  readonly sessionRef: string;
   readonly currency: string;
   readonly status: string;
   readonly version: number;
@@ -17,6 +18,8 @@ export interface CartItemRow {
   readonly productRef: string;
   readonly quantity: number;
   readonly unitPriceAmountMinor: number;
+  readonly inventorySnapshot: Record<string, unknown> | null;
+  readonly metadata: Record<string, unknown> | null;
 }
 
 function must<T>(result: Result<T, { message: string }>, what: string): T {
@@ -31,7 +34,8 @@ export class CartMapper {
   static toDomain(row: CartRow, items: readonly CartItemRow[]): Cart {
     return Cart.reconstitute(
       UniqueEntityId.from(row.id),
-      row.customerRef,
+      row.customerRef ?? undefined,
+      row.sessionRef,
       row.currency,
       row.status as CartStatus,
       items.map((item) =>
@@ -40,6 +44,13 @@ export class CartMapper {
           must(ProductRef.create(item.productRef), "product ref"),
           must(Quantity.create(item.quantity), "quantity"),
           must(Money.create(item.unitPriceAmountMinor, row.currency), "unit price"),
+          {
+            inventoryAvailable:
+              typeof item.inventorySnapshot?.available === "number"
+                ? item.inventorySnapshot.available
+                : undefined,
+            metadata: item.metadata ?? undefined,
+          },
         ),
       ),
       row.version,
@@ -50,7 +61,8 @@ export class CartMapper {
     return {
       id: cart.id.toString(),
       tenantId,
-      customerRef: cart.customerRef,
+      customerRef: cart.customerRef ?? null,
+      sessionRef: cart.sessionRef,
       currency: cart.currency,
       status: cart.status,
       version: 1,
@@ -65,6 +77,9 @@ export class CartMapper {
       productRef: item.productRef.value,
       quantity: item.quantity.value,
       unitPriceAmountMinor: item.unitPrice.amountMinor,
+      inventorySnapshot:
+        item.inventoryAvailable === undefined ? null : { available: item.inventoryAvailable },
+      metadata: item.metadata ?? null,
     }));
   }
 }

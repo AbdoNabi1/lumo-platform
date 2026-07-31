@@ -6,31 +6,43 @@ import {
   type ProductRef,
   type UniqueEntityId,
 } from "@platform/domain";
-import { CartItem } from "./cart-item";
+import { CartItem, type CartItemSnapshots } from "./cart-item";
 import { CartAbandoned } from "./events/cart-abandoned.event";
 import { CartCheckedOut } from "./events/cart-checked-out.event";
+import { CartExpired } from "./events/cart-expired.event";
+import { CartLocked } from "./events/cart-locked.event";
+import { CartMerged } from "./events/cart-merged.event";
+import { CartSaved } from "./events/cart-saved.event";
 import type { Quantity } from "./value-objects/quantity";
 
-export type CartStatus = "active" | "checked_out" | "abandoned";
+export type CartStatus = "active" | "checked_out" | "abandoned" | "locked" | "saved" | "expired";
 
 interface CartProps {
-  readonly customerRef: string;
+  /** Undefined for a guest cart (Sprint 4.5) — `sessionRef` is always present, customer/guest alike. */
+  customerRef?: string;
+  readonly sessionRef: string;
   readonly currency: string;
   status: CartStatus;
   readonly items: CartItem[];
 }
 
 /**
- * A customer's live cart. Holds lines (each with a unit-price snapshot), enforces a single currency,
- * and raises `cart.checked_out` / `cart.abandoned` on lifecycle transitions. Pricing/Inventory are
- * never imported: products are referenced by id and the unit price is supplied by the caller.
+ * A customer's (or guest's) live cart. Holds lines (each with a unit-price snapshot), enforces a
+ * single currency, and raises `cart.checked_out` / `cart.abandoned` / `cart.merged` / `cart.locked` /
+ * `cart.saved` / `cart.expired` on lifecycle transitions. Pricing/Inventory are never imported:
+ * products are referenced by id and the unit price/availability are supplied by the caller.
  */
 export class Cart extends AggregateRoot<CartProps> {
-  static create(id: UniqueEntityId, customerRef: string, currency: string): Cart {
+  static create(
+    id: UniqueEntityId,
+    customerRef: string | undefined,
+    sessionRef: string,
+    currency: string,
+  ): Cart {
     if (!isValidCurrencyCode(currency)) {
       throw new BusinessRuleError(`Invalid cart currency "${currency}"`);
     }
-    return new Cart({ customerRef, currency, status: "active", items: [] }, id);
+    return new Cart({ customerRef, sessionRef, currency, status: "active", items: [] }, id);
   }
 
   /**
@@ -39,13 +51,14 @@ export class Cart extends AggregateRoot<CartProps> {
    */
   static reconstitute(
     id: UniqueEntityId,
-    customerRef: string,
+    customerRef: string | undefined,
+    sessionRef: string,
     currency: string,
     status: CartStatus,
     items: readonly CartItem[],
     version: number,
   ): Cart {
-    return new Cart({ customerRef, currency, status, items: [...items] }, id, version);
+    return new Cart({ customerRef, sessionRef, currency, status, items: [...items] }, id, version);
   }
 
   addItem(
@@ -53,6 +66,7 @@ export class Cart extends AggregateRoot<CartProps> {
     productRef: ProductRef,
     quantity: Quantity,
     unitPrice: Money,
+    snapshots: CartItemSnapshots = {},
   ): void {
     this.ensureActive();
     if (unitPrice.currency !== this.props.currency) {
@@ -63,7 +77,7 @@ export class Cart extends AggregateRoot<CartProps> {
       existing.increaseBy(quantity);
       return;
     }
-    this.props.items.push(CartItem.create(itemId, productRef, quantity, unitPrice));
+    this.props.items.push(CartItem.create(itemId, productRef, quantity, unitPrice, snapshots));
   }
 
   removeItem(productId: string): void {
@@ -84,6 +98,128 @@ export class Cart extends AggregateRoot<CartProps> {
     item.changeQuantityTo(quantity);
   }
 
+  /** Replaces a line's product (e.g. a different variant), carrying a fresh price/quantity snapshot. */
+  replaceItemVariant(
+    itemId: UniqueEntityId,
+    oldProductId: string,
+    newProductRef: ProductRef,
+    quantity: Quantity,
+    unitPrice: Money,
+    snapshots: CartItemSnapshots = {},
+  ): void {
+    this.ensureActive();
+    if (unitPrice.currency !== this.props.currency) {
+      throw new BusinessRuleError("Item currency does not match the cart currency");
+    }
+    const index = this.props.items.findIndex((i) => i.productRef.value === oldProductId);
+    if (index === -1) {
+      throw new BusinessRuleError("Item not found in cart");
+    }
+    this.props.items.splice(
+      index,
+      1,
+      CartItem.create(itemId, newProductRef, quantity, unitPrice, snapshots),
+    );
+  }
+
+  clear(): void {
+    this.ensureActive();
+    this.props.items.splice(0, this.props.items.length);
+  }
+
+  /** Assigns a customer to a previously-guest cart. Idempotent-guarded: fails if already assigned. */
+  assignCustomer(customerRef: string): void {
+    if (this.props.customerRef !== undefined) {
+      throw new BusinessRuleError("Cart already has a customer");
+    }
+    this.props.customerRef = customerRef;
+  }
+
+  /** Merges another (typically guest) cart's lines into this one — same-currency only. Emits `cart.merged`. */
+  merge(source: Cart, eventId: string, occurredAt: Date): void {
+    this.ensureActive();
+    if (source.currency !== this.props.currency) {
+      throw new BusinessRuleError("Cannot merge carts with different currencies");
+    }
+    for (const item of source.items) {
+      const existing = this.props.items.find((i) => i.productRef.value === item.productRef.value);
+      if (existing !== undefined) {
+        existing.increaseBy(item.quantity);
+      } else {
+        this.props.items.push(item);
+      }
+    }
+    this.addDomainEvent(
+      new CartMerged(
+        { eventId, aggregateId: this.id, occurredAt },
+        {
+          sourceCartId: source.id.toString(),
+          customerRef: this.props.customerRef ?? "",
+          lineCount: this.props.items.length,
+        },
+      ),
+    );
+  }
+
+  /** Locks the cart against further modification (e.g. while checkout is in progress). Emits `cart.locked`. */
+  lock(eventId: string, occurredAt: Date): void {
+    this.ensureActive();
+    this.props.status = "locked";
+    this.addDomainEvent(
+      new CartLocked(
+        { eventId, aggregateId: this.id, occurredAt },
+        { customerRef: this.props.customerRef },
+      ),
+    );
+  }
+
+  /** Plain transition back to active — no dedicated integration event (none named in any sprint report). */
+  unlock(): void {
+    if (this.props.status !== "locked") {
+      throw new BusinessRuleError("Cart is not locked");
+    }
+    this.props.status = "active";
+  }
+
+  /** Sets an active cart aside ("save for later"). Emits `cart.saved`. */
+  saveForLater(eventId: string, occurredAt: Date): void {
+    this.ensureActive();
+    this.props.status = "saved";
+    this.addDomainEvent(
+      new CartSaved(
+        { eventId, aggregateId: this.id, occurredAt },
+        { customerRef: this.props.customerRef, lineCount: this.props.items.length },
+      ),
+    );
+  }
+
+  /** Plain transition back to active — no dedicated integration event (none named in any sprint report). */
+  restore(): void {
+    if (this.props.status !== "saved") {
+      throw new BusinessRuleError("Cart is not saved");
+    }
+    this.props.status = "active";
+  }
+
+  /** Expires a still-live cart (active/locked/saved). Emits `cart.expired`. */
+  expire(eventId: string, occurredAt: Date): void {
+    if (
+      this.props.status === "checked_out" ||
+      this.props.status === "abandoned" ||
+      this.props.status === "expired"
+    ) {
+      throw new BusinessRuleError(`Cart is ${this.props.status} and cannot expire`);
+    }
+    const previousStatus = this.props.status;
+    this.props.status = "expired";
+    this.addDomainEvent(
+      new CartExpired(
+        { eventId, aggregateId: this.id, occurredAt },
+        { customerRef: this.props.customerRef, previousStatus },
+      ),
+    );
+  }
+
   checkOut(eventId: string, occurredAt: Date): void {
     this.ensureActive();
     if (this.props.items.length === 0) {
@@ -95,7 +231,7 @@ export class Cart extends AggregateRoot<CartProps> {
       new CartCheckedOut(
         { eventId, aggregateId: this.id, occurredAt },
         {
-          customerRef: this.props.customerRef,
+          customerRef: this.props.customerRef ?? "",
           currency: this.props.currency,
           totalAmountMinor: total.amountMinor,
           lineCount: this.props.items.length,
@@ -110,7 +246,7 @@ export class Cart extends AggregateRoot<CartProps> {
     this.addDomainEvent(
       new CartAbandoned(
         { eventId, aggregateId: this.id, occurredAt },
-        { customerRef: this.props.customerRef, lineCount: this.props.items.length },
+        { customerRef: this.props.customerRef ?? "", lineCount: this.props.items.length },
       ),
     );
   }
@@ -122,8 +258,16 @@ export class Cart extends AggregateRoot<CartProps> {
     );
   }
 
-  get customerRef(): string {
+  get customerRef(): string | undefined {
     return this.props.customerRef;
+  }
+
+  get sessionRef(): string {
+    return this.props.sessionRef;
+  }
+
+  get isGuest(): boolean {
+    return this.props.customerRef === undefined;
   }
 
   get currency(): string {

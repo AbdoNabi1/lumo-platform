@@ -14,6 +14,10 @@ export interface AddItemInput {
   /** Unit-price snapshot (minor units) captured by the caller, e.g. from Pricing. */
   readonly unitPriceAmountMinor: number;
   readonly currency: string;
+  /** Inventory's `available` snapshot at add-time (caller-supplied, Sprint 4.5). */
+  readonly inventoryAvailable?: number;
+  /** Free-form caller metadata (e.g. selected variant options), stored verbatim (Sprint 4.5). */
+  readonly metadata?: Readonly<Record<string, unknown>>;
 }
 
 export interface AddItemOutput {
@@ -55,6 +59,7 @@ export class AddItem implements UseCase<AddItemInput, AddItemOutput, DomainError
           productRef.value,
           quantity.value,
           unitPrice.value,
+          { inventoryAvailable: input.inventoryAvailable, metadata: input.metadata },
         );
       } catch (error) {
         if (isDomainError(error)) return err(error);

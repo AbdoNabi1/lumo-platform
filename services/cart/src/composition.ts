@@ -11,10 +11,20 @@ import {
 } from "@platform/messaging";
 import { AbandonCart } from "./application/abandon-cart.use-case";
 import { AddItem } from "./application/add-item.use-case";
+import {
+  ClearCart,
+  ExpireCart,
+  LockCart,
+  RestoreCart,
+  SaveCartForLater,
+  UnlockCart,
+} from "./application/cart-lifecycle.use-cases";
 import { ChangeItemQuantity } from "./application/change-item-quantity.use-case";
 import { CheckOutCart } from "./application/check-out-cart.use-case";
 import { CreateCart } from "./application/create-cart.use-case";
+import { MergeGuestCart } from "./application/merge-cart.use-case";
 import { RemoveItem } from "./application/remove-item.use-case";
+import { ReplaceVariant } from "./application/replace-variant.use-case";
 import { CartEventTranslator } from "./infrastructure/cart-event-translator";
 import { InMemoryCartRepository } from "./infrastructure/in-memory-cart-repository";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
@@ -64,6 +74,29 @@ export function wireCart(deps: CartWiringDeps): WiredCart {
       idGenerator: deps.idGenerator,
       clock: deps.clock,
     }),
+    replaceVariant: new ReplaceVariant({ carts, unitOfWork, idGenerator: deps.idGenerator }),
+    mergeGuestCart: new MergeGuestCart({
+      carts,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    lockCart: new LockCart({ carts, unitOfWork, idGenerator: deps.idGenerator, clock: deps.clock }),
+    unlockCart: new UnlockCart({ carts, unitOfWork }),
+    saveCartForLater: new SaveCartForLater({
+      carts,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    restoreCart: new RestoreCart({ carts, unitOfWork }),
+    expireCart: new ExpireCart({
+      carts,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    clearCart: new ClearCart({ carts, unitOfWork }),
   });
 
   const bus = new InMemoryEventBus();
@@ -73,6 +106,10 @@ export function wireCart(deps: CartWiringDeps): WiredCart {
   };
   bus.subscribe("cart.cart.checked_out.v1", sink);
   bus.subscribe("cart.cart.abandoned.v1", sink);
+  bus.subscribe("cart.cart.merged.v1", sink);
+  bus.subscribe("cart.cart.locked.v1", sink);
+  bus.subscribe("cart.cart.saved.v1", sink);
+  bus.subscribe("cart.cart.expired.v1", sink);
 
   const relay = new OutboxRelay({
     store: outboxStore,
