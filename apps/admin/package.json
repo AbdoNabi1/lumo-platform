@@ -26,6 +26,7 @@
     "@platform/http": "workspace:*",
     "@platform/identity": "workspace:*",
     "@platform/inventory": "workspace:*",
+    "@platform/notifications": "workspace:*",
     "@platform/orders": "workspace:*",
     "@platform/payments": "workspace:*",
     "@platform/pricing": "workspace:*",

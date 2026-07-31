@@ -5,6 +5,7 @@ import { cartRoutes } from "./cart-routes";
 import { checkoutRoutes } from "./checkout-routes";
 import { fulfillmentRoutes } from "./fulfillment-routes";
 import { paymentsRoutes } from "./payments-routes";
+import { notificationsRoutes } from "./notifications-routes";
 import { returnsRoutes } from "./returns-routes";
 import { shippingRoutes } from "./shipping-routes";
 
@@ -1086,5 +1087,6 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...fulfillmentRoutes(admin),
     ...shippingRoutes(admin),
     ...returnsRoutes(admin),
+    ...notificationsRoutes(admin),
   ] as readonly RouteDefinition[];
 }
