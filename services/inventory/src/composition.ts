@@ -10,13 +10,20 @@ import {
   type Subscriber,
 } from "@platform/messaging";
 import { AdjustInventory } from "./application/adjust-inventory.use-case";
+import { CheckAvailability } from "./application/check-availability.use-case";
+import { CommitReservation } from "./application/commit-reservation.use-case";
+import { ListInventoryItems } from "./application/list-inventory-items.use-case";
 import { ReceiveStock } from "./application/receive-stock.use-case";
 import { ReleaseReservation } from "./application/release-reservation.use-case";
 import { ReserveStock } from "./application/reserve-stock.use-case";
+import { TransferStock } from "./application/transfer-stock.use-case";
+import { DeactivateWarehouse, RegisterWarehouse } from "./application/warehouse.use-cases";
 import { InMemoryInventoryItemRepository } from "./infrastructure/in-memory-inventory-item-repository";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import { InMemoryWarehouseRepository } from "./infrastructure/in-memory-warehouse-repository";
 import { InventoryEventTranslator } from "./infrastructure/inventory-event-translator";
 import { InventoryController } from "./interfaces/inventory.controller";
+import { WarehouseController } from "./interfaces/warehouse.controller";
 
 export interface InventoryWiringDeps {
   readonly serializer: EventSerializer;
@@ -26,6 +33,7 @@ export interface InventoryWiringDeps {
 
 export interface WiredInventory {
   readonly inventory: InventoryController;
+  readonly warehouse: WarehouseController;
   readonly drainOutbox: () => Promise<number>;
   readonly deliveredEventTypes: readonly string[];
 }
@@ -43,6 +51,7 @@ export function wireInventory(deps: InventoryWiringDeps): WiredInventory {
   const context = rootEventContext(deps.idGenerator);
 
   const items = new InMemoryInventoryItemRepository({ outbox: outboxWriter, context });
+  const warehouses = new InMemoryWarehouseRepository({ outbox: outboxWriter, context });
   const unitOfWork = new InMemoryUnitOfWork();
 
   const controller = new InventoryController({
@@ -70,6 +79,35 @@ export function wireInventory(deps: InventoryWiringDeps): WiredInventory {
       idGenerator: deps.idGenerator,
       clock: deps.clock,
     }),
+    commitReservation: new CommitReservation({
+      items,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    transferStock: new TransferStock({
+      items,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    listInventoryItems: new ListInventoryItems({ items }),
+    checkAvailability: new CheckAvailability({ items }),
+  });
+
+  const warehouseController = new WarehouseController({
+    registerWarehouse: new RegisterWarehouse({
+      warehouses,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    deactivateWarehouse: new DeactivateWarehouse({
+      warehouses,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
   });
 
   const bus = new InMemoryEventBus();
@@ -78,6 +116,8 @@ export function wireInventory(deps: InventoryWiringDeps): WiredInventory {
     delivered.push(record.headers.type ?? record.topic);
   };
   bus.subscribe("inventory.inventory_item.adjusted.v1", sink);
+  bus.subscribe("inventory.warehouse.registered.v1", sink);
+  bus.subscribe("inventory.warehouse.deactivated.v1", sink);
 
   const relay = new OutboxRelay({
     store: outboxStore,
@@ -87,6 +127,7 @@ export function wireInventory(deps: InventoryWiringDeps): WiredInventory {
 
   return {
     inventory: controller,
+    warehouse: warehouseController,
     drainOutbox: () => relay.drainOnce(),
     deliveredEventTypes: delivered,
   };

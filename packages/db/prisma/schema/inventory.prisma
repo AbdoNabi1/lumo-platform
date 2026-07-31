@@ -43,3 +43,20 @@ model Reservation {
   @@map("reservations")
   @@schema("inventory")
 }
+
+/// Sprint 4.3 — lean warehouse registry (ADR-0013 scope: registry only, no stock columns here;
+/// stock stays on `InventoryItem` keyed `(tenant, product_ref, warehouse_id)`).
+model Warehouse {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  code      String
+  name      String
+  status    String   @default("active")
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, code])
+  @@map("warehouses")
+  @@schema("inventory")
+}

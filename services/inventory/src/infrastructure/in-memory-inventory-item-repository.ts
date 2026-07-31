@@ -1,4 +1,6 @@
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import type { InventoryItem } from "../domain/inventory-item";
 import type { InventoryItemRepository } from "../domain/inventory-item-repository";
 
@@ -51,5 +53,17 @@ export class InMemoryInventoryItemRepository implements InventoryItemRepository 
     if (item === undefined) return null;
     const hasMatch = item.reservations.some((r) => r.reference === reference);
     return hasMatch ? item : null;
+  }
+
+  async list(page: CursorPage): Promise<Paginated<InventoryItem>> {
+    const limit = normalizePageSize(page.first);
+    const all = [...this.store.values()].sort((a, b) =>
+      a.id.toString().localeCompare(b.id.toString()),
+    );
+    const after = page.after;
+    const startIndex =
+      after === undefined ? 0 : all.findIndex((i) => i.id.toString() === after) + 1;
+    const rows = all.slice(startIndex, startIndex + limit + 1);
+    return buildPaginatedPage(rows, limit, (i) => i.id.toString());
   }
 }

@@ -67,4 +67,23 @@ export class StockLevel extends ValueObject<StockLevelProps> {
     }
     return new StockLevel({ onHand, reserved: this.props.reserved });
   }
+
+  /** Fulfills a reservation: on-hand and reserved both drop by `quantity` (ADR-0013 commit step). */
+  commit(quantity: number): StockLevel {
+    if (this.props.reserved < quantity) {
+      throw new BusinessRuleError("Cannot commit more than reserved");
+    }
+    return new StockLevel({
+      onHand: this.props.onHand - quantity,
+      reserved: this.props.reserved - quantity,
+    });
+  }
+
+  /** Removes unreserved on-hand stock (e.g. the out-leg of a warehouse transfer) — available-guarded. */
+  remove(quantity: number): StockLevel {
+    if (this.available < quantity) {
+      throw new BusinessRuleError("Insufficient available stock");
+    }
+    return new StockLevel({ onHand: this.props.onHand - quantity, reserved: this.props.reserved });
+  }
 }

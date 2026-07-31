@@ -201,6 +201,43 @@ const changeMembershipRoleBody = z.object({
   roleName: z.string().min(1),
 });
 
+// -- Inventory: stock + warehouse registry (Sprint 4.3) -----------------------------------------
+
+const receiveStockBody = z.object({
+  productId: z.string().min(1),
+  warehouseId: z.string().min(1),
+  quantity: z.number().int().positive(),
+});
+const adjustInventoryBody = z.object({
+  productId: z.string().min(1),
+  warehouseId: z.string().min(1),
+  onHand: z.number().int().min(0),
+});
+const reserveStockBody = z.object({
+  productId: z.string().min(1),
+  warehouseId: z.string().min(1),
+  quantity: z.number().int().positive(),
+  reference: z.string().min(1),
+});
+const releaseReservationBody = z.object({
+  productId: z.string().min(1),
+  warehouseId: z.string().min(1),
+  reservationId: z.string().min(1),
+});
+const commitReservationBody = z.object({
+  productId: z.string().min(1),
+  warehouseId: z.string().min(1),
+  reservationId: z.string().min(1),
+});
+const transferStockBody = z.object({
+  productId: z.string().min(1),
+  sourceWarehouseId: z.string().min(1),
+  destinationWarehouseId: z.string().min(1),
+  quantity: z.number().int().positive(),
+});
+const registerWarehouseBody = z.object({ code: z.string().min(1), name: z.string().min(1) });
+const warehouseIdParams = z.object({ warehouseId: z.string().min(1) });
+
 /**
  * The v1 admin HTTP surface (Sprint 2.6): pure delegation to the existing admin facade
  * controllers — zod validates the boundary, the facade authorizes + audits (AdminGuard), the
@@ -768,6 +805,85 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
           membershipId: params.membershipId,
           ...body,
         }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/inventory/receive",
+      version: 1,
+      permission: "inventory:receive",
+      idempotent: true,
+      summary: "Receive stock for a product at a warehouse",
+      schema: { body: receiveStockBody },
+      handle: ({ body, context }) => admin.inventory.receiveStock(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/inventory/adjust",
+      version: 1,
+      permission: "inventory:adjust",
+      idempotent: true,
+      summary: "Adjust an item's on-hand stock",
+      schema: { body: adjustInventoryBody },
+      handle: ({ body, context }) => admin.inventory.adjustStock(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/inventory/reserve",
+      version: 1,
+      permission: "inventory:reserve",
+      summary: "Reserve available stock for an order/cart",
+      schema: { body: reserveStockBody },
+      handle: ({ body, context }) => admin.inventory.reserveStock(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/inventory/release",
+      version: 1,
+      permission: "inventory:release",
+      idempotent: true,
+      summary: "Release a held reservation",
+      schema: { body: releaseReservationBody },
+      handle: ({ body, context }) => admin.inventory.releaseReservation(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/inventory/commit",
+      version: 1,
+      permission: "inventory:commit",
+      idempotent: true,
+      summary: "Commit a held reservation (ADR-0013 fulfillment step)",
+      schema: { body: commitReservationBody },
+      handle: ({ body, context }) => admin.inventory.commitReservation(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/inventory/transfer",
+      version: 1,
+      permission: "inventory:transfer",
+      summary: "Transfer unreserved stock between warehouses",
+      schema: { body: transferStockBody },
+      handle: ({ body, context }) => admin.inventory.transferStock(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/warehouses",
+      version: 1,
+      permission: "warehouse:register",
+      idempotent: true,
+      summary: "Register a warehouse",
+      schema: { body: registerWarehouseBody },
+      handle: ({ body, context }) => admin.inventory.registerWarehouse(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/warehouses/:warehouseId/deactivate",
+      version: 1,
+      permission: "warehouse:deactivate",
+      idempotent: true,
+      summary: "Deactivate a warehouse",
+      schema: { params: warehouseIdParams },
+      handle: ({ params, context }) =>
+        admin.inventory.deactivateWarehouse(context.principal, params),
     }),
   ] as readonly RouteDefinition[];
 }

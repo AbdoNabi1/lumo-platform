@@ -111,7 +111,11 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
       brands: catalog.brands,
       guard,
     }),
-    inventory: new InventoryAdminController({ inventory: inventory.inventory, guard }),
+    inventory: new InventoryAdminController({
+      inventory: inventory.inventory,
+      warehouse: inventory.warehouse,
+      guard,
+    }),
     orders: new OrdersAdminController({ orders: orders.orders, guard }),
     customers: new CustomersAdminController({ customers: identity.customers, guard }),
     access: new AccessAdminController({ access: identity.access, guard }),

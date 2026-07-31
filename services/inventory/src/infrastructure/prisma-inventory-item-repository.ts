@@ -1,5 +1,7 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import { ConcurrencyError } from "@platform/utils";
 import type { InventoryItem } from "../domain/inventory-item";
 import type { InventoryItemRepository } from "../domain/inventory-item-repository";
@@ -93,6 +95,23 @@ export class PrismaInventoryItemRepository implements InventoryItemRepository {
     });
     if (reservation === null) return null;
     return this.findById(reservation.itemId, tx);
+  }
+
+  async list(page: CursorPage, tx?: unknown): Promise<Paginated<InventoryItem>> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
+    const limit = normalizePageSize(page.first);
+    const rows = await client.inventoryItem.findMany({
+      where: {
+        tenantId: this.deps.tenantId,
+        ...(after ? { id: { gt: after } } : {}),
+      },
+      include: { reservations: true },
+      orderBy: { id: "asc" },
+      take: limit + 1,
+    });
+    const items = rows.map((row) => InventoryItemMapper.toDomain(row, row.reservations));
+    return buildPaginatedPage(items, limit, (i) => i.id.toString());
   }
 
   private requireTx(tx: unknown): TransactionClient {

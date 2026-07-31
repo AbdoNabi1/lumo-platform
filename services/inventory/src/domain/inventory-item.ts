@@ -83,6 +83,29 @@ export class InventoryItem extends AggregateRoot<InventoryItemProps> {
     this.recordAdjustment("released", eventId, occurredAt);
   }
 
+  /** Fulfills a reservation (ADR-0013 commit step) — removes it from the ledger and drops on-hand+reserved together. */
+  commitReservation(reservationId: string, eventId: string, occurredAt: Date): void {
+    const reservation = this.props.reservations.find((r) => r.id.toString() === reservationId);
+    if (reservation === undefined) {
+      throw new BusinessRuleError("Reservation not found");
+    }
+    this.props.reservations.splice(this.props.reservations.indexOf(reservation), 1);
+    this.props.stockLevel = this.props.stockLevel.commit(reservation.quantity.value);
+    this.recordAdjustment("committed", eventId, occurredAt);
+  }
+
+  /** The out-leg of a warehouse-to-warehouse transfer — removes unreserved on-hand stock from this item. */
+  transferOut(quantity: Quantity, eventId: string, occurredAt: Date): void {
+    this.props.stockLevel = this.props.stockLevel.remove(quantity.value);
+    this.recordAdjustment("transferred_out", eventId, occurredAt);
+  }
+
+  /** The in-leg of a warehouse-to-warehouse transfer — receives stock transferred from another item. */
+  transferIn(quantity: Quantity, eventId: string, occurredAt: Date): void {
+    this.props.stockLevel = this.props.stockLevel.receive(quantity.value);
+    this.recordAdjustment("transferred_in", eventId, occurredAt);
+  }
+
   get product(): ProductRef {
     return this.props.product;
   }

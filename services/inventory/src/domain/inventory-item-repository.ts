@@ -1,3 +1,4 @@
+import type { CursorPage, Paginated } from "@platform/types";
 import type { InventoryItem } from "./inventory-item";
 
 /** Persistence port for {@link InventoryItem}. Implemented in infrastructure. The optional `tx` scopes the call to the caller's transaction (ADR-0003). */
@@ -21,4 +22,6 @@ export interface InventoryItemRepository {
     reference: string,
     tx?: unknown,
   ): Promise<InventoryItem | null>;
+  /** Cursor-paginated listing (Sprint 7.0: generic list, by design — no free-text field exists, so no `search`). */
+  list(page: CursorPage, tx?: unknown): Promise<Paginated<InventoryItem>>;
 }
