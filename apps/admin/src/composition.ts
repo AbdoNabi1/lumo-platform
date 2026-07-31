@@ -5,6 +5,7 @@ import type { AccessControl, AuditTrail, Clock, IdGenerator } from "@platform/co
 import type { EventSerializer } from "@platform/domain-events";
 import { wireFinance } from "@platform/finance";
 import type { PostingAccounts } from "@platform/finance";
+import { wireFulfillment } from "@platform/fulfillment";
 import { wireIdentity } from "@platform/identity";
 import { wireInventory } from "@platform/inventory";
 import { wireOrders } from "@platform/orders";
@@ -18,6 +19,7 @@ import { CartAdminController } from "./interfaces/cart.admin-controller";
 import { CheckoutAdminController } from "./interfaces/checkout.admin-controller";
 import { CustomersAdminController } from "./interfaces/customers.admin-controller";
 import { FinanceAdminController } from "./interfaces/finance.admin-controller";
+import { FulfillmentAdminController } from "./interfaces/fulfillment.admin-controller";
 import { InventoryAdminController } from "./interfaces/inventory.admin-controller";
 import { OrdersAdminController } from "./interfaces/orders.admin-controller";
 import { PaymentsAdminController } from "./interfaces/payments.admin-controller";
@@ -76,6 +78,8 @@ export interface WiredAdmin {
   readonly checkout: CheckoutAdminController;
   /** Payments screen → Payments (Sprint 4.8 — Payments' first admin-transport wiring). */
   readonly payments: PaymentsAdminController;
+  /** Fulfillment screen → Fulfillment (Sprint 4.9 — Fulfillment's first admin-transport wiring). */
+  readonly fulfillment: FulfillmentAdminController;
   /** Finance screen → Finance (ADR-0024). */
   readonly finance: FinanceAdminController;
   /** Drains every wired context's outbox once; returns the total number of events published. */
@@ -106,6 +110,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const cart = wireCart(deps);
   const checkout = wireCheckout(deps);
   const payments = wirePayments(deps);
+  const fulfillment = wireFulfillment(deps);
   const accessControl = deps.accessControl ?? new AllowAllAccessControl();
   const auditTrail = deps.auditTrail ?? new InMemoryAuditTrail();
   const guard = new AdminGuard({ accessControl, auditTrail, clock: deps.clock });
@@ -120,6 +125,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     cart,
     checkout,
     payments,
+    fulfillment,
   ];
 
   return {
@@ -147,6 +153,10 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     cart: new CartAdminController({ cart: cart.cart, guard }),
     checkout: new CheckoutAdminController({ checkout: checkout.checkout, guard }),
     payments: new PaymentsAdminController({ payments: payments.payments, guard }),
+    fulfillment: new FulfillmentAdminController({
+      fulfillment: fulfillment.fulfillment,
+      guard,
+    }),
     drainOutbox: async () => {
       let total = 0;
       for (const context of contexts) {
