@@ -40,6 +40,59 @@ const createProductBody = z.object({
 
 const orderIdParams = z.object({ orderId: z.string().min(1) });
 
+// -- Catalog: Products/Brands/Categories (Commerce Sprint 1, Sprint 4.2, Sprint 7.0) ------------
+
+const productIdParams = z.object({ productId: z.string().min(1) });
+const updateProductBody = z.object({ name: z.string().min(1), slug: z.string().min(1) });
+const schedulePublishProductBody = z.object({ scheduledAt: z.coerce.date() });
+const listProductsQuery = z.object({
+  first: z.coerce.number().int().min(1).max(100).optional(),
+  after: z.string().min(1).optional(),
+  query: z.string().min(1).optional(),
+});
+const variantIdParams = z.object({ productId: z.string().min(1), variantId: z.string().min(1) });
+const addVariantBody = z.object({
+  sku: z.string().min(1),
+  priceAmountMinor: z.number().int().positive(),
+  currency: z.string().length(3),
+  selection: z.record(z.string()).optional(),
+});
+const updateVariantBody = z.object({
+  sku: z.string().min(1),
+  priceAmountMinor: z.number().int().positive(),
+  currency: z.string().length(3),
+});
+const setProductOptionsBody = z.object({
+  options: z.array(
+    z.object({ name: z.string().min(1), values: z.array(z.string().min(1)).min(1) }),
+  ),
+});
+const setProductSeoBody = z.object({
+  title: z.string().min(1).optional(),
+  description: z.string().min(1).optional(),
+});
+const setProductBrandBody = z.object({ brandId: z.string().min(1).nullable() });
+const assignCategoriesBody = z.object({ categoryIds: z.array(z.string().min(1)) });
+const assetIdParams = z.object({ productId: z.string().min(1), assetId: z.string().min(1) });
+const attachMediaBody = z.object({ assetId: z.string().min(1) });
+const reorderMediaBody = z.object({ assetIds: z.array(z.string().min(1)) });
+
+const createCategoryBody = z.object({
+  name: z.string().min(1),
+  slug: z.string().min(1),
+  parentId: z.string().min(1).optional(),
+});
+const categoryIdParams = z.object({ categoryId: z.string().min(1) });
+const moveCategoryBody = z.object({ newParentId: z.string().min(1).nullable() });
+const listCategoriesQuery = z.object({
+  first: z.coerce.number().int().min(1).max(100).optional(),
+  after: z.string().min(1).optional(),
+});
+
+const brandIdParams = z.object({ brandId: z.string().min(1) });
+const createBrandBody = z.object({ name: z.string().min(1), slug: z.string().min(1) });
+const updateBrandBody = z.object({ name: z.string().min(1) });
+
 // -- Finance (Sprint 3.1, ADR-0024) -------------------------------------------------------------
 
 const createAccountBody = z.object({
@@ -166,6 +219,275 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       summary: "Create a product",
       schema: { body: createProductBody },
       handle: ({ body, context }) => admin.products.createProduct(context.principal, body),
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/products",
+      version: 1,
+      permission: "products:read",
+      summary: "List/search products (cursor-paginated)",
+      schema: { querystring: listProductsQuery },
+      handle: ({ query, context }) => admin.products.listProducts(context.principal, query),
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/products/:productId",
+      version: 1,
+      permission: "products:read",
+      summary: "Get a product",
+      schema: { params: productIdParams },
+      handle: ({ params, context }) => admin.products.getProduct(context.principal, params),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Update a product's name/slug",
+      schema: { params: productIdParams, body: updateProductBody },
+      handle: ({ params, body, context }) =>
+        admin.products.updateProduct(context.principal, { productId: params.productId, ...body }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/publish",
+      version: 1,
+      permission: "products:publish",
+      idempotent: true,
+      summary: "Publish a product",
+      schema: { params: productIdParams },
+      handle: ({ params, context }) => admin.products.publishProduct(context.principal, params),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/schedule-publish",
+      version: 1,
+      permission: "products:publish",
+      idempotent: true,
+      summary: "Schedule a product to publish in the future",
+      schema: { params: productIdParams, body: schedulePublishProductBody },
+      handle: ({ params, body, context }) =>
+        admin.products.schedulePublishProduct(context.principal, {
+          productId: params.productId,
+          ...body,
+        }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/unpublish",
+      version: 1,
+      permission: "products:publish",
+      idempotent: true,
+      summary: "Unpublish a product",
+      schema: { params: productIdParams },
+      handle: ({ params, context }) => admin.products.unpublishProduct(context.principal, params),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/archive",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Archive a product",
+      schema: { params: productIdParams },
+      handle: ({ params, context }) => admin.products.archiveProduct(context.principal, params),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/delete",
+      version: 1,
+      permission: "products:delete",
+      idempotent: true,
+      summary: "Soft-delete a product",
+      schema: { params: productIdParams },
+      handle: ({ params, context }) => admin.products.deleteProduct(context.principal, params),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/variants",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Add a variant to a product",
+      schema: { params: productIdParams, body: addVariantBody },
+      handle: ({ params, body, context }) =>
+        admin.products.addVariant(context.principal, { productId: params.productId, ...body }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/variants/:variantId/remove",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Remove a variant from a product",
+      schema: { params: variantIdParams },
+      handle: ({ params, context }) => admin.products.removeVariant(context.principal, params),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/variants/:variantId",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Edit a variant's sku/price",
+      schema: { params: variantIdParams, body: updateVariantBody },
+      handle: ({ params, body, context }) =>
+        admin.products.updateVariant(context.principal, { ...params, ...body }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/options",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Replace a product's declared option set (draft only)",
+      schema: { params: productIdParams, body: setProductOptionsBody },
+      handle: ({ params, body, context }) =>
+        admin.products.setProductOptions(context.principal, {
+          productId: params.productId,
+          ...body,
+        }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/seo",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Set a product's SEO overrides",
+      schema: { params: productIdParams, body: setProductSeoBody },
+      handle: ({ params, body, context }) =>
+        admin.products.setProductSeo(context.principal, { productId: params.productId, ...body }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/brand",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Assign or clear a product's brand",
+      schema: { params: productIdParams, body: setProductBrandBody },
+      handle: ({ params, body, context }) =>
+        admin.products.setProductBrand(context.principal, { productId: params.productId, ...body }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/categories",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Set a product's category assignments",
+      schema: { params: productIdParams, body: assignCategoriesBody },
+      handle: ({ params, body, context }) =>
+        admin.products.assignCategories(context.principal, {
+          productId: params.productId,
+          ...body,
+        }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/products/:productId/media",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Attach a media asset to a product",
+      schema: { params: productIdParams, body: attachMediaBody },
+      handle: ({ params, body, context }) =>
+        admin.products.attachMedia(context.principal, { productId: params.productId, ...body }),
+    }),
+    defineRoute({
+      method: "DELETE",
+      path: "/products/:productId/media/:assetId",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Detach a media asset from a product",
+      schema: { params: assetIdParams },
+      handle: ({ params, context }) => admin.products.detachMedia(context.principal, params),
+    }),
+    defineRoute({
+      method: "PUT",
+      path: "/products/:productId/media",
+      version: 1,
+      permission: "products:update",
+      idempotent: true,
+      summary: "Reorder a product's attached media",
+      schema: { params: productIdParams, body: reorderMediaBody },
+      handle: ({ params, body, context }) =>
+        admin.products.reorderMedia(context.principal, { productId: params.productId, ...body }),
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/categories",
+      version: 1,
+      permission: "categories:read",
+      summary: "List categories (cursor-paginated)",
+      schema: { querystring: listCategoriesQuery },
+      handle: ({ query, context }) => admin.products.listCategories(context.principal, query),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/categories",
+      version: 1,
+      permission: "categories:create",
+      idempotent: true,
+      summary: "Create a category",
+      schema: { body: createCategoryBody },
+      handle: ({ body, context }) => admin.products.createCategory(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/categories/:categoryId/move",
+      version: 1,
+      permission: "categories:update",
+      idempotent: true,
+      summary: "Reparent a category",
+      schema: { params: categoryIdParams, body: moveCategoryBody },
+      handle: ({ params, body, context }) =>
+        admin.products.moveCategory(context.principal, { categoryId: params.categoryId, ...body }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/categories/:categoryId/delete",
+      version: 1,
+      permission: "categories:delete",
+      idempotent: true,
+      summary: "Soft-delete a category (rejected if it has live children)",
+      schema: { params: categoryIdParams },
+      handle: ({ params, context }) => admin.products.deleteCategory(context.principal, params),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/brands",
+      version: 1,
+      permission: "brands:create",
+      idempotent: true,
+      summary: "Create a brand",
+      schema: { body: createBrandBody },
+      handle: ({ body, context }) => admin.products.createBrand(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/brands/:brandId",
+      version: 1,
+      permission: "brands:update",
+      idempotent: true,
+      summary: "Rename a brand",
+      schema: { params: brandIdParams, body: updateBrandBody },
+      handle: ({ params, body, context }) =>
+        admin.products.updateBrand(context.principal, { id: params.brandId, ...body }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/brands/:brandId/delete",
+      version: 1,
+      permission: "brands:delete",
+      idempotent: true,
+      summary: "Soft-delete a brand",
+      schema: { params: brandIdParams },
+      handle: ({ params, context }) =>
+        admin.products.deleteBrand(context.principal, { brandId: params.brandId }),
     }),
     defineRoute({
       method: "POST",

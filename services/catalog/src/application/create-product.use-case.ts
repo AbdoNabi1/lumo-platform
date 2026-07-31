@@ -85,13 +85,12 @@ export class CreateProduct implements UseCase<
 
     return this.deps.unitOfWork.run<Result<CreateProductOutput, DomainError>>(async (tx) => {
       const id = UniqueEntityId.from(this.deps.idGenerator.generate());
-      const product = Product.create(id, {
-        sku: sku.value,
-        name: input.name,
-        slug: slug.value,
-        variants,
-        media,
-      });
+      const product = Product.create(
+        id,
+        { sku: sku.value, name: input.name, slug: slug.value, variants, media },
+        this.deps.idGenerator.generate(),
+        this.deps.clock.now(),
+      );
       await this.deps.products.save(product, tx);
       return ok({ id: id.toString() });
     });

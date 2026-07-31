@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "@platform/application": "workspace:*",
     "@platform/contracts": "workspace:*",
     "@platform/db": "workspace:*",

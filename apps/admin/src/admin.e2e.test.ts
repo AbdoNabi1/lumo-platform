@@ -68,10 +68,14 @@ describe("admin wiring (end to end)", () => {
 
     // Events from every context flow through the aggregated outbox drain.
     const published = await admin.drainOutbox();
-    expect(published).toBe(4); // product.published + inventory.adjusted + customer.registered + order.placed
+    // product.created + product.published + category.created (Commerce Sprint 1: create now
+    // emits) + inventory.adjusted + customer.registered + order.placed
+    expect(published).toBe(6);
     expect(admin.deliveredEventTypes).toEqual(
       expect.arrayContaining([
+        "catalog.product.created",
         "catalog.product.published",
+        "catalog.category.created",
         "inventory.inventory_item.adjusted",
         "identity.customer.registered",
         "orders.order.placed",

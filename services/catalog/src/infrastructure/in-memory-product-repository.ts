@@ -1,3 +1,5 @@
+import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
 import type { Product } from "../domain/product";
 import type { ProductRepository } from "../domain/product-repository";
@@ -27,6 +29,52 @@ export class InMemoryProductRepository implements ProductRepository {
   }
 
   async findById(id: string): Promise<Product | null> {
-    return this.store.get(id) ?? null;
+    const product = this.store.get(id);
+    return product !== undefined && !product.deleted ? product : null;
+  }
+
+  async findBySlug(slug: string): Promise<Product | null> {
+    for (const product of this.store.values()) {
+      if (!product.deleted && product.slug.value === slug) return product;
+    }
+    return null;
+  }
+
+  async findBySku(sku: string): Promise<Product | null> {
+    for (const product of this.store.values()) {
+      if (!product.deleted && product.sku.value === sku) return product;
+    }
+    return null;
+  }
+
+  async delete(product: Product, tx?: unknown): Promise<void> {
+    await this.save(product, tx);
+  }
+
+  async list(page: CursorPage): Promise<Paginated<Product>> {
+    return this.paginate(
+      [...this.store.values()].filter((p) => !p.deleted),
+      page,
+    );
+  }
+
+  async search(query: string, page: CursorPage): Promise<Paginated<Product>> {
+    const needle = query.toLowerCase();
+    const rows = [...this.store.values()].filter(
+      (p) =>
+        !p.deleted &&
+        (p.name.toLowerCase().includes(needle) ||
+          p.sku.value.toLowerCase().includes(needle) ||
+          p.slug.value.toLowerCase().includes(needle)),
+    );
+    return this.paginate(rows, page);
+  }
+
+  private paginate(rows: readonly Product[], page: CursorPage): Paginated<Product> {
+    const sorted = [...rows].sort((a, b) => a.id.toString().localeCompare(b.id.toString()));
+    const after = page.after !== undefined ? decodeCursor(page.after) : null;
+    const filtered = after === null ? sorted : sorted.filter((p) => p.id.toString() > after);
+    const limit = normalizePageSize(page.first);
+    return buildPaginatedPage(filtered.slice(0, limit + 1), limit, (p) => p.id.toString());
   }
 }

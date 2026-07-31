@@ -108,6 +108,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     products: new ProductsAdminController({
       products: catalog.products,
       categories: catalog.categories,
+      brands: catalog.brands,
       guard,
     }),
     inventory: new InventoryAdminController({ inventory: inventory.inventory, guard }),
