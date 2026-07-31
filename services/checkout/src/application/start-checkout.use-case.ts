@@ -1,6 +1,6 @@
 import type { UseCase } from "@platform/application";
 import type { IdGenerator } from "@platform/contracts";
-import { Guard, UniqueEntityId } from "@platform/domain";
+import { Guard, Money, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import type { DomainError } from "@platform/utils";
@@ -9,7 +9,10 @@ import type { CheckoutSessionRepository } from "../domain/checkout-session-repos
 
 export interface StartCheckoutInput {
   readonly cartRef: string;
-  readonly customerRef: string;
+  /** Omitted for a guest checkout. */
+  readonly customerRef?: string;
+  readonly sessionRef: string;
+  readonly currency: string;
 }
 
 export interface StartCheckoutOutput {
@@ -22,7 +25,7 @@ export interface StartCheckoutDeps {
   readonly idGenerator: IdGenerator;
 }
 
-/** Opens a checkout session for a cart. */
+/** Opens a checkout session for a cart (guest or customer). */
 export class StartCheckout implements UseCase<
   StartCheckoutInput,
   StartCheckoutOutput,
@@ -37,12 +40,25 @@ export class StartCheckout implements UseCase<
   async execute(input: StartCheckoutInput): Promise<Result<StartCheckoutOutput, DomainError>> {
     const cartRef = Guard.againstEmpty(input.cartRef, "cartRef");
     if (!cartRef.ok) return err(cartRef.error);
-    const customerRef = Guard.againstEmpty(input.customerRef, "customerRef");
-    if (!customerRef.ok) return err(customerRef.error);
+    const sessionRef = Guard.againstEmpty(input.sessionRef, "sessionRef");
+    if (!sessionRef.ok) return err(sessionRef.error);
+    if (input.customerRef !== undefined) {
+      const customerRef = Guard.againstEmpty(input.customerRef, "customerRef");
+      if (!customerRef.ok) return err(customerRef.error);
+    }
+    // Reuse Money's currency validation (ISO-4217) without introducing a separate VO.
+    const currency = Money.create(0, input.currency);
+    if (!currency.ok) return err(currency.error);
 
     return this.deps.unitOfWork.run<Result<StartCheckoutOutput, DomainError>>(async (tx) => {
       const id = UniqueEntityId.from(this.deps.idGenerator.generate());
-      const session = CheckoutSession.start(id, input.cartRef, input.customerRef);
+      const session = CheckoutSession.start(
+        id,
+        input.cartRef,
+        input.customerRef,
+        input.sessionRef,
+        input.currency,
+      );
       await this.deps.sessions.save(session, tx);
       return ok({ checkoutSessionId: id.toString() });
     });

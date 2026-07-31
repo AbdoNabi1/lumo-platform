@@ -62,6 +62,9 @@ importers:
       '@platform/catalog':
         specifier: workspace:*
         version: link:../../services/catalog
+      '@platform/checkout':
+        specifier: workspace:*
+        version: link:../../services/checkout
       '@platform/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

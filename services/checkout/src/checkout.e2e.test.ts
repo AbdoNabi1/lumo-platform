@@ -19,7 +19,12 @@ function wire() {
 }
 
 async function newSessionId(app: ReturnType<typeof wire>): Promise<string> {
-  const started = await app.checkout.start({ cartRef: "cart-1", customerRef: "customer-1" });
+  const started = await app.checkout.start({
+    cartRef: "cart-1",
+    customerRef: "customer-1",
+    sessionRef: "session-1",
+    currency: "USD",
+  });
   expect(started.status).toBe(201);
   return (started.body as { checkoutSessionId: string }).checkoutSessionId;
 }
@@ -68,7 +73,112 @@ describe("checkout (end to end)", () => {
 
   it("rejects starting checkout with a blank cart reference (422)", async () => {
     const app = wire();
-    const response = await app.checkout.start({ cartRef: "  ", customerRef: "customer-1" });
+    const response = await app.checkout.start({
+      cartRef: "  ",
+      customerRef: "customer-1",
+      sessionRef: "session-1",
+      currency: "USD",
+    });
     expect(response.status).toBe(422);
+  });
+
+  it("runs the full flow: items -> addresses -> tax -> shipping -> recalc -> order draft + payment intent", async () => {
+    const app = wire();
+    const id = await newSessionId(app);
+
+    const loaded = await app.checkout.loadItems({
+      checkoutSessionId: id,
+      items: [{ productId: "product-1", quantity: 2, unitPriceAmountMinor: 1000, currency: "USD" }],
+    });
+    expect(loaded.status).toBe(200);
+
+    const address = {
+      line1: "1 Main St",
+      city: "Springfield",
+      postalCode: "00000",
+      country: "US",
+    };
+    expect(
+      (await app.checkout.setBillingAddress({ checkoutSessionId: id, ...address })).status,
+    ).toBe(200);
+    expect(
+      (await app.checkout.setShippingAddress({ checkoutSessionId: id, ...address })).status,
+    ).toBe(200);
+
+    const validated = await app.checkout.validateCheckout({ checkoutSessionId: id });
+    expect(validated.status).toBe(200);
+    expect((validated.body as { valid: boolean }).valid).toBe(true);
+
+    const taxed = await app.checkout.requestTaxCalculation({ checkoutSessionId: id });
+    expect(taxed.status).toBe(200);
+    expect((taxed.body as { taxMinor: number }).taxMinor).toBeGreaterThanOrEqual(0);
+
+    const quoted = await app.checkout.requestShippingQuote({ checkoutSessionId: id });
+    expect(quoted.status).toBe(200);
+    const quotes = (
+      quoted.body as { quotes: readonly { method: string; rateAmountMinor: number }[] }
+    ).quotes;
+    expect(quotes.length).toBeGreaterThan(0);
+
+    const selected = await app.checkout.selectShipping({
+      checkoutSessionId: id,
+      method: quotes[0]?.method ?? "standard",
+      rateAmountMinor: quotes[0]?.rateAmountMinor ?? 500,
+      currency: "USD",
+    });
+    expect(selected.status).toBe(200);
+
+    expect(
+      (
+        await app.checkout.selectPayment({
+          checkoutSessionId: id,
+          paymentMethodRef: "pm-1",
+          provider: "stripe",
+        })
+      ).status,
+    ).toBe(200);
+
+    const promo = await app.checkout.validatePromotion({ checkoutSessionId: id });
+    expect(promo.status).toBe(200);
+
+    const recalculated = await app.checkout.recalculateTotals({ checkoutSessionId: id });
+    expect(recalculated.status).toBe(200);
+
+    const draft = await app.checkout.generateOrderDraft({ checkoutSessionId: id });
+    expect(draft.status).toBe(200);
+    expect((draft.body as { items: readonly unknown[] }).items).toHaveLength(1);
+
+    const intentRequest = await app.checkout.generatePaymentIntentRequest({
+      checkoutSessionId: id,
+    });
+    expect(intentRequest.status).toBe(200);
+    expect((intentRequest.body as { paymentMethodRef: string }).paymentMethodRef).toBe("pm-1");
+  });
+
+  it("locks a session then still allows completing it, publishing checkout_session.locked", async () => {
+    const app = wire();
+    const id = await newSessionId(app);
+
+    const locked = await app.checkout.lock({ checkoutSessionId: id });
+    expect(locked.status).toBe(200);
+    expect((locked.body as { state: string }).state).toBe("locked");
+
+    const completed = await app.checkout.complete({ checkoutSessionId: id, orderRef: "order-1" });
+    expect(completed.status).toBe(200);
+
+    await app.drainOutbox();
+    expect(app.deliveredEventTypes).toContain("checkout.checkout_session.locked");
+  });
+
+  it("expires an open session, publishing checkout_session.expired", async () => {
+    const app = wire();
+    const id = await newSessionId(app);
+
+    const expired = await app.checkout.expire({ checkoutSessionId: id });
+    expect(expired.status).toBe(200);
+    expect((expired.body as { state: string }).state).toBe("expired");
+
+    await app.drainOutbox();
+    expect(app.deliveredEventTypes).toContain("checkout.checkout_session.expired");
   });
 });

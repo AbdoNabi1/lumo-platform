@@ -8,3 +8,4 @@ export {
   PrismaCheckoutSessionRepository,
   type PrismaCheckoutSessionRepositoryDeps,
 } from "./infrastructure/prisma-checkout-session-repository";
+export { CHECKOUT_PUBLISHED_EVENTS } from "./infrastructure/checkout-event-translator";

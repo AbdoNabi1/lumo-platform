@@ -15,7 +15,8 @@ export interface PrismaCheckoutSessionRepositoryDeps {
 
 /**
  * Production `CheckoutSessionRepository` on the `checkout` schema. Optimistic locking +
- * same-transaction outbox per ADR-0003.
+ * same-transaction outbox per ADR-0003. Snapshot columns (items/addresses/selections/totals) are
+ * JSONB — `{}` means unset, never `null` (Sprint 4.6's own mapper convention).
  */
 export class PrismaCheckoutSessionRepository implements CheckoutSessionRepository {
   private readonly deps: PrismaCheckoutSessionRepositoryDeps;
@@ -27,13 +28,27 @@ export class PrismaCheckoutSessionRepository implements CheckoutSessionRepositor
   async save(session: CheckoutSession, tx?: unknown): Promise<void> {
     const client = this.requireTx(tx);
     const tenantId = this.deps.tenantId;
+    const row = CheckoutSessionMapper.toRow(session, tenantId);
 
     if (session.version === 0) {
-      await client.checkoutSession.create({ data: CheckoutSessionMapper.toRow(session, tenantId) });
+      await client.checkoutSession.create({ data: row });
     } else {
       const updated = await client.checkoutSession.updateMany({
         where: { id: session.id.toString(), tenantId, version: session.version },
-        data: { state: session.state.value, orderRef: session.orderRef, version: { increment: 1 } },
+        data: {
+          customerRef: row.customerRef,
+          state: row.state,
+          orderRef: row.orderRef,
+          items: row.items,
+          billingAddress: row.billingAddress,
+          shippingAddress: row.shippingAddress,
+          shippingSelection: row.shippingSelection,
+          paymentSelection: row.paymentSelection,
+          taxMinor: row.taxMinor,
+          discountMinor: row.discountMinor,
+          totals: row.totals,
+          version: { increment: 1 },
+        },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(
@@ -50,7 +65,17 @@ export class PrismaCheckoutSessionRepository implements CheckoutSessionRepositor
     const row = await client.checkoutSession.findFirst({
       where: { id, tenantId: this.deps.tenantId },
     });
-    return row === null ? null : CheckoutSessionMapper.toDomain(row);
+    return row === null
+      ? null
+      : CheckoutSessionMapper.toDomain({
+          ...row,
+          items: row.items as unknown as CheckoutSessionRowItems,
+          billingAddress: row.billingAddress as unknown as Record<string, never>,
+          shippingAddress: row.shippingAddress as unknown as Record<string, never>,
+          shippingSelection: row.shippingSelection as unknown as Record<string, never>,
+          paymentSelection: row.paymentSelection as unknown as Record<string, never>,
+          totals: row.totals as unknown as Record<string, never>,
+        });
   }
 
   private requireTx(tx: unknown): TransactionClient {
@@ -62,3 +87,10 @@ export class PrismaCheckoutSessionRepository implements CheckoutSessionRepositor
     return tx as TransactionClient;
   }
 }
+
+type CheckoutSessionRowItems = readonly {
+  readonly productRef: string;
+  readonly quantity: number;
+  readonly unitPriceAmountMinor: number;
+  readonly currency: string;
+}[];
