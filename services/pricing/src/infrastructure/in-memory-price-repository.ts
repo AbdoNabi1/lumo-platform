@@ -1,4 +1,6 @@
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import type { Price } from "../domain/price";
 import type { PriceRepository } from "../domain/price-repository";
 
@@ -24,6 +26,23 @@ export class InMemoryPriceRepository implements PriceRepository {
   }
 
   async findById(id: string): Promise<Price | null> {
-    return this.store.get(id) ?? null;
+    const price = this.store.get(id) ?? null;
+    return price !== null && price.deleted ? null : price;
+  }
+
+  async delete(price: Price, tx?: unknown): Promise<void> {
+    await this.save(price, tx);
+  }
+
+  async list(page: CursorPage): Promise<Paginated<Price>> {
+    const limit = normalizePageSize(page.first);
+    const all = [...this.store.values()]
+      .filter((p) => !p.deleted)
+      .sort((a, b) => a.id.toString().localeCompare(b.id.toString()));
+    const after = page.after;
+    const startIndex =
+      after === undefined ? 0 : all.findIndex((p) => p.id.toString() === after) + 1;
+    const rows = all.slice(startIndex, startIndex + limit + 1);
+    return buildPaginatedPage(rows, limit, (p) => p.id.toString());
   }
 }

@@ -1,5 +1,7 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import { ConcurrencyError } from "@platform/utils";
 import type { Price } from "../domain/price";
 import type { PriceRepository } from "../domain/price-repository";
@@ -33,15 +35,23 @@ export class PrismaPriceRepository implements PriceRepository {
   async save(price: Price, tx?: unknown): Promise<void> {
     const client = requireTx(tx, "PrismaPriceRepository");
     const tenantId = this.deps.tenantId;
+    const row = PriceMapper.toRow(price, tenantId);
 
     if (price.version === 0) {
-      await client.price.create({ data: PriceMapper.toRow(price, tenantId) });
+      await client.price.create({ data: row });
     } else {
       const updated = await client.price.updateMany({
         where: { id: price.id.toString(), tenantId, version: price.version },
         data: {
-          amountMinor: price.amount.amountMinor,
-          currency: price.amount.currency,
+          amountMinor: row.amountMinor,
+          currency: row.currency,
+          compareAtMinor: row.compareAtMinor,
+          costMinor: row.costMinor,
+          effectiveFrom: row.effectiveFrom,
+          effectiveTo: row.effectiveTo,
+          taxClassRef: row.taxClassRef,
+          status: row.status,
+          deletedAt: row.deletedAt,
           version: { increment: 1 },
         },
       });
@@ -57,8 +67,30 @@ export class PrismaPriceRepository implements PriceRepository {
 
   async findById(id: string, tx?: unknown): Promise<Price | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
-    const row = await client.price.findFirst({ where: { id, tenantId: this.deps.tenantId } });
+    const row = await client.price.findFirst({
+      where: { id, tenantId: this.deps.tenantId, deletedAt: null },
+    });
     return row === null ? null : PriceMapper.toDomain(row);
+  }
+
+  async delete(price: Price, tx?: unknown): Promise<void> {
+    await this.save(price, tx);
+  }
+
+  async list(page: CursorPage, tx?: unknown): Promise<Paginated<Price>> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
+    const limit = normalizePageSize(page.first);
+    const rows = await client.price.findMany({
+      where: {
+        tenantId: this.deps.tenantId,
+        deletedAt: null,
+        ...(after ? { id: { gt: after } } : {}),
+      },
+      orderBy: { id: "asc" },
+      take: limit + 1,
+    });
+    return buildPaginatedPage(rows.map(PriceMapper.toDomain), limit, (p) => p.id.toString());
   }
 }
 

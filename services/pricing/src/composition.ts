@@ -13,12 +13,21 @@ import { ActivatePriceList } from "./application/activate-price-list.use-case";
 import { ChangePrice } from "./application/change-price.use-case";
 import { CreatePrice } from "./application/create-price.use-case";
 import { CreatePriceList } from "./application/create-price-list.use-case";
+import { CreatePricingRule } from "./application/create-pricing-rule.use-case";
+import { CreateTaxClass } from "./application/create-tax-class.use-case";
+import { ListPrices } from "./application/list-prices.use-case";
+import { PublishPrice } from "./application/publish-price.use-case";
 import { InMemoryPriceListRepository } from "./infrastructure/in-memory-price-list-repository";
 import { InMemoryPriceRepository } from "./infrastructure/in-memory-price-repository";
+import {
+  InMemoryPricingRuleRepository,
+  InMemoryTaxClassRepository,
+} from "./infrastructure/in-memory-pricing-registry-repositories";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
 import { PricingEventTranslator } from "./infrastructure/pricing-event-translator";
 import { PriceListController } from "./interfaces/price-list.controller";
 import { PriceController } from "./interfaces/price.controller";
+import { RegistryController } from "./interfaces/registry.controller";
 
 export interface PricingWiringDeps {
   readonly serializer: EventSerializer;
@@ -29,6 +38,7 @@ export interface PricingWiringDeps {
 export interface WiredPricing {
   readonly prices: PriceController;
   readonly priceLists: PriceListController;
+  readonly registry: RegistryController;
   readonly drainOutbox: () => Promise<number>;
   readonly deliveredEventTypes: readonly string[];
 }
@@ -47,6 +57,8 @@ export function wirePricing(deps: PricingWiringDeps): WiredPricing {
 
   const prices = new InMemoryPriceRepository({ outbox: outboxWriter, context });
   const priceLists = new InMemoryPriceListRepository({ outbox: outboxWriter, context });
+  const taxClasses = new InMemoryTaxClassRepository({ outbox: outboxWriter, context });
+  const pricingRules = new InMemoryPricingRuleRepository({ outbox: outboxWriter, context });
   const unitOfWork = new InMemoryUnitOfWork();
 
   const priceController = new PriceController({
@@ -57,10 +69,31 @@ export function wirePricing(deps: PricingWiringDeps): WiredPricing {
       idGenerator: deps.idGenerator,
       clock: deps.clock,
     }),
+    publishPrice: new PublishPrice({
+      prices,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    listPrices: new ListPrices({ prices }),
   });
   const priceListController = new PriceListController({
     createPriceList: new CreatePriceList({ priceLists, unitOfWork, idGenerator: deps.idGenerator }),
     activatePriceList: new ActivatePriceList({ priceLists, unitOfWork }),
+  });
+  const registryController = new RegistryController({
+    createTaxClass: new CreateTaxClass({
+      taxClasses,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    createPricingRule: new CreatePricingRule({
+      pricingRules,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
   });
 
   const bus = new InMemoryEventBus();
@@ -69,6 +102,9 @@ export function wirePricing(deps: PricingWiringDeps): WiredPricing {
     delivered.push(record.headers.type ?? record.topic);
   };
   bus.subscribe("pricing.price.changed.v1", sink);
+  bus.subscribe("pricing.price.published.v1", sink);
+  bus.subscribe("pricing.tax_class.created.v1", sink);
+  bus.subscribe("pricing.pricing_rule.created.v1", sink);
 
   const relay = new OutboxRelay({
     store: outboxStore,
@@ -79,6 +115,7 @@ export function wirePricing(deps: PricingWiringDeps): WiredPricing {
   return {
     prices: priceController,
     priceLists: priceListController,
+    registry: registryController,
     drainOutbox: () => relay.drainOnce(),
     deliveredEventTypes: delivered,
   };

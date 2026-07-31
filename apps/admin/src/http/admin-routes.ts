@@ -201,6 +201,35 @@ const changeMembershipRoleBody = z.object({
   roleName: z.string().min(1),
 });
 
+// -- Pricing: price lists, prices, tax classes, pricing rules (Sprint 4.4) -----------------------
+
+const createPriceListBody = z.object({ name: z.string().min(1), currency: z.string().length(3) });
+const priceListIdParams = z.object({ priceListId: z.string().min(1) });
+const createPriceBody = z.object({
+  priceListId: z.string().min(1),
+  productId: z.string().min(1),
+  amountMinor: z.number().int().positive(),
+  currency: z.string().length(3),
+  compareAtMinor: z.number().int().positive().optional(),
+  costMinor: z.number().int().min(0).optional(),
+  effectiveFrom: z.string().datetime().optional(),
+  effectiveTo: z.string().datetime().optional(),
+  taxClassRef: z.string().min(1).optional(),
+});
+const priceIdParams = z.object({ priceId: z.string().min(1) });
+const changePriceBody = z.object({
+  amountMinor: z.number().int().positive(),
+  currency: z.string().length(3),
+  compareAtMinor: z.number().int().positive().optional(),
+  costMinor: z.number().int().min(0).optional(),
+});
+const createTaxClassBody = z.object({ code: z.string().min(1), name: z.string().min(1) });
+const createPricingRuleBody = z.object({
+  type: z.enum(["percentage", "fixed_amount"]),
+  value: z.number(),
+  priority: z.number().int(),
+});
+
 // -- Inventory: stock + warehouse registry (Sprint 4.3) -----------------------------------------
 
 const receiveStockBody = z.object({
@@ -805,6 +834,77 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
           membershipId: params.membershipId,
           ...body,
         }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/price-lists",
+      version: 1,
+      permission: "pricing:create_price_list",
+      idempotent: true,
+      summary: "Create a draft price list",
+      schema: { body: createPriceListBody },
+      handle: ({ body, context }) => admin.pricing.createPriceList(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/price-lists/:priceListId/activate",
+      version: 1,
+      permission: "pricing:activate_price_list",
+      idempotent: true,
+      summary: "Activate a draft price list",
+      schema: { params: priceListIdParams },
+      handle: ({ params, context }) => admin.pricing.activatePriceList(context.principal, params),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/prices",
+      version: 1,
+      permission: "pricing:create_price",
+      idempotent: true,
+      summary: "Create a price (compare-at/cost/effective window/tax class optional)",
+      schema: { body: createPriceBody },
+      handle: ({ body, context }) => admin.pricing.createPrice(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/prices/:priceId",
+      version: 1,
+      permission: "pricing:change_price",
+      idempotent: true,
+      summary: "Change a price's amount (and optionally compare-at/cost)",
+      schema: { params: priceIdParams, body: changePriceBody },
+      handle: ({ params, body, context }) =>
+        admin.pricing.changePrice(context.principal, { priceId: params.priceId, ...body }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/prices/:priceId/publish",
+      version: 1,
+      permission: "pricing:publish_price",
+      idempotent: true,
+      summary: "Publish a draft price",
+      schema: { params: priceIdParams },
+      handle: ({ params, context }) => admin.pricing.publishPrice(context.principal, params),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/tax-classes",
+      version: 1,
+      permission: "pricing:create_tax_class",
+      idempotent: true,
+      summary: "Create a tax classification",
+      schema: { body: createTaxClassBody },
+      handle: ({ body, context }) => admin.pricing.createTaxClass(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/pricing-rules",
+      version: 1,
+      permission: "pricing:create_pricing_rule",
+      idempotent: true,
+      summary: "Create a list-price adjustment rule (percentage capped at 100)",
+      schema: { body: createPricingRuleBody },
+      handle: ({ body, context }) => admin.pricing.createPricingRule(context.principal, body),
     }),
     defineRoute({
       method: "POST",

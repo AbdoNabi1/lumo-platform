@@ -122,6 +122,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     pricing: new PricingAdminController({
       prices: pricing.prices,
       priceLists: pricing.priceLists,
+      registry: pricing.registry,
       guard,
     }),
     finance: new FinanceAdminController({ finance: finance.finance, guard }),

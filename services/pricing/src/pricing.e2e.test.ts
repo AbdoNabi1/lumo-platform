@@ -58,4 +58,82 @@ describe("pricing (end to end)", () => {
     });
     expect(response.status).toBe(404);
   });
+
+  it("creates a rich price (compare-at/cost/effective window/tax class) and publishes it", async () => {
+    const app = wire();
+    const list = await app.priceLists.create({ name: "Retail 2", currency: "USD" });
+    const listId = (list.body as { id: string }).id;
+
+    const taxClass = await app.registry.createTaxClass({ code: "STANDARD", name: "Standard rate" });
+    expect(taxClass.status).toBe(201);
+    const taxClassId = (taxClass.body as { id: string }).id;
+
+    const price = await app.prices.create({
+      priceListId: listId,
+      productId: "product-rich",
+      amountMinor: 2999,
+      currency: "USD",
+      compareAtMinor: 3999,
+      costMinor: 1200,
+      effectiveFrom: "2026-08-01T00:00:00.000Z",
+      taxClassRef: taxClassId,
+    });
+    expect(price.status).toBe(201);
+    const priceId = (price.body as { id: string }).id;
+
+    const published = await app.prices.publish({ priceId });
+    expect(published.status).toBe(200);
+    expect((published.body as { status: string }).status).toBe("published");
+
+    const doublePublish = await app.prices.publish({ priceId });
+    expect(doublePublish.status).toBe(409);
+  });
+
+  it("rejects a duplicate tax class code (dedupe, 409)", async () => {
+    const app = wire();
+    await app.registry.createTaxClass({ code: "REDUCED", name: "Reduced rate" });
+    const duplicate = await app.registry.createTaxClass({ code: "REDUCED", name: "Reduced (dup)" });
+    expect(duplicate.status).toBe(409);
+  });
+
+  it("rejects an invalid tax class (empty code, 422)", async () => {
+    const app = wire();
+    const response = await app.registry.createTaxClass({ code: "", name: "Nameless" });
+    expect(response.status).toBe(422);
+  });
+
+  it("creates a pricing rule and caps a percentage rule at 100 (422 above the cap)", async () => {
+    const app = wire();
+    const rule = await app.registry.createPricingRule({
+      type: "percentage",
+      value: 20,
+      priority: 1,
+    });
+    expect(rule.status).toBe(201);
+
+    const overCap = await app.registry.createPricingRule({
+      type: "percentage",
+      value: 150,
+      priority: 1,
+    });
+    expect(overCap.status).toBe(422);
+  });
+
+  it("lists prices with cursor pagination", async () => {
+    const app = wire();
+    const list = await app.priceLists.create({ name: "Retail 3", currency: "USD" });
+    const listId = (list.body as { id: string }).id;
+    for (let i = 0; i < 3; i += 1) {
+      await app.prices.create({
+        priceListId: listId,
+        productId: `product-list-${i}`,
+        amountMinor: 1000,
+        currency: "USD",
+      });
+    }
+
+    const page = await app.prices.list({ first: 2 });
+    expect(page.status).toBe(200);
+    expect((page.body as { items: readonly unknown[] }).items).toHaveLength(2);
+  });
 });

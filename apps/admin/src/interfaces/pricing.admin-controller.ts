@@ -1,11 +1,12 @@
 import type { Principal } from "@platform/contracts";
-import type { PriceController, PriceListController } from "@platform/pricing";
+import type { PriceController, PriceListController, RegistryController } from "@platform/pricing";
 import type { AdminGuard } from "./admin-guard";
 import type { AdminResponse } from "./admin-response";
 
 export interface PricingAdminControllerDeps {
   readonly prices: PriceController;
   readonly priceLists: PriceListController;
+  readonly registry: RegistryController;
   readonly guard: AdminGuard;
 }
 
@@ -20,11 +21,13 @@ export interface PricingAdminControllerDeps {
 export class PricingAdminController {
   private readonly prices: PriceController;
   private readonly priceLists: PriceListController;
+  private readonly registry: RegistryController;
   private readonly guard: AdminGuard;
 
   constructor(deps: PricingAdminControllerDeps) {
     this.prices = deps.prices;
     this.priceLists = deps.priceLists;
+    this.registry = deps.registry;
     this.guard = deps.guard;
   }
 
@@ -62,5 +65,32 @@ export class PricingAdminController {
     const denied = await this.guard.ensure(principal, "pricing:change_price");
     if (denied) return denied;
     return this.prices.change(input);
+  }
+
+  async publishPrice(
+    principal: Principal,
+    input: Parameters<PriceController["publish"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "pricing:publish_price");
+    if (denied) return denied;
+    return this.prices.publish(input);
+  }
+
+  async createTaxClass(
+    principal: Principal,
+    input: Parameters<RegistryController["createTaxClass"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "pricing:create_tax_class");
+    if (denied) return denied;
+    return this.registry.createTaxClass(input);
+  }
+
+  async createPricingRule(
+    principal: Principal,
+    input: Parameters<RegistryController["createPricingRule"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "pricing:create_pricing_rule");
+    if (denied) return denied;
+    return this.registry.createPricingRule(input);
   }
 }

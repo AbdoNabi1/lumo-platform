@@ -5,6 +5,8 @@ export interface PriceChangedData {
   readonly productId: string;
   readonly amountMinor: number;
   readonly currency: string;
+  readonly compareAtMinor?: number;
+  readonly costMinor?: number;
 }
 
 /** Raised when a price's amount changes. Consumed downstream (feeds, cart pricing) later. */
