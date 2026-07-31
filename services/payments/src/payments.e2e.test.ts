@@ -89,4 +89,84 @@ describe("payments (end to end)", () => {
     });
     expect(response.status).toBe(422);
   });
+
+  it("runs the full Sprint 4.8 lifecycle: create -> authorize -> capture -> refund, with an illegal-transition 409", async () => {
+    const app = wire();
+
+    const created = await app.payments.createIntentLifecycle({
+      orderRef: "order-2",
+      amountMinor: 5000,
+      currency: "USD",
+    });
+    expect(created.status).toBe(201);
+    const id = (created.body as { paymentIntentId: string }).paymentIntentId;
+    expect((created.body as { status: string }).status).toBe("created");
+
+    expect(
+      (await app.payments.advance({ paymentIntentId: id, toStatus: "processing" })).status,
+    ).toBe(200);
+
+    const authorized = await app.payments.authorize({
+      paymentIntentId: id,
+      pspReference: "psp-ref-1",
+      paymentMethodToken: "tok_abc",
+      paymentMethodBrand: "visa",
+      authorizedAmountMinor: 5000,
+    });
+    expect(authorized.status).toBe(200);
+    expect((authorized.body as { status: string }).status).toBe("authorized");
+
+    const captured = await app.payments.captureLifecycle({ paymentIntentId: id });
+    expect(captured.status).toBe(200);
+    expect((captured.body as { status: string }).status).toBe("captured");
+
+    const refunded = await app.payments.refundLifecycle({
+      paymentIntentId: id,
+      amountMinor: 5000,
+      currency: "USD",
+    });
+    expect(refunded.status).toBe(200);
+    expect((refunded.body as { status: string }).status).toBe("refunded");
+
+    // Illegal: refunded has no outgoing transitions.
+    const illegal = await app.payments.advance({ paymentIntentId: id, toStatus: "processing" });
+    expect(illegal.status).toBe(409);
+  });
+
+  it("webhook idempotency: first processed, replay deduped", async () => {
+    const app = wire();
+    const created = await app.payments.createIntentLifecycle({
+      orderRef: "order-3",
+      amountMinor: 1000,
+      currency: "USD",
+    });
+    const id = (created.body as { paymentIntentId: string }).paymentIntentId;
+    await app.payments.advance({ paymentIntentId: id, toStatus: "processing" });
+
+    const first = await app.payments.recordWebhook({
+      paymentIntentId: id,
+      provider: "stripe",
+      eventId: "evt-webhook-1",
+      kind: "authorized",
+    });
+    expect(first.status).toBe(200);
+    expect((first.body as { duplicate: boolean }).duplicate).toBe(false);
+    expect((first.body as { status: string }).status).toBe("authorized");
+
+    const replay = await app.payments.recordWebhook({
+      paymentIntentId: id,
+      provider: "stripe",
+      eventId: "evt-webhook-1",
+      kind: "authorized",
+    });
+    expect(replay.status).toBe(200);
+    expect((replay.body as { duplicate: boolean }).duplicate).toBe(true);
+  });
+
+  it("returns a single payment intent by id", async () => {
+    const app = wire();
+    const id = await newIntentId(app);
+    const response = await app.payments.getPaymentIntent({ paymentIntentId: id });
+    expect(response.status).toBe(200);
+  });
 });

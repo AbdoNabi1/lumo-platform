@@ -26,6 +26,7 @@
     "@platform/identity": "workspace:*",
     "@platform/inventory": "workspace:*",
     "@platform/orders": "workspace:*",
+    "@platform/payments": "workspace:*",
     "@platform/pricing": "workspace:*",
     "@platform/utils": "workspace:*",
     "fastify": "^5.1.0",

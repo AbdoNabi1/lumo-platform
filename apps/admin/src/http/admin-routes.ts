@@ -3,6 +3,7 @@ import { defineRoute, type RouteDefinition } from "@platform/http";
 import type { WiredAdmin } from "../composition";
 import { cartRoutes } from "./cart-routes";
 import { checkoutRoutes } from "./checkout-routes";
+import { paymentsRoutes } from "./payments-routes";
 
 const placeOrderBody = z.object({
   customerRef: z.string().min(1),
@@ -1078,5 +1079,6 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     }),
     ...cartRoutes(admin),
     ...checkoutRoutes(admin),
+    ...paymentsRoutes(admin),
   ] as readonly RouteDefinition[];
 }

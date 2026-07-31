@@ -1,6 +1,41 @@
 import { ValueObject } from "@platform/domain";
 
-export type PaymentStatusValue = "requires_payment" | "captured" | "failed" | "refunded";
+export type PaymentStatusValue =
+  // Legacy path (Sprint 1.4, kept intact)
+  | "requires_payment"
+  | "captured"
+  | "failed"
+  | "refunded"
+  // Full lifecycle (Sprint 4.8)
+  | "created"
+  | "processing"
+  | "authorized"
+  | "capture_requested"
+  | "cancelled"
+  | "expired"
+  | "partially_refunded"
+  | "closed";
+
+/** The validated lifecycle transition table (Sprint 4.8). Legacy `requires_payment`/`captured`/`failed`/`refunded` kept alongside the full lifecycle. */
+const TRANSITIONS: Readonly<Record<PaymentStatusValue, readonly PaymentStatusValue[]>> = {
+  requires_payment: ["captured", "failed"],
+  captured: ["refunded", "partially_refunded", "closed"],
+  failed: ["processing"],
+  refunded: ["closed"],
+  created: ["processing", "cancelled"],
+  processing: ["authorized", "failed"],
+  authorized: ["capture_requested", "cancelled", "expired"],
+  capture_requested: ["captured", "failed"],
+  cancelled: ["closed"],
+  expired: ["closed"],
+  partially_refunded: ["refunded", "closed"],
+  closed: [],
+};
+
+/** Whether a transition from `from` to `to` is allowed by the payment lifecycle's transition table. */
+export function canTransitionPayment(from: PaymentStatusValue, to: PaymentStatusValue): boolean {
+  return TRANSITIONS[from].includes(to);
+}
 
 interface PaymentStatusProps {
   readonly value: PaymentStatusValue;
@@ -22,6 +57,10 @@ export class PaymentStatus extends ValueObject<PaymentStatusProps> {
 
   static refunded(): PaymentStatus {
     return new PaymentStatus({ value: "refunded" });
+  }
+
+  static created(): PaymentStatus {
+    return new PaymentStatus({ value: "created" });
   }
 
   /** Rehydrates a persisted status value (infrastructure trusts stored data; G-12). */

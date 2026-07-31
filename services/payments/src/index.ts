@@ -8,3 +8,4 @@ export {
   PrismaPaymentIntentRepository,
   type PrismaPaymentIntentRepositoryDeps,
 } from "./infrastructure/prisma-payment-intent-repository";
+export { PAYMENTS_PUBLISHED_EVENTS } from "./infrastructure/payment-event-translator";
