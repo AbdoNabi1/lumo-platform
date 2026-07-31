@@ -73,4 +73,85 @@ describe("orders (end to end)", () => {
     const response = await app.orders.refund({ orderId });
     expect(response.status).toBe(409);
   });
+
+  it("runs the full Sprint 4.7 lifecycle: create-from-checkout -> confirm -> payment -> fulfillment -> delivered -> closed", async () => {
+    const app = wire();
+
+    const created = await app.orders.createFromCheckout({
+      checkoutRef: "checkout-1",
+      customerRef: "customer-1",
+      currency: "USD",
+      items: [
+        { productId: "product-1", name: "Toy Wagon", unitPriceAmountMinor: 1500, quantity: 2 },
+      ],
+      billingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+      shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+      totals: {
+        subtotalMinor: 3000,
+        taxMinor: 100,
+        shippingMinor: 500,
+        discountMinor: 0,
+        totalMinor: 3600,
+      },
+    });
+    expect(created.status).toBe(201);
+    const orderId = (created.body as { orderId: string }).orderId;
+    expect((created.body as { status: string }).status).toBe("created");
+
+    expect((await app.orders.advance({ orderId, toStatus: "confirmed" })).status).toBe(200);
+    expect((await app.orders.advance({ orderId, toStatus: "awaiting_payment" })).status).toBe(200);
+
+    const paymentRequested = await app.orders.requestPaymentCapture({ orderId });
+    expect(paymentRequested.status).toBe(200);
+    expect((paymentRequested.body as { status: string }).status).toBe("payment_requested");
+
+    expect((await app.orders.advance({ orderId, toStatus: "payment_received" })).status).toBe(200);
+    expect((await app.orders.advance({ orderId, toStatus: "ready_for_fulfillment" })).status).toBe(
+      200,
+    );
+
+    const fulfillmentRequested = await app.orders.requestFulfillment({ orderId });
+    expect(fulfillmentRequested.status).toBe(200);
+    expect((fulfillmentRequested.body as { status: string }).status).toBe("fulfillment_requested");
+
+    expect((await app.orders.advance({ orderId, toStatus: "fulfilled" })).status).toBe(200);
+    expect((await app.orders.advance({ orderId, toStatus: "delivered" })).status).toBe(200);
+    const closed = await app.orders.advance({ orderId, toStatus: "closed" });
+    expect(closed.status).toBe(200);
+    expect((closed.body as { status: string }).status).toBe("closed");
+  });
+
+  it("rejects an illegal transition (409)", async () => {
+    const app = wire();
+    const created = await app.orders.createFromCheckout({
+      checkoutRef: "checkout-2",
+      customerRef: "customer-1",
+      currency: "USD",
+      items: [
+        { productId: "product-1", name: "Toy Wagon", unitPriceAmountMinor: 1500, quantity: 1 },
+      ],
+      billingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+      shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+      totals: {
+        subtotalMinor: 1500,
+        taxMinor: 0,
+        shippingMinor: 0,
+        discountMinor: 0,
+        totalMinor: 1500,
+      },
+    });
+    const orderId = (created.body as { orderId: string }).orderId;
+
+    const response = await app.orders.advance({ orderId, toStatus: "fulfilled" });
+    expect(response.status).toBe(409);
+  });
+
+  it("returns a single order by id", async () => {
+    const app = wire();
+    const placed = await app.orders.place(sampleOrder);
+    const orderId = (placed.body as { orderId: string }).orderId;
+
+    const response = await app.orders.getOrder({ orderId });
+    expect(response.status).toBe(200);
+  });
 });

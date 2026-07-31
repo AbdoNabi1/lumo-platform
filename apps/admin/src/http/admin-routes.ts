@@ -41,6 +41,41 @@ const createProductBody = z.object({
 });
 
 const orderIdParams = z.object({ orderId: z.string().min(1) });
+const createOrderFromCheckoutBody = z.object({
+  checkoutRef: z.string().min(1),
+  customerRef: z.string().min(1),
+  currency: z.string().length(3),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        name: z.string().min(1),
+        unitPriceAmountMinor: z.number().int().min(0),
+        quantity: z.number().int().positive(),
+      }),
+    )
+    .min(1),
+  billingAddress: z.object({
+    line1: z.string().min(1),
+    city: z.string().min(1),
+    postalCode: z.string().min(1),
+    country: z.string().min(1),
+  }),
+  shippingAddress: z.object({
+    line1: z.string().min(1),
+    city: z.string().min(1),
+    postalCode: z.string().min(1),
+    country: z.string().min(1),
+  }),
+  totals: z.object({
+    subtotalMinor: z.number().int().min(0),
+    taxMinor: z.number().int().min(0),
+    shippingMinor: z.number().int().min(0),
+    discountMinor: z.number().int().min(0),
+    totalMinor: z.number().int().min(0),
+  }),
+});
+const advanceOrderBody = z.object({ toStatus: z.string().min(1) });
 
 // -- Catalog: Products/Brands/Categories (Commerce Sprint 1, Sprint 4.2, Sprint 7.0) ------------
 
@@ -577,6 +612,60 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       schema: { params: orderIdParams },
       handle: ({ params, context }) =>
         admin.orders.refundOrder(context.principal, { orderId: params.orderId }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/orders/from-checkout",
+      version: 1,
+      permission: "orders:create_from_checkout",
+      idempotent: true,
+      summary: "Create an order from Checkout's order-draft snapshot",
+      schema: { body: createOrderFromCheckoutBody },
+      handle: ({ body, context }) => admin.orders.createFromCheckout(context.principal, body),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/orders/:orderId/advance",
+      version: 1,
+      permission: "orders:advance",
+      idempotent: true,
+      summary: "Advance an order to any status its current status's transition table allows",
+      schema: { params: orderIdParams, body: advanceOrderBody },
+      handle: ({ params, body, context }) =>
+        admin.orders.advanceOrder(context.principal, {
+          orderId: params.orderId,
+          toStatus: body.toStatus as Parameters<typeof admin.orders.advanceOrder>[1]["toStatus"],
+        }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/orders/:orderId/request-payment-capture",
+      version: 1,
+      permission: "orders:request_payment_capture",
+      summary: "Request payment capture via the PaymentPort",
+      schema: { params: orderIdParams },
+      handle: ({ params, context }) =>
+        admin.orders.requestPaymentCapture(context.principal, { orderId: params.orderId }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/orders/:orderId/request-fulfillment",
+      version: 1,
+      permission: "orders:request_fulfillment",
+      summary: "Request fulfillment via the Inventory/Shipping ports",
+      schema: { params: orderIdParams },
+      handle: ({ params, context }) =>
+        admin.orders.requestFulfillment(context.principal, { orderId: params.orderId }),
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/orders/:orderId",
+      version: 1,
+      permission: "orders:read",
+      summary: "Get a single order",
+      schema: { params: orderIdParams },
+      handle: ({ params, context }) =>
+        admin.orders.getOrder(context.principal, { orderId: params.orderId }),
     }),
     defineRoute({
       method: "POST",

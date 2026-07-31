@@ -23,7 +23,8 @@
     "@platform/messaging": "workspace:*",
     "@platform/repository": "workspace:*",
     "@platform/types": "workspace:*",
-    "@platform/utils": "workspace:*"
+    "@platform/utils": "workspace:*",
+    "@prisma/client": "^6.5.0"
   },
   "devDependencies": {
     "@platform/eslint-config": "workspace:*",

@@ -9,12 +9,28 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import { CreateOrderFromCheckout } from "./application/create-order-from-checkout.use-case";
+import { GetOrder } from "./application/get-order.use-case";
 import { MarkOrderPaid } from "./application/mark-order-paid.use-case";
+import {
+  AdvanceOrder,
+  RequestFulfillment,
+  RequestPaymentCapture,
+} from "./application/order-lifecycle.use-cases";
 import { PlaceOrder } from "./application/place-order.use-case";
 import { RefundOrder } from "./application/refund-order.use-case";
 import { InMemoryOrderRepository } from "./infrastructure/in-memory-order-repository";
+import {
+  InMemoryInventoryAdapter,
+  InMemoryNotificationAdapter,
+  InMemoryPaymentAdapter,
+  InMemoryShippingAdapter,
+} from "./infrastructure/in-memory-port-adapters";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
-import { OrderEventTranslator } from "./infrastructure/order-event-translator";
+import {
+  ORDERS_PUBLISHED_EVENTS,
+  OrderEventTranslator,
+} from "./infrastructure/order-event-translator";
 import { OrderController } from "./interfaces/order.controller";
 
 export interface OrdersWiringDeps {
@@ -29,7 +45,11 @@ export interface WiredOrders {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Orders context — wires the slice with in-memory adapters. */
+/**
+ * Composition root for the Orders context — wires the slice with in-memory adapters, including
+ * offline stubs for the 4 outbound ports (production swaps these for the Payments/Inventory/
+ * Shipping/Notifications adapters, or the ADR-0012 saga's own activities).
+ */
 export function wireOrders(deps: OrdersWiringDeps): WiredOrders {
   const outboxStore = new InMemoryOutboxStore();
   const outboxWriter = new OutboxWriter({
@@ -43,6 +63,11 @@ export function wireOrders(deps: OrdersWiringDeps): WiredOrders {
 
   const orders = new InMemoryOrderRepository({ outbox: outboxWriter, context });
   const unitOfWork = new InMemoryUnitOfWork();
+
+  const paymentPort = new InMemoryPaymentAdapter();
+  const inventoryPort = new InMemoryInventoryAdapter();
+  const shippingPort = new InMemoryShippingAdapter();
+  const notifications = new InMemoryNotificationAdapter();
 
   const controller = new OrderController({
     placeOrder: new PlaceOrder({
@@ -63,6 +88,37 @@ export function wireOrders(deps: OrdersWiringDeps): WiredOrders {
       idGenerator: deps.idGenerator,
       clock: deps.clock,
     }),
+    createOrderFromCheckout: new CreateOrderFromCheckout({
+      orders,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+    }),
+    advanceOrder: new AdvanceOrder({
+      orders,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+      notifications,
+    }),
+    requestPaymentCapture: new RequestPaymentCapture({
+      orders,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+      paymentPort,
+      notifications,
+    }),
+    requestFulfillment: new RequestFulfillment({
+      orders,
+      unitOfWork,
+      idGenerator: deps.idGenerator,
+      clock: deps.clock,
+      inventoryPort,
+      shippingPort,
+      notifications,
+    }),
+    getOrder: new GetOrder({ orders }),
   });
 
   const bus = new InMemoryEventBus();
@@ -70,9 +126,9 @@ export function wireOrders(deps: OrdersWiringDeps): WiredOrders {
   const sink: Subscriber = async (record) => {
     delivered.push(record.headers.type ?? record.topic);
   };
-  bus.subscribe("orders.order.placed.v1", sink);
-  bus.subscribe("orders.order.paid.v1", sink);
-  bus.subscribe("orders.order.refunded.v1", sink);
+  for (const eventType of ORDERS_PUBLISHED_EVENTS) {
+    bus.subscribe(`${eventType}.v1`, sink);
+  }
 
   const relay = new OutboxRelay({
     store: outboxStore,

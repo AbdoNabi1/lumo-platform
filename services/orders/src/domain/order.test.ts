@@ -5,6 +5,7 @@ import { OrderItem } from "./order-item";
 import { RefundPolicy } from "./refund-policy";
 import { AddressSnapshot } from "./value-objects/address-snapshot";
 import { OrderNumber } from "./value-objects/order-number";
+import { OrderTotalsSnapshot } from "./value-objects/order-totals-snapshot";
 import { ProductSnapshot } from "./value-objects/product-snapshot";
 
 function line(id: string, amountMinor: number, quantity: number): OrderItem {
@@ -87,5 +88,106 @@ describe("Order", () => {
     const order = placedOrder();
     order.markPaid("payment-1", "evt-pay", new Date(0));
     expect(() => order.markPaid("payment-2", "evt-pay-2", new Date(0))).toThrow(BusinessRuleError);
+  });
+
+  it("createFromCheckout starts at 'created' with billing address + totals snapshots", () => {
+    const totals = OrderTotalsSnapshot.create({
+      subtotalMinor: 2500,
+      taxMinor: 100,
+      shippingMinor: 500,
+      discountMinor: 0,
+      totalMinor: 3100,
+      currency: "USD",
+    });
+    const order = Order.createFromCheckout(
+      UniqueEntityId.from("order-checkout-1"),
+      orderNumber(),
+      "customer-1",
+      "USD",
+      [line("p1", 1000, 2), line("p2", 500, 1)],
+      address(),
+      address(),
+      totals,
+      "checkout-1",
+      "evt-create",
+      new Date(0),
+    );
+    expect(order.status).toBe("created");
+    expect(order.checkoutRef).toBe("checkout-1");
+    expect(order.totals?.totalMinor).toBe(3100);
+    expect(order.totalAmount().amountMinor).toBe(3100);
+  });
+
+  it("runs the full lifecycle: created -> confirmed -> awaiting_payment -> payment_requested -> payment_received -> ready_for_fulfillment -> fulfillment_requested -> fulfilled -> delivered -> closed", () => {
+    const totals = OrderTotalsSnapshot.create({
+      subtotalMinor: 2500,
+      taxMinor: 0,
+      shippingMinor: 0,
+      discountMinor: 0,
+      totalMinor: 2500,
+      currency: "USD",
+    });
+    const order = Order.createFromCheckout(
+      UniqueEntityId.from("order-checkout-2"),
+      orderNumber(),
+      "customer-1",
+      "USD",
+      [line("p1", 1000, 2), line("p2", 500, 1)],
+      address(),
+      address(),
+      totals,
+      "checkout-2",
+      "evt-create",
+      new Date(0),
+    );
+
+    order.confirm("evt-1", new Date(0));
+    expect(order.status).toBe("confirmed");
+    order.markAwaitingPayment("evt-2", new Date(0));
+    expect(order.status).toBe("awaiting_payment");
+    order.requestPayment("payment-ref-1", "evt-3", new Date(0));
+    expect(order.status).toBe("payment_requested");
+    expect(order.paymentRef).toBe("payment-ref-1");
+    order.markPaymentReceived("evt-4", new Date(0));
+    expect(order.status).toBe("payment_received");
+    order.markReadyForFulfillment("evt-5", new Date(0));
+    expect(order.status).toBe("ready_for_fulfillment");
+    order.requestFulfillment("fulfillment-ref-1", "evt-6", new Date(0));
+    expect(order.status).toBe("fulfillment_requested");
+    expect(order.fulfillmentRef).toBe("fulfillment-ref-1");
+    order.markFulfilled("evt-7", new Date(0));
+    expect(order.status).toBe("fulfilled");
+    order.markDelivered("evt-8", new Date(0));
+    expect(order.status).toBe("delivered");
+    order.close("evt-9", new Date(0));
+    expect(order.status).toBe("closed");
+
+    const events = order.pullDomainEvents();
+    expect(events.filter((e) => e.eventName === "order.transitioned")).toHaveLength(10); // create + 9 transitions
+  });
+
+  it("rejects an illegal transition (e.g. created -> fulfilled directly, 409)", () => {
+    const totals = OrderTotalsSnapshot.create({
+      subtotalMinor: 1000,
+      taxMinor: 0,
+      shippingMinor: 0,
+      discountMinor: 0,
+      totalMinor: 1000,
+      currency: "USD",
+    });
+    const order = Order.createFromCheckout(
+      UniqueEntityId.from("order-checkout-3"),
+      orderNumber(),
+      "customer-1",
+      "USD",
+      [line("p1", 1000, 1)],
+      address(),
+      address(),
+      totals,
+      "checkout-3",
+      "evt-create",
+      new Date(0),
+    );
+    expect(() => order.markFulfilled("evt-1", new Date(0))).toThrow(BusinessRuleError);
   });
 });

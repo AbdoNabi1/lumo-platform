@@ -20,3 +20,4 @@ export {
   type MarkOrderPaidDeps,
   type MarkOrderPaidInput,
 } from "./application/mark-order-paid.use-case";
+export { ORDERS_PUBLISHED_EVENTS } from "./infrastructure/order-event-translator";

@@ -3,14 +3,19 @@
 // the financial record is the events, exactly like the aggregate (docs/architecture/03).
 
 model Order {
-  id          String   @id @db.Uuid
-  tenantId    String   @map("tenant_id")
-  orderNumber String   @map("order_number")
-  customerRef String   @map("customer_ref") // bare id into Identity — never an FK
-  currency    String
-  version     Int      @default(0)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id")
+  orderNumber    String   @map("order_number")
+  customerRef    String   @map("customer_ref") // bare id into Identity — never an FK
+  currency       String
+  checkoutRef    String?  @map("checkout_ref") // bare id into Checkout — never an FK
+  paymentRef     String?  @map("payment_ref") // bare id into Payments — never an FK
+  fulfillmentRef String?  @map("fulfillment_ref") // bare id into Fulfillment/Shipping — never an FK
+  billingAddress Json?    @map("billing_address")
+  totals         Json?
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   items  OrderItem[]
   events OrderEvent[]
@@ -38,12 +43,13 @@ model OrderItem {
   @@schema("orders")
 }
 
-/// Append-only lifecycle history (placed → paid → refunded). Never updated, never deleted.
+/// Append-only lifecycle history. Legacy placed → paid → refunded, or the full Sprint 4.7
+/// lifecycle (created → ... → closed). Never updated, never deleted.
 model OrderEvent {
   id         String   @id @db.Uuid
   tenantId   String   @map("tenant_id")
   orderId    String   @map("order_id") @db.Uuid
-  type       String // placed | paid | refunded (domain-enforced)
+  type       String // 21-value lifecycle union (domain-enforced, see OrderEventType)
   occurredAt DateTime @map("occurred_at")
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)

@@ -6,6 +6,7 @@ import { OrderEvent, type OrderEventType } from "../domain/order-event";
 import { OrderItem } from "../domain/order-item";
 import { AddressSnapshot } from "../domain/value-objects/address-snapshot";
 import { OrderNumber } from "../domain/value-objects/order-number";
+import { OrderTotalsSnapshot } from "../domain/value-objects/order-totals-snapshot";
 import { ProductSnapshot } from "../domain/value-objects/product-snapshot";
 
 /** Row shapes (structural — matches the Prisma payloads without importing Prisma types). */
@@ -14,6 +15,11 @@ export interface OrderRow {
   readonly orderNumber: string;
   readonly customerRef: string;
   readonly currency: string;
+  readonly checkoutRef: string | null;
+  readonly paymentRef: string | null;
+  readonly fulfillmentRef: string | null;
+  readonly billingAddress: OrderAddressRow | null;
+  readonly totals: OrderTotalsJson | null;
   readonly version: number;
 }
 export interface OrderItemRow {
@@ -33,6 +39,14 @@ export interface OrderAddressRow {
   readonly city: string;
   readonly postalCode: string;
   readonly country: string;
+}
+export interface OrderTotalsJson {
+  readonly subtotalMinor: number;
+  readonly taxMinor: number;
+  readonly shippingMinor: number;
+  readonly discountMinor: number;
+  readonly totalMinor: number;
+  readonly currency: string;
 }
 
 /** Unwraps a VO `Result`; a failure here means the row violates a domain invariant (corrupt data). */
@@ -87,6 +101,24 @@ export class OrderMapper {
       ),
       history,
       row.version,
+      {
+        billingAddress:
+          row.billingAddress === null
+            ? undefined
+            : must(
+                AddressSnapshot.create(
+                  row.billingAddress.line1,
+                  row.billingAddress.city,
+                  row.billingAddress.postalCode,
+                  row.billingAddress.country,
+                ),
+                "billing address",
+              ),
+        totals: row.totals === null ? undefined : OrderTotalsSnapshot.create(row.totals),
+        checkoutRef: row.checkoutRef ?? undefined,
+        paymentRef: row.paymentRef ?? undefined,
+        fulfillmentRef: row.fulfillmentRef ?? undefined,
+      },
     );
   }
 
@@ -97,6 +129,29 @@ export class OrderMapper {
       orderNumber: order.orderNumber.value,
       customerRef: order.customerRef,
       currency: order.currency,
+      checkoutRef: order.checkoutRef ?? null,
+      paymentRef: order.paymentRef ?? null,
+      fulfillmentRef: order.fulfillmentRef ?? null,
+      billingAddress:
+        order.billingAddress === undefined
+          ? null
+          : {
+              line1: order.billingAddress.line1,
+              city: order.billingAddress.city,
+              postalCode: order.billingAddress.postalCode,
+              country: order.billingAddress.country,
+            },
+      totals:
+        order.totals === undefined
+          ? null
+          : {
+              subtotalMinor: order.totals.subtotalMinor,
+              taxMinor: order.totals.taxMinor,
+              shippingMinor: order.totals.shippingMinor,
+              discountMinor: order.totals.discountMinor,
+              totalMinor: order.totals.totalMinor,
+              currency: order.totals.currency,
+            },
       version: 1, // first persisted version; reconstitution reads it back
     };
   }
