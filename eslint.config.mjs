@@ -11,6 +11,10 @@ export default [
       "**/coverage/**",
       // FROZEN UI — never lint the approved prototype
       "apps/admin/prototype/**",
+      // k6/chaos scripts run in non-Node ambient-global environments (k6's __ENV, shell) and are
+      // outside the turbo-scoped lint workspaces by design (P2 Batch G / H-5).
+      "perf/**",
+      "chaos/**",
     ],
   },
   ...base,
