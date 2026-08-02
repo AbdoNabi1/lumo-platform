@@ -6,3 +6,9 @@ export {
   type KratosOptions,
 } from "./kratos";
 export { CachedAccessControl, KetoAccessControl, type KetoOptions } from "./keto";
+export {
+  KetoRelationshipClient,
+  type KetoRelationshipClientOptions,
+  type KetoRelationCheck,
+  type KetoRelationTuple,
+} from "./keto-relationships";
