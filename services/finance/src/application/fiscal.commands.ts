@@ -8,7 +8,7 @@ import { ExchangeRate } from "../domain/exchange-rate";
 import { FiscalPeriod } from "../domain/fiscal-period";
 import { FiscalClosingService } from "../domain/services/fiscal-closing-service";
 import type { ExchangeRateRepository, FiscalPeriodRepository } from "../domain/repositories";
-import type { SecurityPort } from "../domain/ports";
+import type { SecurityPort } from "./ports";
 import { authorize } from "./authorize";
 
 export interface FiscalDeps {

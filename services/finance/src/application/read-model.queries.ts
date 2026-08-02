@@ -3,7 +3,7 @@ import type { Clock, Principal } from "@platform/contracts";
 import { err, ok, type Result } from "@platform/types";
 import { NotFoundError, type DomainError } from "@platform/utils";
 import type { ReadModelPage, ReadModelStore } from "../domain/read-model-store";
-import type { SecurityPort } from "../domain/ports";
+import type { SecurityPort } from "./ports";
 import { authorize } from "./authorize";
 
 export interface ReadModelQueryDeps {

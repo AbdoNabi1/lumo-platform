@@ -14,7 +14,7 @@ import type {
   ExpenseRepository,
   JournalRepository,
 } from "../domain/repositories";
-import type { AiForecastPort, ForecastProposal, SecurityPort } from "../domain/ports";
+import type { AiForecastPort, ForecastProposal, SecurityPort } from "./ports";
 import { authorize } from "./authorize";
 
 export interface LedgerCommandDeps {

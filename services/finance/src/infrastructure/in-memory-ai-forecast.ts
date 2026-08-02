@@ -1,4 +1,4 @@
-import type { AiForecastPort, ForecastProposal } from "../domain/ports";
+import type { AiForecastPort, ForecastProposal } from "../application/ports";
 
 /**
  * Deterministic offline stand-in for real AI forecasting (deferred long-tail, design §14/§15).

@@ -1,5 +1,5 @@
 import type { AuditEvent, Permission, Principal } from "@platform/contracts";
-import type { SecurityPort } from "../domain/ports";
+import type { SecurityPort } from "../application/ports";
 
 /**
  * Real fail-closed in-memory `SecurityPort` — an inspectable audit trail, not a stub. Grants a

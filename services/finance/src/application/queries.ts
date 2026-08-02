@@ -8,7 +8,7 @@ import {
   type IncomeStatement,
 } from "../domain/services/statement-builder";
 import type { AccountRepository, LedgerEntryRepository } from "../domain/repositories";
-import type { SecurityPort } from "../domain/ports";
+import type { SecurityPort } from "./ports";
 import { authorize } from "./authorize";
 import { err, ok, type Result } from "@platform/types";
 import type { DomainError } from "@platform/utils";

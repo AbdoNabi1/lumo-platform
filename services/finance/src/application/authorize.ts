@@ -1,7 +1,7 @@
 import type { Principal } from "@platform/contracts";
 import { AuthorizationError } from "@platform/utils";
 import { err, ok, type Result } from "@platform/types";
-import type { SecurityPort } from "../domain/ports";
+import type { SecurityPort } from "./ports";
 
 export interface AuthorizeOptions {
   readonly requireStepUp?: boolean;

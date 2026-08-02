@@ -20,7 +20,7 @@ import type {
   TaxProfileRepository,
 } from "../domain/repositories";
 import { authorize } from "./authorize";
-import type { SecurityPort } from "../domain/ports";
+import type { SecurityPort } from "./ports";
 
 export interface ReferenceDataDeps {
   readonly accounts: AccountRepository;
