@@ -168,6 +168,9 @@ importers:
 
   apps/runtime:
     dependencies:
+      '@opentelemetry/api':
+        specifier: ^1.9.0
+        version: 1.9.1
       '@platform/admin':
         specifier: workspace:*
         version: link:../admin
@@ -213,6 +216,9 @@ importers:
       '@platform/messaging':
         specifier: workspace:*
         version: link:../../packages/messaging
+      '@platform/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
       '@platform/orders':
         specifier: workspace:*
         version: link:../../services/orders

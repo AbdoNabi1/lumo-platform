@@ -18,6 +18,7 @@
     "start:scheduler": "tsx src/scheduler.ts"
   },
   "dependencies": {
+    "@opentelemetry/api": "^1.9.0",
     "@platform/admin": "workspace:*",
     "@platform/auth": "workspace:*",
     "@platform/clock": "workspace:*",
@@ -33,6 +34,7 @@
     "@platform/kafka": "workspace:*",
     "@platform/licensing": "workspace:*",
     "@platform/messaging": "workspace:*",
+    "@platform/observability": "workspace:*",
     "@platform/orders": "workspace:*",
     "@platform/redis": "workspace:*",
     "@platform/registry": "workspace:*",

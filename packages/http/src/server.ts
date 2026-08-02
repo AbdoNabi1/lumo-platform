@@ -25,12 +25,33 @@ import type { RouteDefinition, TransportResponse } from "./route";
 import { resolveTenant, type TenantResolver } from "./tenant-resolution";
 
 /**
+ * Per-request signals a guard MAY consume for a context-aware authorization decision (zero-trust). Built
+ * by the transport from the verified request and passed to {@link PermissionGuard.ensure}. Every field is
+ * optional and additive: the default `AdminGuard` ignores it (RBAC over principal + permission), while the
+ * P2.0.2 `SecurityPermissionGuard` uses it to feed `EvaluateAccess` (session / device / IP → risk / policy).
+ */
+export interface GuardRequestContext {
+  /** The authenticated session id (OIDC `sid` claim) — a human principal needs a valid Security session. */
+  readonly sessionId?: string;
+  readonly ip?: string;
+  readonly userAgent?: string;
+  /** Opaque device reference from the `x-device-id` header (device-trust signal). */
+  readonly deviceRef?: string;
+  readonly tenantId?: string;
+}
+
+/**
  * Structural twin of `apps/admin`'s `AdminGuard` (the policy-enforcement point, ADR-0007/0009).
  * Declared structurally because packages must never import apps (fitness rule) — the composition
- * root injects the real `AdminGuard`, so there is exactly ONE policy engine.
+ * root injects the real guard, so there is exactly ONE policy engine. The optional `context` is
+ * additive (P2.0.2): existing two-argument guards remain structurally assignable and simply ignore it.
  */
 export interface PermissionGuard {
-  ensure(principal: Principal, permission: Permission): Promise<TransportResponse | null>;
+  ensure(
+    principal: Principal,
+    permission: Permission,
+    context?: GuardRequestContext,
+  ): Promise<TransportResponse | null>;
 }
 
 export interface HttpServerDeps {
