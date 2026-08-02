@@ -84,6 +84,22 @@ const schema = z
     HSM_PKCS11_MODULE: z.string().optional(),
     HSM_CLOUDHSM_CLUSTER_ID: z.string().optional(),
     HSM_YUBIHSM_CONNECTOR_URL: z.string().url().optional(),
+
+    // ── OpenTelemetry (P2.0.1 runtime activation of the existing @platform/observability SDK) ──
+    /** Base OTel service name; each entrypoint suffixes its role (`-api`/`-worker`/`-scheduler`). */
+    OTEL_SERVICE_NAME: z.string().default("lumo-runtime"),
+    /** OTLP collector endpoint; when set, traces/metrics export there (else the SDK's own default). */
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.string().url().optional(),
+    /** Enable trace export. Off by default so local/tests never attempt to reach a collector. */
+    OTEL_TRACES_ENABLED: z
+      .string()
+      .default("false")
+      .transform((v) => v.toLowerCase() === "true"),
+    /** Enable metric export (feeds the OTel-sourced security dashboards). Off by default. */
+    OTEL_METRICS_ENABLED: z
+      .string()
+      .default("false")
+      .transform((v) => v.toLowerCase() === "true"),
   })
   .superRefine((cfg, ctx) => {
     // H-3 (G-SEC-2): the selected cloud KMS / HSM / threat providers must be fully configured — a

@@ -8,3 +8,4 @@ export { PrismaRepository, PrismaUnitOfWork } from "./prisma-repository";
 export { PrismaOutboxStore } from "./messaging/prisma-outbox-store";
 export { PrismaProcessedEventStore } from "./messaging/prisma-processed-event-store";
 export { PrismaDeadLetterStore } from "./messaging/prisma-dead-letter-store";
+export { PrismaAuditTrail } from "./audit/prisma-audit-trail";
