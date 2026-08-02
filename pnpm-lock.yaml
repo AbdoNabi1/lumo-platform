@@ -98,6 +98,9 @@ importers:
       '@platform/inventory':
         specifier: workspace:*
         version: link:../../services/inventory
+      '@platform/licensing':
+        specifier: workspace:*
+        version: link:../../services/licensing
       '@platform/localization':
         specifier: workspace:*
         version: link:../../services/localization
@@ -116,6 +119,9 @@ importers:
       '@platform/payments':
         specifier: workspace:*
         version: link:../../services/payments
+      '@platform/platform-console':
+        specifier: workspace:*
+        version: link:../../services/platform-console
       '@platform/pricing':
         specifier: workspace:*
         version: link:../../services/pricing
@@ -128,6 +134,9 @@ importers:
       '@platform/shipping':
         specifier: workspace:*
         version: link:../../services/shipping
+      '@platform/tenancy':
+        specifier: workspace:*
+        version: link:../../services/tenancy
       '@platform/theme':
         specifier: workspace:*
         version: link:../../services/theme
@@ -1993,6 +2002,58 @@ importers:
         specifier: ^2.1.4
         version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
 
+  services/licensing:
+    dependencies:
+      '@platform/application':
+        specifier: workspace:*
+        version: link:../../packages/application
+      '@platform/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@platform/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@platform/domain-events':
+        specifier: workspace:*
+        version: link:../../packages/domain-events
+      '@platform/messaging':
+        specifier: workspace:*
+        version: link:../../packages/messaging
+      '@platform/repository':
+        specifier: workspace:*
+        version: link:../../packages/repository
+      '@platform/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@platform/usage':
+        specifier: workspace:*
+        version: link:../../packages/usage
+      '@platform/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
+      '@prisma/client':
+        specifier: ^6.5.0
+        version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
+
   services/localization:
     dependencies:
       '@platform/application':
@@ -2316,6 +2377,31 @@ importers:
       '@prisma/client':
         specifier: ^6.5.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
+
+  services/platform-console:
+    dependencies:
+      '@platform/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@platform/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
     devDependencies:
       '@platform/eslint-config':
         specifier: workspace:*
@@ -2723,6 +2809,55 @@ importers:
         version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
 
   services/shipping:
+    dependencies:
+      '@platform/application':
+        specifier: workspace:*
+        version: link:../../packages/application
+      '@platform/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@platform/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@platform/domain-events':
+        specifier: workspace:*
+        version: link:../../packages/domain-events
+      '@platform/messaging':
+        specifier: workspace:*
+        version: link:../../packages/messaging
+      '@platform/repository':
+        specifier: workspace:*
+        version: link:../../packages/repository
+      '@platform/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@platform/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
+      '@prisma/client':
+        specifier: ^6.5.0
+        version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
+
+  services/tenancy:
     dependencies:
       '@platform/application':
         specifier: workspace:*

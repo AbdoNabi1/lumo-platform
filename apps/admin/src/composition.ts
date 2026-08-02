@@ -11,16 +11,19 @@ import type { PostingAccounts } from "@platform/finance";
 import { wireFulfillment } from "@platform/fulfillment";
 import { wireIdentity } from "@platform/identity";
 import { wireInventory } from "@platform/inventory";
+import { wireLicensing } from "@platform/licensing";
 import { wireLocalization } from "@platform/localization";
 import { wireMediaLibrary } from "@platform/media";
 import { wireNotifications } from "@platform/notifications";
 import { wireOrders } from "@platform/orders";
 import { wirePages } from "@platform/pages";
 import { wirePayments } from "@platform/payments";
+import { wirePlatformConsole } from "@platform/platform-console";
 import { wirePricing } from "@platform/pricing";
 import { wireReturns } from "@platform/returns";
 import { wireSeo } from "@platform/seo";
 import { wireShipping } from "@platform/shipping";
+import { wireTenancy } from "@platform/tenancy";
 import { wireTheme } from "@platform/theme";
 import { AllowAllAccessControl } from "./infrastructure/allow-all-access-control";
 import { InMemoryAuditTrail } from "./infrastructure/in-memory-audit-trail";
@@ -35,17 +38,20 @@ import { ExperienceAdminController } from "./interfaces/experience.admin-control
 import { FinanceAdminController } from "./interfaces/finance.admin-controller";
 import { FulfillmentAdminController } from "./interfaces/fulfillment.admin-controller";
 import { InventoryAdminController } from "./interfaces/inventory.admin-controller";
+import { LicensingAdminController } from "./interfaces/licensing.admin-controller";
 import { LocalizationAdminController } from "./interfaces/localization.admin-controller";
 import { MediaLibraryAdminController } from "./interfaces/media-library.admin-controller";
 import { NotificationsAdminController } from "./interfaces/notifications.admin-controller";
 import { OrdersAdminController } from "./interfaces/orders.admin-controller";
 import { PagesAdminController } from "./interfaces/pages.admin-controller";
 import { PaymentsAdminController } from "./interfaces/payments.admin-controller";
+import { PlatformConsoleAdminController } from "./interfaces/platform-console.admin-controller";
 import { PricingAdminController } from "./interfaces/pricing.admin-controller";
 import { ProductsAdminController } from "./interfaces/products.admin-controller";
 import { ReturnsAdminController } from "./interfaces/returns.admin-controller";
 import { SeoAdminController } from "./interfaces/seo.admin-controller";
 import { ShippingAdminController } from "./interfaces/shipping.admin-controller";
+import { TenancyAdminController } from "./interfaces/tenancy.admin-controller";
 import { ThemeAdminController } from "./interfaces/theme.admin-controller";
 
 /**
@@ -126,6 +132,12 @@ export interface WiredAdmin {
   readonly pages: PagesAdminController;
   /** Media Library screen → Media Library extension (Sprint 5.4 — Media's first admin-transport wiring). */
   readonly mediaLibrary: MediaLibraryAdminController;
+  /** Tenancy screen → Tenancy (Sprint 5.5/5.6 — Tenancy's first admin-transport wiring). */
+  readonly tenancy: TenancyAdminController;
+  /** Licensing screen → Licensing (Sprint 5.5/5.6 — Licensing's first admin-transport wiring). */
+  readonly licensing: LicensingAdminController;
+  /** Platform Console screen → Platform Console (Sprint 5.6, ADR-0018 addendum-2 §J — read-model only). */
+  readonly platformConsole: PlatformConsoleAdminController;
   /** Drains every wired context's outbox once; returns the total number of events published. */
   readonly drainOutbox: () => Promise<number>;
   /** Integration-event types delivered so far across all wired contexts (for demonstration/tests). */
@@ -166,6 +178,9 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const experience = wireExperience(deps);
   const pages = wirePages(deps);
   const mediaLibrary = wireMediaLibrary(deps);
+  const tenancy = wireTenancy(deps);
+  const licensing = wireLicensing(deps);
+  const platformConsole = wirePlatformConsole();
   const accessControl = deps.accessControl ?? new AllowAllAccessControl();
   const auditTrail = deps.auditTrail ?? new InMemoryAuditTrail();
   const guard = new AdminGuard({ accessControl, auditTrail, clock: deps.clock });
@@ -192,6 +207,8 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     experience,
     pages,
     mediaLibrary,
+    tenancy,
+    licensing,
   ];
 
   return {
@@ -241,6 +258,12 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     pages: new PagesAdminController({ pages: pages.pages, guard }),
     mediaLibrary: new MediaLibraryAdminController({
       mediaLibrary: mediaLibrary.mediaLibrary,
+      guard,
+    }),
+    tenancy: new TenancyAdminController({ tenancy: tenancy.tenancy, guard }),
+    licensing: new LicensingAdminController({ licensing: licensing.licensing, guard }),
+    platformConsole: new PlatformConsoleAdminController({
+      platformConsole: platformConsole.platformConsole,
       guard,
     }),
     drainOutbox: async () => {

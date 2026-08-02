@@ -7,14 +7,17 @@ import { componentsRoutes } from "./components-routes";
 import { contentRoutes } from "./content-routes";
 import { experienceRoutes } from "./experience-routes";
 import { fulfillmentRoutes } from "./fulfillment-routes";
+import { licensingRoutes } from "./licensing-routes";
 import { localizationRoutes } from "./localization-routes";
 import { mediaLibraryRoutes } from "./media-library-routes";
 import { paymentsRoutes } from "./payments-routes";
 import { pagesRoutes } from "./pages-routes";
 import { notificationsRoutes } from "./notifications-routes";
+import { platformConsoleRoutes } from "./platform-console-routes";
 import { returnsRoutes } from "./returns-routes";
 import { seoRoutes } from "./seo-routes";
 import { shippingRoutes } from "./shipping-routes";
+import { tenancyRoutes } from "./tenancy-routes";
 import { themeRoutes } from "./theme-routes";
 
 const placeOrderBody = z.object({
@@ -1104,5 +1107,8 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...experienceRoutes(admin),
     ...pagesRoutes(admin),
     ...mediaLibraryRoutes(admin),
+    ...tenancyRoutes(admin),
+    ...licensingRoutes(admin),
+    ...platformConsoleRoutes(admin),
   ] as readonly RouteDefinition[];
 }
