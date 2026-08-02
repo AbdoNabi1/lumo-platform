@@ -11,6 +11,9 @@ const validEnv = {
   KAFKA_BROKERS: "localhost:19092",
   AUTH_ISSUER_URL: "https://auth.lumo.local",
   AUTH_JWKS_URL: "https://auth.lumo.local/.well-known/jwks.json",
+  KETO_WRITE_URL: "https://keto.lumo.local:4467",
+  KRATOS_PUBLIC_URL: "https://kratos.lumo.local:4433",
+  KRATOS_ADMIN_URL: "https://kratos.lumo.local:4434",
 } as NodeJS.ProcessEnv;
 
 describe("runtime configuration (the ONLY process.env reader)", () => {

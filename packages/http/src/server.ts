@@ -220,8 +220,20 @@ async function executeRoute(
   }
   request.tenantId = tenantId;
 
-  // 3. Authorize through the single policy engine (AdminGuard injected by the app).
-  const denied = await deps.guard.ensure(principal, route.permission);
+  // 3. Authorize through the single policy engine (the app injects AdminGuard, or — when zero-trust
+  //    enforcement is enabled, P2.0.2 — SecurityPermissionGuard).
+  const sessionId = sessionClaim(authContext.claims);
+  const userAgent = request.headers["user-agent"];
+  const deviceHeader = request.headers["x-device-id"];
+  const deviceRef = Array.isArray(deviceHeader) ? deviceHeader[0] : deviceHeader;
+  const guardContext: GuardRequestContext = {
+    ...(sessionId !== undefined ? { sessionId } : {}),
+    ...(request.ip !== undefined ? { ip: request.ip } : {}),
+    ...(userAgent !== undefined ? { userAgent } : {}),
+    ...(deviceRef !== undefined ? { deviceRef } : {}),
+    tenantId,
+  };
+  const denied = await deps.guard.ensure(principal, route.permission, guardContext);
   if (denied !== null) {
     return denied;
   }
@@ -375,4 +387,19 @@ function normalizeFastifyError(error: unknown): unknown {
     ]);
   }
   return error;
+}
+
+/**
+ * The session id claim carries different names across identity providers: OIDC convention is `sid`,
+ * but `KratosSessionAuthenticator` (`packages/auth/src/kratos.ts`) produces `session_id` (P2.0.3).
+ * Reading only `sid` silently resolved to `undefined` under Kratos, denying every human once
+ * zero-trust enforcement is on. Read under either name so the guard's session gate actually works
+ * regardless of which claims-producing authenticator the runtime is composed with.
+ */
+function sessionClaim(claims: Record<string, unknown>): string | undefined {
+  for (const key of ["sid", "session_id"]) {
+    const value = claims[key];
+    if (typeof value === "string" && value.length > 0) return value;
+  }
+  return undefined;
 }

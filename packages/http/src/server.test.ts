@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import type {
   Authenticator,
   Cache,
+  ClaimsAuthenticator,
   IdempotencyClaim,
   IdempotencyKeyStore,
   Principal,
@@ -11,7 +12,12 @@ import type {
 } from "@platform/contracts";
 import { HealthRegistry } from "@platform/health";
 import type { Logger } from "@platform/utils";
-import { createHttpServer, registerRoutes, type HttpServerDeps } from "./server";
+import {
+  createHttpServer,
+  registerRoutes,
+  type GuardRequestContext,
+  type HttpServerDeps,
+} from "./server";
 import { defineRoute } from "./route";
 import { headerTenantResolver } from "./tenant-resolution";
 
@@ -63,8 +69,10 @@ function fakeIdempotencyStore(): IdempotencyKeyStore {
 
 interface TestOverrides {
   readonly rateLimiter?: RateLimiter;
-  readonly authenticator?: Authenticator;
+  readonly authenticator?: Authenticator | ClaimsAuthenticator;
   readonly denyPermissions?: boolean;
+  /** Observes the request context the transport hands the guard (session/device/IP). */
+  readonly onGuard?: (context?: GuardRequestContext) => void;
 }
 
 let handled: unknown[] = [];
@@ -77,8 +85,9 @@ async function buildServer(overrides: TestOverrides = {}): Promise<FastifyInstan
       overrides.authenticator ??
       ({ verify: async (token) => (token === "good" ? staff : null) } satisfies Authenticator),
     guard: {
-      ensure: async (_principal, permission) =>
-        overrides.denyPermissions === true
+      ensure: async (_principal, permission, context) => {
+        overrides.onGuard?.(context);
+        return overrides.denyPermissions === true
           ? {
               status: 403,
               body: {
@@ -88,7 +97,8 @@ async function buildServer(overrides: TestOverrides = {}): Promise<FastifyInstan
                 fields: [],
               },
             }
-          : null,
+          : null;
+      },
     },
     tenantResolvers: [headerTenantResolver],
     rateLimiter:
@@ -173,6 +183,35 @@ describe("HTTP transport", () => {
     expect(res.statusCode).toBe(403);
     expect(res.json().message).toContain("widgets:create");
     await denying.close();
+  });
+
+  // The zero-trust guard gates human principals on the session id, and the platform's two authenticators
+  // name that claim differently (`sid` from a JWT, `session_id` from Kratos whoami). Reading only `sid`
+  // silently dropped the Kratos case, denying every human once enforcement is on.
+  it.each([
+    ["sid", "sid-from-jwt"],
+    ["session_id", "sid-from-kratos"],
+  ])("passes the verified session id to the guard under the %s claim", async (claim, value) => {
+    let seen: GuardRequestContext | undefined;
+    const app = await buildServer({
+      authenticator: {
+        verify: async () => staff,
+        verifyWithClaims: async () => ({ principal: staff, claims: { [claim]: value } }),
+      },
+      onGuard: (context) => {
+        seen = context;
+      },
+    });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/v1/widgets",
+      headers: { ...good.headers, "x-device-id": "device-9" },
+      payload: { name: "a", quantity: 1 },
+    });
+    expect(res.statusCode).toBeLessThan(300);
+    expect(seen?.sessionId).toBe(value);
+    expect(seen?.deviceRef).toBe("device-9");
+    await app.close();
   });
 
   it("returns 429 with retryAfterMs when the rate limiter denies", async () => {

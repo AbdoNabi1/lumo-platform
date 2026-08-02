@@ -24,6 +24,12 @@ const schema = z
     AUTH_JWKS_URL: z.string().url().optional(),
     AUTH_AUDIENCE: z.string().default("lumo-admin"),
     KETO_READ_URL: z.string().url().optional(),
+    /** Ory Keto write-API base (relation-tuple sync); required outside `local` (H-2, superRefine). */
+    KETO_WRITE_URL: z.string().url().optional(),
+    /** Ory Kratos public-API base (session whoami); required outside `local` (H-2, superRefine). */
+    KRATOS_PUBLIC_URL: z.string().url().optional(),
+    /** Ory Kratos admin-API base (identity lookup + session revocation); required outside `local` (H-2). */
+    KRATOS_ADMIN_URL: z.string().url().optional(),
 
     TENANT_MODE: z.enum(["single", "multi"]).default("single"),
     TENANT_DEFAULT_ID: z.string().default("tenant-local"),
@@ -85,6 +91,36 @@ const schema = z
     HSM_CLOUDHSM_CLUSTER_ID: z.string().optional(),
     HSM_YUBIHSM_CONNECTOR_URL: z.string().url().optional(),
 
+    // ── P2.0.2 runtime security completion — provisioning + zero-trust enforcement activation ──
+    /**
+     * Activates the Security runtime provisioning fleet (P2.0.2/A,D,E): the principal-provisioning
+     * consumer (Identity events → `RegisterPrincipal`/`AssignRole`) and the startup policy/role/tenant
+     * bootstrap (B). Default `off` ⇒ zero behaviour change. Enable this FIRST so the Security store is
+     * populated before enforcement (below) is switched on — enforcement fails closed against an empty store.
+     */
+    SECURITY_PRINCIPAL_PROVISIONING: z
+      .string()
+      .default("off")
+      .transform((v) => v.toLowerCase() === "on" || v.toLowerCase() === "true"),
+    /**
+     * Mounts `SecurityPermissionGuard` as the HTTP authorization point (P2.0.2/C): every protected
+     * request runs `EvaluateAccess` (authn → threat → risk → device → policy → RBAC/ABAC → step-up →
+     * WORM audit). Default `off` ⇒ the existing `AdminGuard` + Keto path stays the enforcement point, so
+     * production is never bricked. When `on`, the runtime REQUIRES the Prisma-backed Security context to
+     * build (fail-closed at boot; never falls open). Enable only after provisioning has seeded the store.
+     */
+    SECURITY_ZERO_TRUST_ENFORCEMENT: z
+      .string()
+      .default("off")
+      .transform((v) => v.toLowerCase() === "on" || v.toLowerCase() === "true"),
+    /**
+     * Lifetime (seconds) of a **federated session mirror** — the Security session established on first
+     * sight of an upstream IdP session id (ADR-0031, P2.0.3). Keep it at or below the Kratos session
+     * lifetime: the mirror expiring only forces a re-federation on the next request, whereas a mirror
+     * outliving its upstream session would keep honouring a login the IdP has already ended.
+     */
+    SECURITY_SESSION_MIRROR_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
+
     // ── OpenTelemetry (P2.0.1 runtime activation of the existing @platform/observability SDK) ──
     /** Base OTel service name; each entrypoint suffixes its role (`-api`/`-worker`/`-scheduler`). */
     OTEL_SERVICE_NAME: z.string().default("lumo-runtime"),
@@ -102,6 +138,27 @@ const schema = z
       .transform((v) => v.toLowerCase() === "true"),
   })
   .superRefine((cfg, ctx) => {
+    // H-2 (G-SEC-4): live identity binding (Keto relation-tuple sync + Kratos identity/session) is
+    // mandatory outside `local` — the security enforcement sync must not silently no-op in production.
+    for (const key of ["KETO_WRITE_URL", "KRATOS_PUBLIC_URL", "KRATOS_ADMIN_URL"] as const) {
+      if (cfg.APP_ENV !== "local" && cfg[key] === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [key],
+          message: `${key} is required unless APP_ENV=local (Ory identity binding, H-2).`,
+        });
+      }
+    }
+    // P2.0.2 (C): zero-trust HTTP enforcement fails closed against an unpopulated Security store, so it
+    // must not be enabled without the provisioning fleet that seeds principals/roles/policies (A,B,D,E).
+    if (cfg.SECURITY_ZERO_TRUST_ENFORCEMENT && !cfg.SECURITY_PRINCIPAL_PROVISIONING) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["SECURITY_ZERO_TRUST_ENFORCEMENT"],
+        message:
+          "SECURITY_ZERO_TRUST_ENFORCEMENT requires SECURITY_PRINCIPAL_PROVISIONING=on (enforcement fails closed against an unprovisioned store).",
+      });
+    }
     // H-3 (G-SEC-2): the selected cloud KMS / HSM / threat providers must be fully configured — a
     // half-configured provider fails closed at startup rather than silently degrading cryptography.
     const requireKeys = (keys: readonly (keyof typeof cfg)[], why: string): void => {
