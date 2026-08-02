@@ -1,0 +1,58 @@
+# One ClusterIP Service per workload on the shared http port (3080). The API Service is the
+# Ingress backend and the in-cluster business endpoint; the worker/scheduler Services exist only
+# so Prometheus/monitoring can discover their /metrics + /healthz (no business traffic).
+apiVersion: v1
+kind: Service
+metadata:
+  name: runtime-api
+  namespace: lumo-runtime
+  labels:
+    app.kubernetes.io/part-of: lumo
+    app.kubernetes.io/name: runtime-api
+    app.kubernetes.io/component: api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: runtime-api
+  ports:
+    - name: http
+      port: 3080
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: runtime-worker
+  namespace: lumo-runtime
+  labels:
+    app.kubernetes.io/part-of: lumo
+    app.kubernetes.io/name: runtime-worker
+    app.kubernetes.io/component: worker
+spec:
+  type: ClusterIP
+  clusterIP: None # headless: metrics/health discovery only
+  selector:
+    app.kubernetes.io/name: runtime-worker
+  ports:
+    - name: http
+      port: 3080
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: runtime-scheduler
+  namespace: lumo-runtime
+  labels:
+    app.kubernetes.io/part-of: lumo
+    app.kubernetes.io/name: runtime-scheduler
+    app.kubernetes.io/component: scheduler
+spec:
+  type: ClusterIP
+  clusterIP: None # headless: metrics/health discovery only
+  selector:
+    app.kubernetes.io/name: runtime-scheduler
+  ports:
+    - name: http
+      port: 3080
+      targetPort: http
