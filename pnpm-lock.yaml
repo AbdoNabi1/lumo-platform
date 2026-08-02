@@ -219,6 +219,12 @@ importers:
       '@platform/redis':
         specifier: workspace:*
         version: link:../../packages/redis
+      '@platform/registry':
+        specifier: workspace:*
+        version: link:../../packages/registry
+      '@platform/security':
+        specifier: workspace:*
+        version: link:../../services/security
       '@platform/types':
         specifier: workspace:*
         version: link:../../packages/types

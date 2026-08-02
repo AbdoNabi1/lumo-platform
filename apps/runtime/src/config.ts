@@ -6,30 +6,156 @@ import { z } from "zod";
  * infrastructure groups already validated by `@platform/config` with the runtime-only groups
  * (Kafka/Temporal/Ory/tenancy). Secrets support `*_FILE` variants upstream (doc 14).
  */
-const schema = z.object({
-  APP_ENV: z.enum(["local", "development", "staging", "production"]).default("local"),
-  PORT: z.coerce.number().int().positive().default(3080),
+const schema = z
+  .object({
+    APP_ENV: z.enum(["local", "development", "staging", "production"]).default("local"),
+    PORT: z.coerce.number().int().positive().default(3080),
 
-  DATABASE_URL: z.string().min(1),
-  REDIS_URL: z.string().min(1),
-  REDIS_KEY_PREFIX: z.string().default("lumo:"),
+    DATABASE_URL: z.string().min(1),
+    REDIS_URL: z.string().min(1),
+    REDIS_KEY_PREFIX: z.string().default("lumo:"),
 
-  KAFKA_BROKERS: z.string().min(1).default("localhost:19092"),
-  KAFKA_CLIENT_ID: z.string().default("lumo-runtime"),
+    KAFKA_BROKERS: z.string().min(1).default("localhost:19092"),
+    KAFKA_CLIENT_ID: z.string().default("lumo-runtime"),
 
-  TEMPORAL_ADDRESS: z.string().default("localhost:7233"),
+    TEMPORAL_ADDRESS: z.string().default("localhost:7233"),
 
-  AUTH_ISSUER_URL: z.string().url().optional(),
-  AUTH_JWKS_URL: z.string().url().optional(),
-  AUTH_AUDIENCE: z.string().default("lumo-admin"),
-  KETO_READ_URL: z.string().url().optional(),
+    AUTH_ISSUER_URL: z.string().url().optional(),
+    AUTH_JWKS_URL: z.string().url().optional(),
+    AUTH_AUDIENCE: z.string().default("lumo-admin"),
+    KETO_READ_URL: z.string().url().optional(),
 
-  TENANT_MODE: z.enum(["single", "multi"]).default("single"),
-  TENANT_DEFAULT_ID: z.string().default("tenant-local"),
+    TENANT_MODE: z.enum(["single", "multi"]).default("single"),
+    TENANT_DEFAULT_ID: z.string().default("tenant-local"),
 
-  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
-  OUTBOX_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
-});
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
+    OUTBOX_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
+
+    // ── H-3 (G-SEC-2) cloud KMS / HSM / Vault + threat-intel provider selection ──
+    /** Which KMS/crypto provider backs Security's key operations (default `local` = node:crypto). */
+    SECURITY_KMS_PROVIDER: z.enum(["local", "vault", "aws", "gcp", "azure"]).default("local"),
+    /** Comma-separated threat-intel feeds to fan out (empty ⇒ the offline reference feed only). */
+    SECURITY_THREAT_PROVIDERS: z.string().default(""),
+    /** Optional HSM provider for hardware-backed signing (`none` disables it). */
+    SECURITY_HSM_PROVIDER: z.enum(["none", "pkcs11", "cloudhsm", "yubihsm"]).default("none"),
+
+    /** HashiCorp Vault Transit. */
+    VAULT_ADDR: z.string().url().optional(),
+    VAULT_TOKEN: z.string().optional(),
+    VAULT_TRANSIT_MOUNT: z.string().default("transit"),
+    VAULT_NAMESPACE: z.string().optional(),
+
+    /** AWS KMS (SigV4). */
+    AWS_REGION: z.string().optional(),
+    AWS_KMS_KEY_ID: z.string().optional(),
+    AWS_ACCESS_KEY_ID: z.string().optional(),
+    AWS_SECRET_ACCESS_KEY: z.string().optional(),
+    AWS_SESSION_TOKEN: z.string().optional(),
+
+    /** Google Cloud KMS (bearer token via workload identity). */
+    GCP_KMS_KEY_RESOURCE: z.string().optional(),
+    GCP_KMS_ACCESS_TOKEN: z.string().optional(),
+
+    /** Azure Key Vault (OAuth2 client-credentials). */
+    AZURE_KEYVAULT_URL: z.string().url().optional(),
+    AZURE_KEYVAULT_KEY_NAME: z.string().optional(),
+    AZURE_OAUTH_TOKEN_URL: z.string().url().optional(),
+    AZURE_OAUTH_CLIENT_ID: z.string().optional(),
+    AZURE_OAUTH_CLIENT_SECRET: z.string().optional(),
+    AZURE_OAUTH_SCOPE: z.string().default("https://vault.azure.net/.default"),
+
+    /** Threat-intel feed credentials (each consumed only when the feed is selected). */
+    THREAT_ABUSEIPDB_API_KEY: z.string().optional(),
+    THREAT_VIRUSTOTAL_API_KEY: z.string().optional(),
+    THREAT_OTX_API_KEY: z.string().optional(),
+    THREAT_CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
+    THREAT_CLOUDFLARE_API_TOKEN: z.string().optional(),
+    THREAT_CROWDSTRIKE_TOKEN_URL: z.string().url().optional(),
+    THREAT_CROWDSTRIKE_CLIENT_ID: z.string().optional(),
+    THREAT_CROWDSTRIKE_CLIENT_SECRET: z.string().optional(),
+    THREAT_CROWDSTRIKE_API_BASE: z.string().url().default("https://api.crowdstrike.com"),
+    THREAT_DEFENDER_TOKEN_URL: z.string().url().optional(),
+    THREAT_DEFENDER_CLIENT_ID: z.string().optional(),
+    THREAT_DEFENDER_CLIENT_SECRET: z.string().optional(),
+    THREAT_DEFENDER_SCOPE: z.string().optional(),
+    THREAT_DEFENDER_API_BASE: z.string().url().optional(),
+
+    /** HSM (PKCS#11 module path + per-target config; the native module lives in the deployment image). */
+    HSM_PKCS11_MODULE: z.string().optional(),
+    HSM_CLOUDHSM_CLUSTER_ID: z.string().optional(),
+    HSM_YUBIHSM_CONNECTOR_URL: z.string().url().optional(),
+  })
+  .superRefine((cfg, ctx) => {
+    // H-3 (G-SEC-2): the selected cloud KMS / HSM / threat providers must be fully configured — a
+    // half-configured provider fails closed at startup rather than silently degrading cryptography.
+    const requireKeys = (keys: readonly (keyof typeof cfg)[], why: string): void => {
+      for (const key of keys) {
+        if (cfg[key] === undefined || cfg[key] === "") {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `${String(key)} is required when ${why}.`,
+          });
+        }
+      }
+    };
+    const kmsRequired: Record<string, readonly (keyof typeof cfg)[]> = {
+      vault: ["VAULT_ADDR", "VAULT_TOKEN"],
+      aws: ["AWS_REGION", "AWS_KMS_KEY_ID", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"],
+      gcp: ["GCP_KMS_KEY_RESOURCE", "GCP_KMS_ACCESS_TOKEN"],
+      azure: [
+        "AZURE_KEYVAULT_URL",
+        "AZURE_KEYVAULT_KEY_NAME",
+        "AZURE_OAUTH_TOKEN_URL",
+        "AZURE_OAUTH_CLIENT_ID",
+        "AZURE_OAUTH_CLIENT_SECRET",
+      ],
+    };
+    if (cfg.SECURITY_KMS_PROVIDER !== "local")
+      requireKeys(
+        kmsRequired[cfg.SECURITY_KMS_PROVIDER] ?? [],
+        `SECURITY_KMS_PROVIDER=${cfg.SECURITY_KMS_PROVIDER}`,
+      );
+
+    const threatRequired: Record<string, readonly (keyof typeof cfg)[]> = {
+      abuseipdb: ["THREAT_ABUSEIPDB_API_KEY"],
+      virustotal: ["THREAT_VIRUSTOTAL_API_KEY"],
+      "alienvault-otx": ["THREAT_OTX_API_KEY"],
+      cloudflare: ["THREAT_CLOUDFLARE_ACCOUNT_ID", "THREAT_CLOUDFLARE_API_TOKEN"],
+      crowdstrike: [
+        "THREAT_CROWDSTRIKE_TOKEN_URL",
+        "THREAT_CROWDSTRIKE_CLIENT_ID",
+        "THREAT_CROWDSTRIKE_CLIENT_SECRET",
+      ],
+      "microsoft-defender": [
+        "THREAT_DEFENDER_TOKEN_URL",
+        "THREAT_DEFENDER_CLIENT_ID",
+        "THREAT_DEFENDER_CLIENT_SECRET",
+        "THREAT_DEFENDER_API_BASE",
+      ],
+    };
+    for (const feed of cfg.SECURITY_THREAT_PROVIDERS.split(",")
+      .map((f) => f.trim())
+      .filter((f) => f.length > 0)) {
+      if (!(feed in threatRequired)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["SECURITY_THREAT_PROVIDERS"],
+          message: `unknown threat provider '${feed}'.`,
+        });
+        continue;
+      }
+      requireKeys(threatRequired[feed] ?? [], `SECURITY_THREAT_PROVIDERS includes '${feed}'`);
+    }
+
+    if (cfg.SECURITY_HSM_PROVIDER !== "none") {
+      requireKeys(["HSM_PKCS11_MODULE"], `SECURITY_HSM_PROVIDER=${cfg.SECURITY_HSM_PROVIDER}`);
+      if (cfg.SECURITY_HSM_PROVIDER === "cloudhsm")
+        requireKeys(["HSM_CLOUDHSM_CLUSTER_ID"], "SECURITY_HSM_PROVIDER=cloudhsm");
+      if (cfg.SECURITY_HSM_PROVIDER === "yubihsm")
+        requireKeys(["HSM_YUBIHSM_CONNECTOR_URL"], "SECURITY_HSM_PROVIDER=yubihsm");
+    }
+  });
 
 export type RuntimeConfig = z.infer<typeof schema>;
 

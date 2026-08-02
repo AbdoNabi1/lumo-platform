@@ -35,6 +35,8 @@
     "@platform/messaging": "workspace:*",
     "@platform/orders": "workspace:*",
     "@platform/redis": "workspace:*",
+    "@platform/registry": "workspace:*",
+    "@platform/security": "workspace:*",
     "@platform/types": "workspace:*",
     "@platform/utils": "workspace:*",
     "zod": "^3.25.0"
