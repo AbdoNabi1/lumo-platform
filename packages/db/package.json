@@ -22,7 +22,7 @@
   },
   "prisma": {
     "schema": "prisma/schema",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx ../../apps/runtime/src/seed.ts"
   },
   "dependencies": {
     "@platform/config": "workspace:*",

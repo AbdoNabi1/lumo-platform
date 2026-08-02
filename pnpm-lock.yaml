@@ -177,6 +177,9 @@ importers:
       '@platform/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@platform/catalog':
+        specifier: workspace:*
+        version: link:../../services/catalog
       '@platform/clock':
         specifier: workspace:*
         version: link:../../packages/clock
@@ -207,6 +210,12 @@ importers:
       '@platform/id':
         specifier: workspace:*
         version: link:../../packages/id
+      '@platform/identity':
+        specifier: workspace:*
+        version: link:../../services/identity
+      '@platform/inventory':
+        specifier: workspace:*
+        version: link:../../services/inventory
       '@platform/kafka':
         specifier: workspace:*
         version: link:../../packages/kafka
@@ -222,6 +231,9 @@ importers:
       '@platform/orders':
         specifier: workspace:*
         version: link:../../services/orders
+      '@platform/pricing':
+        specifier: workspace:*
+        version: link:../../services/pricing
       '@platform/redis':
         specifier: workspace:*
         version: link:../../packages/redis

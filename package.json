@@ -11,6 +11,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:up:infra": "docker compose -f infrastructure/docker/docker-compose.yml up -d",
+    "dev:down:infra": "docker compose -f infrastructure/docker/docker-compose.yml down",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
