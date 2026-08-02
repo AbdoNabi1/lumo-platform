@@ -3,11 +3,19 @@ import { defineRoute, type RouteDefinition } from "@platform/http";
 import type { WiredAdmin } from "../composition";
 import { cartRoutes } from "./cart-routes";
 import { checkoutRoutes } from "./checkout-routes";
+import { componentsRoutes } from "./components-routes";
+import { contentRoutes } from "./content-routes";
+import { experienceRoutes } from "./experience-routes";
 import { fulfillmentRoutes } from "./fulfillment-routes";
+import { localizationRoutes } from "./localization-routes";
+import { mediaLibraryRoutes } from "./media-library-routes";
 import { paymentsRoutes } from "./payments-routes";
+import { pagesRoutes } from "./pages-routes";
 import { notificationsRoutes } from "./notifications-routes";
 import { returnsRoutes } from "./returns-routes";
+import { seoRoutes } from "./seo-routes";
 import { shippingRoutes } from "./shipping-routes";
+import { themeRoutes } from "./theme-routes";
 
 const placeOrderBody = z.object({
   customerRef: z.string().min(1),
@@ -1088,5 +1096,13 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...shippingRoutes(admin),
     ...returnsRoutes(admin),
     ...notificationsRoutes(admin),
+    ...contentRoutes(admin),
+    ...localizationRoutes(admin),
+    ...seoRoutes(admin),
+    ...componentsRoutes(admin),
+    ...themeRoutes(admin),
+    ...experienceRoutes(admin),
+    ...pagesRoutes(admin),
+    ...mediaLibraryRoutes(admin),
   ] as readonly RouteDefinition[];
 }

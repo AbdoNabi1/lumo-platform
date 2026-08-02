@@ -1,36 +1,52 @@
 import { wireCart } from "@platform/cart";
 import { wireCatalog } from "@platform/catalog";
 import { wireCheckout } from "@platform/checkout";
+import { wireComponents } from "@platform/components";
+import { wireContent } from "@platform/content";
 import type { AccessControl, AuditTrail, Clock, IdGenerator } from "@platform/contracts";
 import type { EventSerializer } from "@platform/domain-events";
+import { wireExperience } from "@platform/experience";
 import { wireFinance } from "@platform/finance";
 import type { PostingAccounts } from "@platform/finance";
 import { wireFulfillment } from "@platform/fulfillment";
 import { wireIdentity } from "@platform/identity";
 import { wireInventory } from "@platform/inventory";
+import { wireLocalization } from "@platform/localization";
+import { wireMediaLibrary } from "@platform/media";
 import { wireNotifications } from "@platform/notifications";
 import { wireOrders } from "@platform/orders";
+import { wirePages } from "@platform/pages";
 import { wirePayments } from "@platform/payments";
 import { wirePricing } from "@platform/pricing";
 import { wireReturns } from "@platform/returns";
+import { wireSeo } from "@platform/seo";
 import { wireShipping } from "@platform/shipping";
+import { wireTheme } from "@platform/theme";
 import { AllowAllAccessControl } from "./infrastructure/allow-all-access-control";
 import { InMemoryAuditTrail } from "./infrastructure/in-memory-audit-trail";
 import { AccessAdminController } from "./interfaces/access.admin-controller";
 import { AdminGuard } from "./interfaces/admin-guard";
 import { CartAdminController } from "./interfaces/cart.admin-controller";
 import { CheckoutAdminController } from "./interfaces/checkout.admin-controller";
+import { ComponentsAdminController } from "./interfaces/components.admin-controller";
+import { ContentAdminController } from "./interfaces/content.admin-controller";
 import { CustomersAdminController } from "./interfaces/customers.admin-controller";
+import { ExperienceAdminController } from "./interfaces/experience.admin-controller";
 import { FinanceAdminController } from "./interfaces/finance.admin-controller";
 import { FulfillmentAdminController } from "./interfaces/fulfillment.admin-controller";
 import { InventoryAdminController } from "./interfaces/inventory.admin-controller";
+import { LocalizationAdminController } from "./interfaces/localization.admin-controller";
+import { MediaLibraryAdminController } from "./interfaces/media-library.admin-controller";
 import { NotificationsAdminController } from "./interfaces/notifications.admin-controller";
 import { OrdersAdminController } from "./interfaces/orders.admin-controller";
+import { PagesAdminController } from "./interfaces/pages.admin-controller";
 import { PaymentsAdminController } from "./interfaces/payments.admin-controller";
 import { PricingAdminController } from "./interfaces/pricing.admin-controller";
 import { ProductsAdminController } from "./interfaces/products.admin-controller";
 import { ReturnsAdminController } from "./interfaces/returns.admin-controller";
+import { SeoAdminController } from "./interfaces/seo.admin-controller";
 import { ShippingAdminController } from "./interfaces/shipping.admin-controller";
+import { ThemeAdminController } from "./interfaces/theme.admin-controller";
 
 /**
  * Chart-of-accounts references Finance's `LedgerPoster` posts commerce events to (Sprint 3.1).
@@ -94,6 +110,22 @@ export interface WiredAdmin {
   readonly notifications: NotificationsAdminController;
   /** Finance screen → Finance (ADR-0024). */
   readonly finance: FinanceAdminController;
+  /** Content Blocks screen → Content (Sprint 5.4 — Content's first admin-transport wiring). */
+  readonly content: ContentAdminController;
+  /** Localization screen → Localization (Sprint 5.4 — Localization's first admin-transport wiring). */
+  readonly localization: LocalizationAdminController;
+  /** SEO screen → SEO (Sprint 5.4 — SEO's first admin-transport wiring). */
+  readonly seo: SeoAdminController;
+  /** Component Library screen → Components (Sprint 5.4 — Components' first admin-transport wiring). */
+  readonly components: ComponentsAdminController;
+  /** Theme System screen → Theme (Sprint 5.4 — Theme's first admin-transport wiring). */
+  readonly theme: ThemeAdminController;
+  /** Experience Builder screen → Experience (Sprint 5.4 — Experience's first admin-transport wiring). */
+  readonly experience: ExperienceAdminController;
+  /** Dynamic Pages screen → Pages (Sprint 5.4 — Pages' first admin-transport wiring). */
+  readonly pages: PagesAdminController;
+  /** Media Library screen → Media Library extension (Sprint 5.4 — Media's first admin-transport wiring). */
+  readonly mediaLibrary: MediaLibraryAdminController;
   /** Drains every wired context's outbox once; returns the total number of events published. */
   readonly drainOutbox: () => Promise<number>;
   /** Integration-event types delivered so far across all wired contexts (for demonstration/tests). */
@@ -126,6 +158,14 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const shipping = wireShipping(deps);
   const returns = wireReturns(deps);
   const notifications = wireNotifications(deps);
+  const content = wireContent(deps);
+  const localization = wireLocalization(deps);
+  const seo = wireSeo(deps);
+  const components = wireComponents(deps);
+  const theme = wireTheme(deps);
+  const experience = wireExperience(deps);
+  const pages = wirePages(deps);
+  const mediaLibrary = wireMediaLibrary(deps);
   const accessControl = deps.accessControl ?? new AllowAllAccessControl();
   const auditTrail = deps.auditTrail ?? new InMemoryAuditTrail();
   const guard = new AdminGuard({ accessControl, auditTrail, clock: deps.clock });
@@ -144,6 +184,14 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     shipping,
     returns,
     notifications,
+    content,
+    localization,
+    seo,
+    components,
+    theme,
+    experience,
+    pages,
+    mediaLibrary,
   ];
 
   return {
@@ -179,6 +227,20 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     returns: new ReturnsAdminController({ returns: returns.returns, guard }),
     notifications: new NotificationsAdminController({
       notifications: notifications.notifications,
+      guard,
+    }),
+    content: new ContentAdminController({ content: content.content, guard }),
+    localization: new LocalizationAdminController({
+      localization: localization.localization,
+      guard,
+    }),
+    seo: new SeoAdminController({ seo: seo.seo, guard }),
+    components: new ComponentsAdminController({ components: components.components, guard }),
+    theme: new ThemeAdminController({ theme: theme.theme, guard }),
+    experience: new ExperienceAdminController({ experience: experience.experience, guard }),
+    pages: new PagesAdminController({ pages: pages.pages, guard }),
+    mediaLibrary: new MediaLibraryAdminController({
+      mediaLibrary: mediaLibrary.mediaLibrary,
       guard,
     }),
     drainOutbox: async () => {
