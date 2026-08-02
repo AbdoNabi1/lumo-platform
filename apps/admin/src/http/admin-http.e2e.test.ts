@@ -101,6 +101,58 @@ describe("Admin HTTP API (end to end, in-process)", () => {
     );
   });
 
+  it("marks an order paid through the dedicated mark-paid route (Sprint A1)", async () => {
+    const placed = await app.inject({
+      method: "POST",
+      url: "/api/v1/orders",
+      headers: authed,
+      payload: {
+        customerRef: "customer-1",
+        currency: "USD",
+        items: [{ productId: "p-1", name: "Toy Wagon", unitPriceAmountMinor: 1999, quantity: 2 }],
+        shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+      },
+    });
+    const orderId = placed.json().orderId as string;
+
+    const paid = await app.inject({
+      method: "POST",
+      url: `/api/v1/orders/${orderId}/mark-paid`,
+      headers: authed,
+      payload: { paymentRef: "payment-1" },
+    });
+    expect(paid.statusCode).toBe(200);
+    expect(paid.json().status).toBe("paid");
+
+    expect(auditTrail.snapshot().map((e) => e.permission)).toEqual(
+      expect.arrayContaining(["orders:mark_paid"]),
+    );
+  });
+
+  it("rejects asserting payment completion via the generic advance route (Sprint A1, 422)", async () => {
+    const placed = await app.inject({
+      method: "POST",
+      url: "/api/v1/orders",
+      headers: authed,
+      payload: {
+        customerRef: "customer-1",
+        currency: "USD",
+        items: [{ productId: "p-1", name: "Toy Wagon", unitPriceAmountMinor: 1999, quantity: 2 }],
+        shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+      },
+    });
+    const orderId = placed.json().orderId as string;
+
+    const rejected = await app.inject({
+      method: "POST",
+      url: `/api/v1/orders/${orderId}/advance`,
+      headers: authed,
+      payload: { toStatus: "paid" },
+    });
+    expect(rejected.statusCode).toBe(422);
+    expect(rejected.json().code).toBe("VALIDATION");
+  });
+
   it("rejects invalid bodies at the boundary with 422 field issues (zod)", async () => {
     const res = await app.inject({
       method: "POST",

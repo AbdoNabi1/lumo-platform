@@ -187,6 +187,29 @@ export class Order extends AggregateRoot<OrderProps> {
     );
   }
 
+  /**
+   * The ONE authoritative "payment completed" path (Sprint A1 — Payment Truth Foundation), used by
+   * both the admin backoffice mark-paid action and `PaymentCapturedConsumer`. Delegates to
+   * `markPaid` for the legacy lifecycle (`placed` → `paid`, emits `order.paid`); for the checkout/
+   * saga lifecycle, drives the generic `transition` to `payment_received` (emits
+   * `order.transitioned`) and records `paymentRef` the same way `requestPayment` already does for
+   * `payment_requested`. Any other status (already paid/payment_received, or too early in the
+   * lifecycle) throws the same `Order cannot be paid from status "…"` shape `markPaid` already uses
+   * — one error contract for callers to key idempotency off of across both lifecycles.
+   */
+  completePayment(paymentRef: string, eventId: string, occurredAt: Date): void {
+    if (this.status === "placed") {
+      this.markPaid(paymentRef, eventId, occurredAt);
+      return;
+    }
+    if (canTransition(this.status, "payment_received")) {
+      this.transition("payment_received", eventId, occurredAt);
+      this.props.paymentRef = paymentRef;
+      return;
+    }
+    throw new BusinessRuleError(`Order cannot be paid from status "${this.status}"`);
+  }
+
   refund(policy: RefundPolicy, eventId: string, occurredAt: Date): void {
     if (!policy.canRefund(this.status)) {
       throw new BusinessRuleError(`Order is not refundable from status "${this.status}"`);

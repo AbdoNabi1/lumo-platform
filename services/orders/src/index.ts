@@ -20,4 +20,9 @@ export {
   type MarkOrderPaidDeps,
   type MarkOrderPaidInput,
 } from "./application/mark-order-paid.use-case";
+export {
+  NoopPaymentTruthShadow,
+  type PaymentTruthShadowObservation,
+  type PaymentTruthShadowPort,
+} from "./application/payment-truth-shadow";
 export { ORDERS_PUBLISHED_EVENTS } from "./infrastructure/order-event-translator";

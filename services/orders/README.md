@@ -38,3 +38,19 @@ Dependency direction enforced by `pnpm arch`.
 Replace the in-memory repository with partitioned Postgres (outbox inside the DB transaction); add
 returns/shipment aggregates and partial/time-windowed refunds (extend `RefundPolicy`); the checkout
 saga calls `PlaceOrder` then `MarkOrderPaid`. All deferred (need infrastructure).
+
+## Sprint A1 addendum — Payment Truth Foundation
+
+`Order.completePayment(paymentRef, eventId, occurredAt)` is now the ONE authoritative
+"payment completed" entry point, used by both the admin backoffice mark-paid action
+(`POST /orders/:orderId/mark-paid`) and `PaymentCapturedConsumer`. It delegates to `markPaid` for the
+legacy lifecycle (`placed` → `paid`) and to the generic `transition` for the checkout/saga lifecycle
+(→ `payment_received`), so both lifecycles reach a paid state through one call, one error contract.
+`apps/admin`'s generic `POST /orders/:orderId/transitions`-equivalent (`/orders/:orderId/advance`)
+now rejects asserting `paid`/`payment_received` directly (422) — payment completion is no longer
+caller-asserted outside the dedicated route. `MarkOrderPaidDeps` gained an optional `shadow` field
+(`PaymentTruthShadowPort`, `services/orders/src/application/payment-truth-shadow.ts`) — inert by
+default (`NoopPaymentTruthShadow`, unwired), reserved for a future saga-cutover sprint to compare
+against the runtime purchase saga's own direct order-advance call. The sections above describing only
+the legacy `placed → paid → refunded` lifecycle predate Sprint 4.7's checkout-driven lifecycle
+entirely and are left as-is per sprint-isolation discipline.

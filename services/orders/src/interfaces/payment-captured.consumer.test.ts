@@ -4,8 +4,15 @@ import type { IntegrationEvent } from "@platform/domain-events";
 import { InMemoryEventSerializer } from "@platform/domain-events/testing";
 import { InMemoryOutboxStore, OutboxWriter, rootEventContext } from "@platform/messaging";
 import { NotFoundError, type Logger } from "@platform/utils";
+import { Money, UniqueEntityId } from "@platform/domain";
 import { MarkOrderPaid } from "../application/mark-order-paid.use-case";
 import { PlaceOrder } from "../application/place-order.use-case";
+import { Order } from "../domain/order";
+import { OrderItem } from "../domain/order-item";
+import { AddressSnapshot } from "../domain/value-objects/address-snapshot";
+import { OrderNumber } from "../domain/value-objects/order-number";
+import { OrderTotalsSnapshot } from "../domain/value-objects/order-totals-snapshot";
+import { ProductSnapshot } from "../domain/value-objects/product-snapshot";
 import { InMemoryOrderRepository } from "../infrastructure/in-memory-order-repository";
 import { InMemoryUnitOfWork } from "../infrastructure/in-memory-unit-of-work";
 import { OrderEventTranslator } from "../infrastructure/order-event-translator";
@@ -75,6 +82,47 @@ async function placeAnOrder(placeOrder: PlaceOrder): Promise<string> {
   return placed.value.orderId;
 }
 
+/** Builds and persists a checkout/saga order sitting at `payment_requested`, ready to be captured. */
+async function orderAwaitingCapture(
+  orders: InMemoryOrderRepository,
+  orderId: string,
+): Promise<void> {
+  const price = Money.create(1999, "USD");
+  if (!price.ok) throw new Error("invalid fixture");
+  const snapshot = ProductSnapshot.create("p-1", "Toy Wagon", price.value);
+  if (!snapshot.ok) throw new Error("invalid fixture");
+  const item = OrderItem.create(UniqueEntityId.from("item-1"), snapshot.value, 2);
+  const addressResult = AddressSnapshot.create("1 Main St", "Town", "12345", "US");
+  if (!addressResult.ok) throw new Error("invalid fixture");
+  const orderNumberResult = OrderNumber.create("ORD-SAGA-1");
+  if (!orderNumberResult.ok) throw new Error("invalid fixture");
+  const totals = OrderTotalsSnapshot.create({
+    subtotalMinor: 3998,
+    taxMinor: 0,
+    shippingMinor: 0,
+    discountMinor: 0,
+    totalMinor: 3998,
+    currency: "USD",
+  });
+  const order = Order.createFromCheckout(
+    UniqueEntityId.from(orderId),
+    orderNumberResult.value,
+    "customer-1",
+    "USD",
+    [item],
+    addressResult.value,
+    addressResult.value,
+    totals,
+    "checkout-1",
+    "evt-create",
+    new Date(0),
+  );
+  order.confirm("evt-1", new Date(0));
+  order.markAwaitingPayment("evt-2", new Date(0));
+  order.requestPayment("payment-requested-ref", "evt-3", new Date(0));
+  await orders.save(order);
+}
+
 describe("PaymentCapturedConsumer (first real cross-context flow)", () => {
   it("marks the order paid through the application layer", async () => {
     const { placeOrder, consumer, orders } = wire();
@@ -112,5 +160,27 @@ describe("PaymentCapturedConsumer (first real cross-context flow)", () => {
     if (order) await orders.save(order);
 
     await expect(consumer.handle(capturedEvent(orderId, "msg-3"))).rejects.toThrow(/refunded/);
+  });
+
+  it("marks a checkout/saga order (payment_requested) paid through completePayment, reaching payment_received (Sprint A1)", async () => {
+    const { consumer, orders } = wire();
+    const orderId = "order-saga-1";
+    await orderAwaitingCapture(orders, orderId);
+
+    await consumer.handle(capturedEvent(orderId));
+
+    const order = await orders.findById(orderId);
+    expect(order?.status).toBe("payment_received");
+  });
+
+  it("treats a duplicate capture for an already-payment_received checkout/saga order as idempotent success (Sprint A1)", async () => {
+    const { consumer, orders } = wire();
+    const orderId = "order-saga-2";
+    await orderAwaitingCapture(orders, orderId);
+    await consumer.handle(capturedEvent(orderId, "msg-1"));
+
+    await expect(consumer.handle(capturedEvent(orderId, "msg-2"))).resolves.toBeUndefined();
+
+    expect((await orders.findById(orderId))?.status).toBe("payment_received");
   });
 });

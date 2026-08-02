@@ -90,6 +90,112 @@ describe("Order", () => {
     expect(() => order.markPaid("payment-2", "evt-pay-2", new Date(0))).toThrow(BusinessRuleError);
   });
 
+  it("completePayment on a legacy 'placed' order delegates to markPaid, emitting order.paid", () => {
+    const order = placedOrder();
+    order.pullDomainEvents();
+
+    order.completePayment("payment-1", "evt-pay", new Date(0));
+    expect(order.status).toBe("paid");
+    expect(order.pullDomainEvents()[0]?.eventName).toBe("order.paid");
+  });
+
+  it("completePayment on a checkout/saga order at payment_requested transitions to payment_received and records paymentRef, emitting order.transitioned", () => {
+    const totals = OrderTotalsSnapshot.create({
+      subtotalMinor: 1000,
+      taxMinor: 0,
+      shippingMinor: 0,
+      discountMinor: 0,
+      totalMinor: 1000,
+      currency: "USD",
+    });
+    const order = Order.createFromCheckout(
+      UniqueEntityId.from("order-checkout-4"),
+      orderNumber(),
+      "customer-1",
+      "USD",
+      [line("p1", 1000, 1)],
+      address(),
+      address(),
+      totals,
+      "checkout-4",
+      "evt-create",
+      new Date(0),
+    );
+    order.confirm("evt-1", new Date(0));
+    order.markAwaitingPayment("evt-2", new Date(0));
+    order.requestPayment("payment-requested-ref", "evt-3", new Date(0));
+    order.pullDomainEvents();
+
+    order.completePayment("payment-captured-ref", "evt-4", new Date(0));
+    expect(order.status).toBe("payment_received");
+    expect(order.paymentRef).toBe("payment-captured-ref");
+    expect(order.pullDomainEvents()[0]?.eventName).toBe("order.transitioned");
+  });
+
+  it("completePayment is idempotent-guarded: rejects an order already paid or already payment_received", () => {
+    const legacy = placedOrder();
+    legacy.completePayment("payment-1", "evt-pay", new Date(0));
+    expect(() => legacy.completePayment("payment-2", "evt-pay-2", new Date(0))).toThrow(
+      BusinessRuleError,
+    );
+
+    const totals = OrderTotalsSnapshot.create({
+      subtotalMinor: 1000,
+      taxMinor: 0,
+      shippingMinor: 0,
+      discountMinor: 0,
+      totalMinor: 1000,
+      currency: "USD",
+    });
+    const saga = Order.createFromCheckout(
+      UniqueEntityId.from("order-checkout-5"),
+      orderNumber(),
+      "customer-1",
+      "USD",
+      [line("p1", 1000, 1)],
+      address(),
+      address(),
+      totals,
+      "checkout-5",
+      "evt-create",
+      new Date(0),
+    );
+    saga.confirm("evt-1", new Date(0));
+    saga.markAwaitingPayment("evt-2", new Date(0));
+    saga.requestPayment("payment-requested-ref", "evt-3", new Date(0));
+    saga.completePayment("payment-captured-ref", "evt-4", new Date(0));
+    expect(() => saga.completePayment("payment-captured-ref-2", "evt-5", new Date(0))).toThrow(
+      BusinessRuleError,
+    );
+  });
+
+  it("completePayment rejects a checkout/saga order too early in the lifecycle (e.g. still 'created')", () => {
+    const totals = OrderTotalsSnapshot.create({
+      subtotalMinor: 1000,
+      taxMinor: 0,
+      shippingMinor: 0,
+      discountMinor: 0,
+      totalMinor: 1000,
+      currency: "USD",
+    });
+    const order = Order.createFromCheckout(
+      UniqueEntityId.from("order-checkout-6"),
+      orderNumber(),
+      "customer-1",
+      "USD",
+      [line("p1", 1000, 1)],
+      address(),
+      address(),
+      totals,
+      "checkout-6",
+      "evt-create",
+      new Date(0),
+    );
+    expect(() => order.completePayment("payment-1", "evt-pay", new Date(0))).toThrow(
+      BusinessRuleError,
+    );
+  });
+
   it("createFromCheckout starts at 'created' with billing address + totals snapshots", () => {
     const totals = OrderTotalsSnapshot.create({
       subtotalMinor: 2500,

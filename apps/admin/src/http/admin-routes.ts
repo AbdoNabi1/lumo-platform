@@ -92,7 +92,17 @@ const createOrderFromCheckoutBody = z.object({
     totalMinor: z.number().int().min(0),
   }),
 });
-const advanceOrderBody = z.object({ toStatus: z.string().min(1) });
+// Payment completion is never caller-asserted here (Sprint A1) — only via the dedicated /mark-paid
+// action, which flows through the one authoritative `Order.completePayment` path.
+const PAYMENT_COMPLETION_STATUSES = new Set(["paid", "payment_received"]);
+const advanceOrderBody = z
+  .object({ toStatus: z.string().min(1) })
+  .refine((body) => !PAYMENT_COMPLETION_STATUSES.has(body.toStatus), {
+    message:
+      "Payment completion cannot be asserted via generic transitions — use POST /orders/:orderId/mark-paid",
+    path: ["toStatus"],
+  });
+const markOrderPaidBody = z.object({ paymentRef: z.string().min(1) });
 
 // -- Catalog: Products/Brands/Categories (Commerce Sprint 1, Sprint 4.2, Sprint 7.0) ------------
 
@@ -646,12 +656,28 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       version: 1,
       permission: "orders:advance",
       idempotent: true,
-      summary: "Advance an order to any status its current status's transition table allows",
+      summary:
+        "Advance an order to an explicit, validated lifecycle status (payment completion excluded — see /mark-paid)",
       schema: { params: orderIdParams, body: advanceOrderBody },
       handle: ({ params, body, context }) =>
         admin.orders.advanceOrder(context.principal, {
           orderId: params.orderId,
           toStatus: body.toStatus as Parameters<typeof admin.orders.advanceOrder>[1]["toStatus"],
+        }),
+    }),
+    defineRoute({
+      method: "POST",
+      path: "/orders/:orderId/mark-paid",
+      version: 1,
+      permission: "orders:mark_paid",
+      idempotent: true,
+      summary:
+        "Mark an order paid (the one authoritative payment-completion path — legacy and checkout/saga orders alike)",
+      schema: { params: orderIdParams, body: markOrderPaidBody },
+      handle: ({ params, body, context }) =>
+        admin.orders.markOrderPaid(context.principal, {
+          orderId: params.orderId,
+          paymentRef: body.paymentRef,
         }),
     }),
     defineRoute({
