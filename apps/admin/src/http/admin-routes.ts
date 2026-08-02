@@ -14,6 +14,7 @@ import { paymentsRoutes } from "./payments-routes";
 import { pagesRoutes } from "./pages-routes";
 import { notificationsRoutes } from "./notifications-routes";
 import { platformConsoleRoutes } from "./platform-console-routes";
+import { publicCatalogRoutes } from "./public-catalog-routes";
 import { returnsRoutes } from "./returns-routes";
 import { seoRoutes } from "./seo-routes";
 import { shippingRoutes } from "./shipping-routes";
@@ -1110,5 +1111,6 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...tenancyRoutes(admin),
     ...licensingRoutes(admin),
     ...platformConsoleRoutes(admin),
+    ...publicCatalogRoutes(admin),
   ] as readonly RouteDefinition[];
 }

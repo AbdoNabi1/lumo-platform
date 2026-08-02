@@ -1,5 +1,5 @@
 import { wireCart } from "@platform/cart";
-import { wireCatalog } from "@platform/catalog";
+import { wireCatalog, type CategoryController, type ProductController } from "@platform/catalog";
 import { wireCheckout } from "@platform/checkout";
 import { wireComponents } from "@platform/components";
 import { wireContent } from "@platform/content";
@@ -10,7 +10,7 @@ import { wireFinance } from "@platform/finance";
 import type { PostingAccounts } from "@platform/finance";
 import { wireFulfillment } from "@platform/fulfillment";
 import { wireIdentity } from "@platform/identity";
-import { wireInventory } from "@platform/inventory";
+import { wireInventory, type InventoryController } from "@platform/inventory";
 import { wireLicensing } from "@platform/licensing";
 import { wireLocalization } from "@platform/localization";
 import { wireMediaLibrary } from "@platform/media";
@@ -19,7 +19,7 @@ import { wireOrders } from "@platform/orders";
 import { wirePages } from "@platform/pages";
 import { wirePayments } from "@platform/payments";
 import { wirePlatformConsole } from "@platform/platform-console";
-import { wirePricing } from "@platform/pricing";
+import { wirePricing, type PriceController } from "@platform/pricing";
 import { wireReturns } from "@platform/returns";
 import { wireSeo } from "@platform/seo";
 import { wireShipping } from "@platform/shipping";
@@ -142,6 +142,22 @@ export interface WiredAdmin {
   readonly drainOutbox: () => Promise<number>;
   /** Integration-event types delivered so far across all wired contexts (for demonstration/tests). */
   readonly deliveredEventTypes: readonly string[];
+  /**
+   * The read-only framework-agnostic controllers backing the explicitly-public storefront routes
+   * (Sprint 9 hardening, A1g) — the SAME controllers `products`/`pricing`/`inventory` above wrap,
+   * exposed here WITHOUT a guard. A public route's authorization is "this route is declared public
+   * in code" (reviewed once, here), not an RBAC decision against a fabricated anonymous principal —
+   * the latter would either silently over-grant under `AllowAllAccessControl` or silently 403 under
+   * Keto (no policy ever grants a "public" principal anything), neither of which is what "public"
+   * means. No new read logic, no new persistence — reuses `catalog`/`pricing`/`inventory`'s existing
+   * `list()` use cases verbatim. Collection intentionally excluded — see `public-catalog-routes.ts`.
+   */
+  readonly publicReads: {
+    readonly products: ProductController;
+    readonly categories: CategoryController;
+    readonly prices: PriceController;
+    readonly inventory: InventoryController;
+  };
 }
 
 interface DrainableContext {
@@ -275,6 +291,12 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     },
     get deliveredEventTypes(): readonly string[] {
       return contexts.flatMap((context) => [...context.deliveredEventTypes]);
+    },
+    publicReads: {
+      products: catalog.products,
+      categories: catalog.categories,
+      prices: pricing.prices,
+      inventory: inventory.inventory,
     },
   };
 }
