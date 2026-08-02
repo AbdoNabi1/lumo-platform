@@ -73,9 +73,12 @@ interface TestOverrides {
   readonly denyPermissions?: boolean;
   /** Observes the request context the transport hands the guard (session/device/IP). */
   readonly onGuard?: (context?: GuardRequestContext) => void;
+  /** Observes every rate-limiter key the transport consumes. */
+  readonly onRateLimitKey?: (key: string) => void;
 }
 
 let handled: unknown[] = [];
+let guardCalls = 0;
 
 async function buildServer(overrides: TestOverrides = {}): Promise<FastifyInstance> {
   const deps: HttpServerDeps = {
@@ -86,6 +89,7 @@ async function buildServer(overrides: TestOverrides = {}): Promise<FastifyInstan
       ({ verify: async (token) => (token === "good" ? staff : null) } satisfies Authenticator),
     guard: {
       ensure: async (_principal, permission, context) => {
+        guardCalls += 1;
         overrides.onGuard?.(context);
         return overrides.denyPermissions === true
           ? {
@@ -104,7 +108,10 @@ async function buildServer(overrides: TestOverrides = {}): Promise<FastifyInstan
     rateLimiter:
       overrides.rateLimiter ??
       ({
-        consume: async () => ({ allowed: true, remaining: 99, retryAfterMs: 0 }),
+        consume: async (key: string) => {
+          overrides.onRateLimitKey?.(key);
+          return { allowed: true, remaining: 99, retryAfterMs: 0 };
+        },
       } satisfies RateLimiter),
     rateLimit: { limit: 100, windowMs: 60_000 },
     idempotencyKeys: fakeIdempotencyStore(),
@@ -115,6 +122,7 @@ async function buildServer(overrides: TestOverrides = {}): Promise<FastifyInstan
 
   const app = createHttpServer(deps);
   handled = [];
+  guardCalls = 0;
   await registerRoutes(app, deps, [
     defineRoute({
       method: "POST",
@@ -129,6 +137,19 @@ async function buildServer(overrides: TestOverrides = {}): Promise<FastifyInstan
       handle: async ({ body, context }) => {
         handled.push({ body, tenantId: context.tenantId });
         return { status: 201, body: { id: "w-1", name: body.name } };
+      },
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/public-widgets",
+      version: 1,
+      permission: "widgets:read",
+      public: true,
+      summary: "Public: list widgets",
+      schema: {},
+      handle: async ({ context }) => {
+        handled.push({ principal: context.principal, tenantId: context.tenantId });
+        return { status: 200, body: { items: [] } };
       },
     }),
   ]);
@@ -286,6 +307,82 @@ describe("HTTP transport", () => {
     const metrics = await app.inject({ url: "/metrics" });
     expect(metrics.statusCode).toBe(200);
     expect(metrics.body).toContain("process_uptime_seconds");
+  });
+
+  describe("security headers (Phase 9 hardening — this transport shipped with none)", () => {
+    it("sets nosniff/frame-options/referrer-policy/HSTS on every response, API and operational alike", async () => {
+      for (const url of ["/api/v1/public-widgets", "/healthz"]) {
+        const res = await app.inject({ method: "GET", url, headers: { "x-tenant-id": "t-1" } });
+        expect(res.headers["x-content-type-options"]).toBe("nosniff");
+        expect(res.headers["x-frame-options"]).toBe("DENY");
+        expect(res.headers["referrer-policy"]).toBe("no-referrer");
+        expect(res.headers["strict-transport-security"]).toContain("max-age=");
+      }
+    });
+
+    it("scopes a strict Content-Security-Policy to the JSON API surface only", async () => {
+      const apiRes = await app.inject({
+        method: "GET",
+        url: "/api/v1/public-widgets",
+        headers: { "x-tenant-id": "t-1" },
+      });
+      expect(apiRes.headers["content-security-policy"]).toBe(
+        "default-src 'none'; frame-ancestors 'none'",
+      );
+
+      const healthRes = await app.inject({ method: "GET", url: "/healthz" });
+      expect(healthRes.headers["content-security-policy"]).toBeUndefined();
+    });
+  });
+
+  describe("public routes (Phase 9 hardening — storefront reads)", () => {
+    it("accepts anonymous requests with no Authorization header and still resolves a tenant", async () => {
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/v1/public-widgets",
+        headers: { "x-tenant-id": "t-1" },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(handled.at(-1)).toMatchObject({
+        tenantId: "t-1",
+        principal: { id: "public", kind: "customer", roles: [] },
+      });
+    });
+
+    it("never calls the permission guard for a public route", async () => {
+      const before = guardCalls;
+      await app.inject({
+        method: "GET",
+        url: "/api/v1/public-widgets",
+        headers: { "x-tenant-id": "t-1" },
+      });
+      expect(guardCalls).toBe(before);
+    });
+
+    it("still 403s when no tenant can be resolved (public does not skip tenant resolution)", async () => {
+      const res = await app.inject({ method: "GET", url: "/api/v1/public-widgets" });
+      expect(res.statusCode).toBe(403);
+    });
+
+    it("rate-limits per (tenant, caller IP), never per the shared public principal id", async () => {
+      const keys: string[] = [];
+      const app2 = await buildServer({ onRateLimitKey: (key) => keys.push(key) });
+      await app2.inject({
+        method: "GET",
+        url: "/api/v1/public-widgets",
+        headers: { "x-tenant-id": "t-1" },
+      });
+      expect(keys.at(-1)).toMatch(/^rl:t-1:public:/);
+      expect(keys.at(-1)).not.toContain(":public:public"); // never keyed by the shared principal id
+      await app2.close();
+    });
+
+    it("omits bearerAuth from the OpenAPI security requirement for a public route", async () => {
+      const res = await app.inject({ url: "/openapi.json" });
+      const spec = res.json();
+      expect(spec.paths["/api/v1/public-widgets"].get.security).toEqual([]);
+      expect(spec.paths["/api/v1/widgets"].post.security).toEqual([{ bearerAuth: [] }]);
+    });
   });
 
   it("generates OpenAPI from the SAME zod schemas that validate (spec cannot drift)", async () => {

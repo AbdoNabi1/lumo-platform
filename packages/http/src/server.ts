@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { zodToJsonSchema } from "zod-to-json-schema";
@@ -112,6 +112,7 @@ export function createHttpServer(deps: HttpServerDeps): FastifyInstance {
     void reply.header("x-correlation-id", request.correlationId);
     const traceparent = header(request, "traceparent");
     if (traceparent !== null) void reply.header("traceparent", traceparent);
+    applySecurityHeaders(request, reply);
   });
 
   app.addHook("onResponse", async (request, reply) => {
@@ -169,7 +170,7 @@ export async function registerRoutes(
       schema: {
         summary: route.summary,
         tags: [`v${route.version}`],
-        security: [{ bearerAuth: [] }],
+        security: route.public === true ? [] : [{ bearerAuth: [] }],
         ...(route.schema.body ? { body: zodToJsonSchema(route.schema.body) } : {}),
         ...(route.schema.params ? { params: zodToJsonSchema(route.schema.params) } : {}),
         ...(route.schema.querystring
@@ -186,34 +187,47 @@ export async function registerRoutes(
   }
 }
 
+const PUBLIC_PRINCIPAL: Principal = { id: "public", kind: "customer", roles: [] };
+
 async function executeRoute(
   route: RouteDefinition,
   request: FastifyRequest,
   deps: HttpServerDeps,
 ): Promise<TransportResponse> {
   // 1. Authenticate (Authenticator port; claims-aware adapters — JwtVerifier/Kratos, Sprint
-  //    2.7 — expose verified claims for tenant resolution; null ⇒ 401).
-  const token = bearerToken(request);
-  const authContext: AuthenticatedContext | null =
-    token === null
-      ? null
-      : isClaimsAuthenticator(deps.authenticator)
-        ? await deps.authenticator.verifyWithClaims(token)
-        : await deps.authenticator
-            .verify(token)
-            .then((p) => (p === null ? null : { principal: p, claims: {} }));
-  if (authContext === null) {
-    throw new AuthenticationError();
+  //    2.7 — expose verified claims for tenant resolution; null ⇒ 401). A `public` route (Phase 9
+  //    hardening) accepts anonymous traffic instead — it resolves to a fixed principal rather than
+  //    running the same verification every authenticated route requires.
+  let principal: Principal;
+  let claims: Record<string, unknown>;
+  if (route.public === true) {
+    principal = PUBLIC_PRINCIPAL;
+    claims = {};
+  } else {
+    const token = bearerToken(request);
+    const authContext: AuthenticatedContext | null =
+      token === null
+        ? null
+        : isClaimsAuthenticator(deps.authenticator)
+          ? await deps.authenticator.verifyWithClaims(token)
+          : await deps.authenticator
+              .verify(token)
+              .then((p) => (p === null ? null : { principal: p, claims: {} }));
+    if (authContext === null) {
+      throw new AuthenticationError();
+    }
+    principal = authContext.principal;
+    claims = authContext.claims as Record<string, unknown>;
   }
-  const principal = authContext.principal;
   request.principal = principal;
 
-  // 2. Tenant-resolution-first (ADR-0008): nothing below runs tenant-less.
+  // 2. Tenant-resolution-first (ADR-0008): nothing below runs tenant-less, public routes included
+  //    (a storefront read is still scoped to one merchant's catalog via `x-tenant-id`).
   const tenantId = resolveTenant(deps.tenantResolvers, {
     headers: request.headers as Record<string, string | undefined>,
     hostname: request.hostname,
     principal,
-    claims: authContext.claims,
+    claims,
   });
   if (tenantId === null) {
     throw new AuthorizationError("No tenant resolved for this request");
@@ -221,27 +235,40 @@ async function executeRoute(
   request.tenantId = tenantId;
 
   // 3. Authorize through the single policy engine (the app injects AdminGuard, or — when zero-trust
-  //    enforcement is enabled, P2.0.2 — SecurityPermissionGuard).
-  const sessionId = sessionClaim(authContext.claims);
-  const userAgent = request.headers["user-agent"];
-  const deviceHeader = request.headers["x-device-id"];
-  const deviceRef = Array.isArray(deviceHeader) ? deviceHeader[0] : deviceHeader;
-  const guardContext: GuardRequestContext = {
-    ...(sessionId !== undefined ? { sessionId } : {}),
-    ...(request.ip !== undefined ? { ip: request.ip } : {}),
-    ...(userAgent !== undefined ? { userAgent } : {}),
-    ...(deviceRef !== undefined ? { deviceRef } : {}),
-    tenantId,
-  };
-  const denied = await deps.guard.ensure(principal, route.permission, guardContext);
-  if (denied !== null) {
-    return denied;
+  //    enforcement is enabled, P2.0.2 — SecurityPermissionGuard). Skipped entirely for a `public`
+  //    route: there is no real principal for a policy engine to decide about, and running one
+  //    against the fixed public principal would only ever produce one hardcoded answer that a guard
+  //    implementation could just as easily get wrong (e.g. an AllowAll default silently "deciding"
+  //    a permission that was never actually checked).
+  if (route.public !== true) {
+    const sessionId = sessionClaim(claims);
+    const userAgent = request.headers["user-agent"];
+    const deviceHeader = request.headers["x-device-id"];
+    const deviceRef = Array.isArray(deviceHeader) ? deviceHeader[0] : deviceHeader;
+    const guardContext: GuardRequestContext = {
+      ...(sessionId !== undefined ? { sessionId } : {}),
+      ...(request.ip !== undefined ? { ip: request.ip } : {}),
+      ...(userAgent !== undefined ? { userAgent } : {}),
+      ...(deviceRef !== undefined ? { deviceRef } : {}),
+      tenantId,
+    };
+    const denied = await deps.guard.ensure(principal, route.permission, guardContext);
+    if (denied !== null) {
+      return denied;
+    }
   }
 
-  // 4. Rate limit per (tenant, principal) bucket — port throws on infra failure and this
-  //    surface fails CLOSED (admin/API tier; doc 14 §3).
+  // 4. Rate limit. Per (tenant, principal) bucket for authenticated routes — port throws on infra
+  //    failure and this surface fails CLOSED (admin/API tier; doc 14 §3). A `public` route buckets
+  //    per (tenant, caller IP) instead: every anonymous visitor shares the same fixed principal id,
+  //    so a per-principal bucket would let one visitor's traffic throttle every other visitor of the
+  //    same storefront.
+  const rateLimitKey =
+    route.public === true
+      ? `rl:${tenantId}:public:${request.ip}`
+      : `rl:${tenantId}:${principal.id}`;
   const decision = await deps.rateLimiter.consume(
-    `rl:${tenantId}:${principal.id}`,
+    rateLimitKey,
     deps.rateLimit.limit,
     deps.rateLimit.windowMs,
   );
@@ -369,6 +396,24 @@ function bearerToken(request: FastifyRequest): string | null {
   if (value === null || !value.toLowerCase().startsWith("bearer ")) return null;
   const token = value.slice(7).trim();
   return token.length > 0 ? token : null;
+}
+
+/**
+ * Baseline security-headers layer (Phase 9 hardening — this transport shipped with none). Applied
+ * to every response. `Content-Security-Policy` is scoped to the pure-JSON `/api/v*` surface only —
+ * completely safe there, since a JSON response never executes a script or loads a resource, so a
+ * strict `default-src 'none'` cannot break anything — and deliberately left unset for `/docs`
+ * (Swagger UI needs its own inline scripts/styles) and `/admin` (the frozen HTML prototype), so
+ * this can never be the thing that silently breaks either.
+ */
+function applySecurityHeaders(request: FastifyRequest, reply: FastifyReply): void {
+  void reply.header("x-content-type-options", "nosniff");
+  void reply.header("x-frame-options", "DENY");
+  void reply.header("referrer-policy", "no-referrer");
+  void reply.header("strict-transport-security", "max-age=31536000; includeSubDomains");
+  if (request.url.startsWith("/api/v")) {
+    void reply.header("content-security-policy", "default-src 'none'; frame-ancestors 'none'");
+  }
 }
 
 function header(request: FastifyRequest, name: string): string | null {
