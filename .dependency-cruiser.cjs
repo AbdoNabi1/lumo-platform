@@ -83,6 +83,14 @@ module.exports = {
         pathNot: ["^services/$1/"],
       },
     },
+    {
+      name: "feature-definitions-only-via-registry",
+      severity: "error",
+      comment:
+        "Feature Registry FREEZE (ADR-0028, P1.1.2): no bounded context imports Feature Definitions/Bundles/CapabilityGraph directly. Access to feature capabilities must go through the Feature Registry public port (`@platform/feature-registry` barrel) or the Registry Engine (`@platform/registry`). This rule is redundant with `no-cross-service-internals` today but is pinned permanently so the boundary survives future refactors.",
+      from: { pathNot: "^services/feature-registry/" },
+      to: { path: "^services/feature-registry/src/(domain|infrastructure|application)/" },
+    },
   ],
   options: {
     tsPreCompilationDeps: "specify",

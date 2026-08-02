@@ -183,9 +183,18 @@ importers:
       '@platform/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@platform/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@platform/domain-events':
         specifier: workspace:*
         version: link:../../packages/domain-events
+      '@platform/entitlement':
+        specifier: workspace:*
+        version: link:../../packages/entitlement
+      '@platform/feature-registry':
+        specifier: workspace:*
+        version: link:../../services/feature-registry
       '@platform/health':
         specifier: workspace:*
         version: link:../../packages/health
@@ -198,6 +207,9 @@ importers:
       '@platform/kafka':
         specifier: workspace:*
         version: link:../../packages/kafka
+      '@platform/licensing':
+        specifier: workspace:*
+        version: link:../../services/licensing
       '@platform/messaging':
         specifier: workspace:*
         version: link:../../packages/messaging
@@ -207,6 +219,9 @@ importers:
       '@platform/redis':
         specifier: workspace:*
         version: link:../../packages/redis
+      '@platform/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@platform/utils':
         specifier: workspace:*
         version: link:../../packages/utils
@@ -1792,6 +1807,55 @@ importers:
       '@prisma/client':
         specifier: ^6.5.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
+
+  services/feature-registry:
+    dependencies:
+      '@platform/application':
+        specifier: workspace:*
+        version: link:../../packages/application
+      '@platform/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@platform/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@platform/domain-events':
+        specifier: workspace:*
+        version: link:../../packages/domain-events
+      '@platform/entitlement':
+        specifier: workspace:*
+        version: link:../../packages/entitlement
+      '@platform/messaging':
+        specifier: workspace:*
+        version: link:../../packages/messaging
+      '@platform/repository':
+        specifier: workspace:*
+        version: link:../../packages/repository
+      '@platform/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@platform/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
     devDependencies:
       '@platform/eslint-config':
         specifier: workspace:*
