@@ -671,6 +671,122 @@ describe("admin wiring (end to end)", () => {
     expect(explorer.status).toBe(200);
   });
 
+  it("drives the Security (Sessions & Authentication) screen through MFA, device, risk, and session lifecycles", async () => {
+    const admin = wire();
+
+    const principal = await admin.securityIdentity.registerPrincipal(staff, {
+      externalId: "svc-sessions-test",
+      kind: "service_account",
+      displayName: "Sessions Test Worker",
+    });
+    expect(principal.status).toBe(201);
+
+    const authMethodRegistered = await admin.securitySessions.registerAuthMethod(staff, {
+      kind: "password",
+      displayName: "Password",
+    });
+    expect(authMethodRegistered.status).toBe(201);
+
+    const mfaMethodRegistered = await admin.securitySessions.registerMfaMethod(staff, {
+      kind: "totp",
+      displayName: "Authenticator App",
+    });
+    expect(mfaMethodRegistered.status).toBe(201);
+
+    const enrolled = await admin.securitySessions.enrollMfa(staff, {
+      principalExternalId: "svc-sessions-test",
+      method: "totp",
+    });
+    expect(enrolled.status).toBe(201);
+    const enrollmentId = (enrolled.body as { id: string }).id;
+
+    const verified = await admin.securitySessions.verifyMfaEnrollment(staff, {
+      enrollmentId,
+      code: "123456",
+    });
+    expect(verified.status).toBe(200);
+    expect((verified.body as { status: string }).status).toBe("active");
+
+    const backupCodes = await admin.securitySessions.generateBackupCodes(staff, { enrollmentId });
+    expect(backupCodes.status).toBe(200);
+    expect((backupCodes.body as { codes: readonly string[] }).codes.length).toBe(10);
+
+    const deviceRegistered = await admin.securitySessions.registerDevice(staff, {
+      fingerprint: "device-1",
+      principalExternalId: "svc-sessions-test",
+    });
+    expect(deviceRegistered.status).toBe(201);
+
+    const signalRecorded = await admin.securitySessions.recordDeviceSignal(staff, {
+      fingerprint: "device-1",
+      type: "new_location",
+      severity: "low",
+    });
+    expect(signalRecorded.status).toBe(200);
+
+    const deviceTrusted = await admin.securitySessions.trustDevice(staff, {
+      fingerprint: "device-1",
+    });
+    expect(deviceTrusted.status).toBe(200);
+    expect((deviceTrusted.body as { trustLevel: string }).trustLevel).toBe("trusted");
+
+    const mfaDecided = await admin.securitySessions.decideMfa(staff, {
+      principalExternalId: "svc-sessions-test",
+      riskBand: "low",
+    });
+    expect(mfaDecided.status).toBe(200);
+
+    const riskEvaluated = await admin.securitySessions.evaluateRisk(staff, {
+      principalExternalId: "svc-sessions-test",
+    });
+    expect(riskEvaluated.status).toBe(200);
+
+    const established = await admin.securitySessions.establishSession(staff, {
+      principalExternalId: "svc-sessions-test",
+      refreshFingerprint: "rf-1",
+      ttlSeconds: 3600,
+    });
+    expect(established.status).toBe(201);
+    const sessionId = (established.body as { id: string }).id;
+
+    const refreshed = await admin.securitySessions.refreshSession(staff, {
+      sessionId,
+      newRefreshFingerprint: "rf-2",
+      ttlSeconds: 3600,
+    });
+    expect(refreshed.status).toBe(200);
+
+    const introspected = await admin.securitySessions.introspectSession(staff, { sessionId });
+    expect(introspected.status).toBe(200);
+    expect((introspected.body as { active: boolean }).active).toBe(true);
+
+    const sessionRevoked = await admin.securitySessions.revokeSession(staff, { sessionId });
+    expect(sessionRevoked.status).toBe(200);
+
+    const allRevoked = await admin.securitySessions.revokeAllSessions(staff, {
+      principalExternalId: "svc-sessions-test",
+    });
+    expect(allRevoked.status).toBe(200);
+
+    const mfaRevoked = await admin.securitySessions.revokeMfa(staff, { enrollmentId });
+    expect(mfaRevoked.status).toBe(200);
+
+    const deviceBlocked = await admin.securitySessions.blockDevice(staff, {
+      fingerprint: "device-1",
+    });
+    expect(deviceBlocked.status).toBe(200);
+    expect((deviceBlocked.body as { trustLevel: string }).trustLevel).toBe("blocked");
+
+    const sessionExplorer = await admin.securitySessions.sessionExplorer(staff);
+    expect(sessionExplorer.status).toBe(200);
+
+    const deviceExplorer = await admin.securitySessions.deviceExplorer(staff);
+    expect(deviceExplorer.status).toBe(200);
+
+    const riskExplorer = await admin.securitySessions.riskExplorer(staff);
+    expect(riskExplorer.status).toBe(200);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

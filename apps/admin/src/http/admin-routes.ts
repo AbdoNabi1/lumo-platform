@@ -29,6 +29,7 @@ import { returnsRoutes } from "./returns-routes";
 import { reviewsRoutes } from "./reviews-routes";
 import { searchRoutes } from "./search-routes";
 import { securityIdentityRoutes } from "./security-identity-routes";
+import { securitySessionsRoutes } from "./security-sessions-routes";
 import { seoRoutes } from "./seo-routes";
 import { shippingRoutes } from "./shipping-routes";
 import { tenancyRoutes } from "./tenancy-routes";
@@ -1143,6 +1144,7 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...reviewsRoutes(admin),
     ...searchRoutes(admin),
     ...securityIdentityRoutes(admin),
+    ...securitySessionsRoutes(admin),
     ...notificationsRoutes(admin),
     ...contentRoutes(admin),
     ...couponsRoutes(admin),
