@@ -89,6 +89,9 @@ importers:
       '@platform/experimentation':
         specifier: workspace:*
         version: link:../../services/experimentation
+      '@platform/feature-flags-service':
+        specifier: workspace:*
+        version: link:../../services/feature-flags
       '@platform/finance':
         specifier: workspace:*
         version: link:../../services/finance

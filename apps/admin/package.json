@@ -26,6 +26,7 @@
     "@platform/domain-events": "workspace:*",
     "@platform/experience": "workspace:*",
     "@platform/experimentation": "workspace:*",
+    "@platform/feature-flags-service": "workspace:*",
     "@platform/finance": "workspace:*",
     "@platform/fulfillment": "workspace:*",
     "@platform/health": "workspace:*",

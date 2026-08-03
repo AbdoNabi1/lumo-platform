@@ -286,6 +286,50 @@ describe("admin wiring (end to end)", () => {
     expect((replayed.body as { duplicate: boolean }).duplicate).toBe(true);
   });
 
+  it("drives the Feature Flags screen through create, rollout, rule, override, and advance", async () => {
+    const admin = wire();
+
+    const created = await admin.featureFlags.create(staff, {
+      key: "new-checkout-flow",
+      name: "New checkout flow",
+    });
+    expect(created.status).toBe(201);
+    const flagId = (created.body as { flagId: string }).flagId;
+
+    const rolledOut = await admin.featureFlags.setRollout(staff, {
+      flagId,
+      percentage: 25,
+      changedBy: "staff-1",
+    });
+    expect(rolledOut.status).toBe(200);
+    expect((rolledOut.body as { rolloutPercentage: number }).rolloutPercentage).toBe(25);
+
+    const ruled = await admin.featureFlags.addRule(staff, {
+      flagId,
+      type: "tenant",
+      values: ["tenant-1"],
+      enabled: true,
+      changedBy: "staff-1",
+    });
+    expect(ruled.status).toBe(200);
+
+    const overridden = await admin.featureFlags.setEnvironmentOverride(staff, {
+      flagId,
+      environment: "staging",
+      enabled: true,
+      changedBy: "staff-1",
+    });
+    expect(overridden.status).toBe(200);
+
+    const killed = await admin.featureFlags.advance(staff, {
+      flagId,
+      toStatus: "killed",
+      changedBy: "staff-1",
+    });
+    expect(killed.status).toBe(200);
+    expect((killed.body as { status: string }).status).toBe("killed");
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),
