@@ -116,6 +116,9 @@ importers:
       '@platform/localization':
         specifier: workspace:*
         version: link:../../services/localization
+      '@platform/loyalty':
+        specifier: workspace:*
+        version: link:../../services/loyalty
       '@platform/media':
         specifier: workspace:*
         version: link:../../services/media

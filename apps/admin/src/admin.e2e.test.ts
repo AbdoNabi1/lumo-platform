@@ -413,6 +413,64 @@ describe("admin wiring (end to end)", () => {
     expect((moderated.body as { duplicate: boolean }).duplicate).toBe(false);
   });
 
+  it("drives the Loyalty screen through open, earn, spend, cashback, redeem, referral, and advance", async () => {
+    const admin = wire();
+
+    const opened = await admin.loyalty.open(staff, { customerRef: "customer-1" });
+    expect(opened.status).toBe(201);
+    const accountId = (opened.body as { accountId: string }).accountId;
+
+    const earned = await admin.loyalty.earn(staff, {
+      accountId,
+      idempotencyKey: "earn-1",
+      points: 1000,
+      ref: "order-1",
+    });
+    expect(earned.status).toBe(200);
+    expect((earned.body as { balance: number }).balance).toBe(1000);
+
+    const spent = await admin.loyalty.spend(staff, {
+      accountId,
+      idempotencyKey: "spend-1",
+      points: 200,
+      ref: "redemption-1",
+    });
+    expect(spent.status).toBe(200);
+    expect((spent.body as { balance: number }).balance).toBe(800);
+
+    const cashback = await admin.loyalty.cashback(staff, {
+      accountId,
+      idempotencyKey: "cashback-1",
+      points: 50,
+      ref: "order-2",
+    });
+    expect(cashback.status).toBe(200);
+
+    const redeemed = await admin.loyalty.redeem(staff, {
+      accountId,
+      idempotencyKey: "redeem-1",
+      rewardRef: "reward-1",
+      rewardName: "$10 off",
+      costPoints: 500,
+    });
+    expect(redeemed.status).toBe(200);
+
+    const referral = await admin.loyalty.referral(staff, {
+      accountId,
+      idempotencyKey: "referral-1",
+      bonusPoints: 100,
+      referredCustomerRef: "customer-2",
+    });
+    expect(referral.status).toBe(200);
+
+    const suspended = await admin.loyalty.advance(staff, {
+      accountId,
+      toStatus: "suspended",
+    });
+    expect(suspended.status).toBe(200);
+    expect((suspended.body as { status: string }).status).toBe("suspended");
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

@@ -13,6 +13,7 @@ import { featureFlagsRoutes } from "./feature-flags-routes";
 import { fulfillmentRoutes } from "./fulfillment-routes";
 import { licensingRoutes } from "./licensing-routes";
 import { localizationRoutes } from "./localization-routes";
+import { loyaltyRoutes } from "./loyalty-routes";
 import { mediaLibraryRoutes } from "./media-library-routes";
 import { paymentsRoutes } from "./payments-routes";
 import { pagesRoutes } from "./pages-routes";
@@ -1139,6 +1140,7 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...contentRoutes(admin),
     ...couponsRoutes(admin),
     ...localizationRoutes(admin),
+    ...loyaltyRoutes(admin),
     ...seoRoutes(admin),
     ...componentsRoutes(admin),
     ...themeRoutes(admin),

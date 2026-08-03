@@ -35,6 +35,7 @@
     "@platform/inventory": "workspace:*",
     "@platform/licensing": "workspace:*",
     "@platform/localization": "workspace:*",
+    "@platform/loyalty": "workspace:*",
     "@platform/media": "workspace:*",
     "@platform/notifications": "workspace:*",
     "@platform/orders": "workspace:*",
