@@ -38,6 +38,7 @@ import { seoRoutes } from "./seo-routes";
 import { shippingRoutes } from "./shipping-routes";
 import { tenancyRoutes } from "./tenancy-routes";
 import { themeRoutes } from "./theme-routes";
+import { wishlistRoutes } from "./wishlist-routes";
 
 const placeOrderBody = z.object({
   customerRef: z.string().min(1),
@@ -1174,5 +1175,6 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...publicCatalogRoutes(admin),
     ...recommendationsRoutes(admin),
     ...reportingRoutes(admin),
+    ...wishlistRoutes(admin),
   ] as readonly RouteDefinition[];
 }

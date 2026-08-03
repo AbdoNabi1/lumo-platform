@@ -182,6 +182,9 @@ importers:
       '@platform/utils':
         specifier: workspace:*
         version: link:../../packages/utils
+      '@platform/wishlist':
+        specifier: workspace:*
+        version: link:../../services/wishlist
       fastify:
         specifier: ^5.1.0
         version: 5.9.0

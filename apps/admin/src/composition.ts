@@ -38,6 +38,7 @@ import { wireSeo } from "@platform/seo";
 import { wireShipping } from "@platform/shipping";
 import { wireTenancy } from "@platform/tenancy";
 import { wireTheme } from "@platform/theme";
+import { wireWishlist } from "@platform/wishlist";
 import { AllowAllAccessControl } from "./infrastructure/allow-all-access-control";
 import { InMemoryAuditTrail } from "./infrastructure/in-memory-audit-trail";
 import { AccessAdminController } from "./interfaces/access.admin-controller";
@@ -84,6 +85,7 @@ import { SeoAdminController } from "./interfaces/seo.admin-controller";
 import { ShippingAdminController } from "./interfaces/shipping.admin-controller";
 import { TenancyAdminController } from "./interfaces/tenancy.admin-controller";
 import { ThemeAdminController } from "./interfaces/theme.admin-controller";
+import { WishlistAdminController } from "./interfaces/wishlist.admin-controller";
 
 /**
  * Chart-of-accounts references Finance's `LedgerPoster` posts commerce events to (Sprint 3.1).
@@ -214,6 +216,8 @@ export interface WiredAdmin {
   readonly licensing: LicensingAdminController;
   /** Platform Console screen → Platform Console (Sprint 5.6, ADR-0018 addendum-2 §J — read-model only). */
   readonly platformConsole: PlatformConsoleAdminController;
+  /** Wishlist screen → Wishlist (Sprint S1 — Wishlist's first admin-transport wiring). */
+  readonly wishlist: WishlistAdminController;
   /** Drains every wired context's outbox once; returns the total number of events published. */
   readonly drainOutbox: () => Promise<number>;
   /** Integration-event types delivered so far across all wired contexts (for demonstration/tests). */
@@ -286,6 +290,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const tenancy = wireTenancy(deps);
   const licensing = wireLicensing(deps);
   const platformConsole = wirePlatformConsole();
+  const wishlist = wireWishlist(deps);
   const accessControl = deps.accessControl ?? new AllowAllAccessControl();
   const auditTrail = deps.auditTrail ?? new InMemoryAuditTrail();
   const guard = new AdminGuard({ accessControl, auditTrail, clock: deps.clock });
@@ -326,6 +331,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     mediaLibrary,
     tenancy,
     licensing,
+    wishlist,
   ];
 
   return {
@@ -431,6 +437,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
       platformConsole: platformConsole.platformConsole,
       guard,
     }),
+    wishlist: new WishlistAdminController({ wishlist: wishlist.wishlist, guard }),
     drainOutbox: async () => {
       let total = 0;
       for (const context of contexts) {
