@@ -787,6 +787,163 @@ describe("admin wiring (end to end)", () => {
     expect(riskExplorer.status).toBe(200);
   });
 
+  it("drives the Security (Authorization) screen through roles, policies, ReBAC, access checks, delegation, consent, and tenant config", async () => {
+    const admin = wire();
+
+    const principal = await admin.securityIdentity.registerPrincipal(staff, {
+      externalId: "svc-authz-test",
+      kind: "service_account",
+      displayName: "Authz Test Worker",
+    });
+    expect(principal.status).toBe(201);
+    const delegate = await admin.securityIdentity.registerPrincipal(staff, {
+      externalId: "svc-authz-delegate",
+      kind: "service_account",
+      displayName: "Authz Test Delegate",
+    });
+    expect(delegate.status).toBe(201);
+
+    const roleDefined = await admin.securityAuthorization.defineRole(staff, {
+      key: "orders-viewer",
+      name: "Orders Viewer",
+    });
+    expect(roleDefined.status).toBe(201);
+
+    const permissionGranted = await admin.securityAuthorization.grantRolePermission(staff, {
+      roleKey: "orders-viewer",
+      permission: "orders:read",
+    });
+    expect(permissionGranted.status).toBe(200);
+    expect((permissionGranted.body as { permissions: readonly string[] }).permissions).toContain(
+      "orders:read",
+    );
+
+    const assigned = await admin.securityAuthorization.assignRole(staff, {
+      principalExternalId: "svc-authz-test",
+      roleKey: "orders-viewer",
+      grantedBy: "staff-1",
+    });
+    expect(assigned.status).toBe(201);
+    const assignmentId = (assigned.body as { id: string }).id;
+
+    const policyDefined = await admin.securityAuthorization.definePolicy(staff, {
+      key: "default-policy",
+      name: "Default Policy",
+      mode: "balanced",
+    });
+    expect(policyDefined.status).toBe(201);
+
+    const versionPublished = await admin.securityAuthorization.publishPolicyVersion(staff, {
+      key: "default-policy",
+      rules: [{ id: "rule-1", description: "always allow", when: {}, effect: "allow" }],
+    });
+    expect(versionPublished.status).toBe(200);
+    expect((versionPublished.body as { activeVersion: number }).activeVersion).toBe(1);
+
+    const simulated = await admin.securityAuthorization.simulatePolicy(staff, {
+      key: "default-policy",
+      context: {},
+    });
+    expect(simulated.status).toBe(200);
+
+    const tupleWritten = await admin.securityAuthorization.writeRelationTuple(staff, {
+      namespace: "orders",
+      object: "order-1",
+      relation: "viewer",
+      subject: "svc-authz-test",
+    });
+    expect(tupleWritten.status).toBe(201);
+
+    const accessChecked = await admin.securityAuthorization.checkAccess(staff, {
+      principalExternalId: "svc-authz-test",
+      permission: "orders:read",
+    });
+    expect(accessChecked.status).toBe(200);
+    expect((accessChecked.body as { allowed: boolean }).allowed).toBe(true);
+
+    const tupleDeleted = await admin.securityAuthorization.deleteRelationTuple(staff, {
+      namespace: "orders",
+      object: "order-1",
+      relation: "viewer",
+      subject: "svc-authz-test",
+    });
+    expect(tupleDeleted.status).toBe(200);
+    expect((tupleDeleted.body as { removed: boolean }).removed).toBe(true);
+
+    const accessEvaluated = await admin.securityAuthorization.evaluateAccess(staff, {
+      principalExternalId: "svc-authz-test",
+      permission: "orders:read",
+      policyKey: "default-policy",
+    });
+    expect(accessEvaluated.status).toBe(200);
+    expect((accessEvaluated.body as { effect: string }).effect).toBe("allow");
+
+    const fragmentRegistered = await admin.securityAuthorization.registerPolicyFragment(staff, {
+      key: "always-allow-fragment",
+      expression: { leaf: {} },
+    });
+    expect(fragmentRegistered.status).toBe(201);
+
+    const permissionRegistered = await admin.securityAuthorization.registerPermission(staff, {
+      permission: "orders:export",
+      description: "Export orders",
+    });
+    expect(permissionRegistered.status).toBe(201);
+
+    const delegationGranted = await admin.securityAuthorization.grantDelegation(staff, {
+      delegatorExternalId: "svc-authz-test",
+      delegateExternalId: "svc-authz-delegate",
+    });
+    expect(delegationGranted.status).toBe(201);
+    const delegationId = (delegationGranted.body as { id: string }).id;
+
+    const impersonationStarted = await admin.securityAuthorization.startImpersonation(staff, {
+      delegationId,
+      refreshFingerprint: "rf-impersonate-1",
+      ttlSeconds: 3600,
+    });
+    expect(impersonationStarted.status).toBe(201);
+
+    const delegationRevoked = await admin.securityAuthorization.revokeDelegation(staff, {
+      delegationId,
+    });
+    expect(delegationRevoked.status).toBe(200);
+
+    const assignmentRevoked = await admin.securityAuthorization.revokeRoleAssignment(staff, {
+      assignmentId,
+    });
+    expect(assignmentRevoked.status).toBe(200);
+
+    const policyArchived = await admin.securityAuthorization.archivePolicy(staff, {
+      key: "default-policy",
+    });
+    expect(policyArchived.status).toBe(200);
+    expect((policyArchived.body as { status: string }).status).toBe("archived");
+
+    const consentChecked = await admin.securityAuthorization.checkConsent(staff, {
+      subjectRef: "subject-1",
+      purpose: "marketing",
+    });
+    expect(consentChecked.status).toBe(200);
+    expect((consentChecked.body as { granted: boolean }).granted).toBe(false);
+
+    const tenantConfigured = await admin.securityAuthorization.configureTenantSecurity(staff, {
+      tenantRef: "tenant-1",
+      config: { mfaRequired: true },
+    });
+    expect(tenantConfigured.status).toBe(200);
+    expect((tenantConfigured.body as { mfaRequired: boolean }).mfaRequired).toBe(true);
+
+    const permissionExplorer = await admin.securityAuthorization.permissionExplorer(staff);
+    expect(permissionExplorer.status).toBe(200);
+
+    const policyExplorer = await admin.securityAuthorization.policyExplorer(staff);
+    expect(policyExplorer.status).toBe(200);
+
+    const registryExplorer = await admin.securityAuthorization.registryExplorer(staff);
+    expect(registryExplorer.status).toBe(200);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),
