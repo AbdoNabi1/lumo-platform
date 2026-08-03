@@ -95,6 +95,9 @@ importers:
       '@platform/feature-flags-service':
         specifier: workspace:*
         version: link:../../services/feature-flags
+      '@platform/feature-registry':
+        specifier: workspace:*
+        version: link:../../services/feature-registry
       '@platform/finance':
         specifier: workspace:*
         version: link:../../services/finance

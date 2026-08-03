@@ -11,6 +11,7 @@ import { couponsRoutes } from "./coupons-routes";
 import { experienceRoutes } from "./experience-routes";
 import { experimentationRoutes } from "./experimentation-routes";
 import { featureFlagsRoutes } from "./feature-flags-routes";
+import { featureRegistryRoutes } from "./feature-registry-routes";
 import { fulfillmentRoutes } from "./fulfillment-routes";
 import { licensingRoutes } from "./licensing-routes";
 import { localizationRoutes } from "./localization-routes";
@@ -1151,6 +1152,7 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...experienceRoutes(admin),
     ...experimentationRoutes(admin),
     ...featureFlagsRoutes(admin),
+    ...featureRegistryRoutes(admin),
     ...pagesRoutes(admin),
     ...mediaLibraryRoutes(admin),
     ...tenancyRoutes(admin),

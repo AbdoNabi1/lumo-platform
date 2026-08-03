@@ -541,6 +541,73 @@ describe("admin wiring (end to end)", () => {
     expect((disabled.body as { status: string }).status).toBe("disabled");
   });
 
+  it("drives the Feature Registry screen through register, requirements, groups, publish, resolve, list, graph, bundles, and validate", async () => {
+    const admin = wire();
+
+    const registered = await admin.featureRegistry.register(staff, {
+      key: "commerce.new_checkout",
+      name: "New Checkout Flow",
+      category: "commerce",
+    });
+    expect(registered.status).toBe(201);
+
+    const requirementsSet = await admin.featureRegistry.setRequirements(staff, {
+      key: "commerce.new_checkout",
+      requirements: { requiredPlans: ["pro"] },
+    });
+    expect(requirementsSet.status).toBe(200);
+
+    const groupsSet = await admin.featureRegistry.setGroups(staff, {
+      key: "commerce.new_checkout",
+      groups: ["commerce"],
+    });
+    expect(groupsSet.status).toBe(200);
+
+    const published = await admin.featureRegistry.advance(staff, {
+      key: "commerce.new_checkout",
+      to: "publish",
+    });
+    expect(published.status).toBe(200);
+    expect((published.body as { lifecycle: string }).lifecycle).toBe("active");
+
+    const resolved = await admin.featureRegistry.resolve(staff, {
+      key: "commerce.new_checkout",
+    });
+    expect(resolved.status).toBe(200);
+    expect((resolved.body as { available: boolean }).available).toBe(true);
+
+    const listed = await admin.featureRegistry.list(staff, {});
+    expect(listed.status).toBe(200);
+    expect(
+      (listed.body as { features: readonly { key: string }[] }).features.some(
+        (f) => f.key === "commerce.new_checkout",
+      ),
+    ).toBe(true);
+
+    const graph = await admin.featureRegistry.analyzeGraph(staff, {});
+    expect(graph.status).toBe(200);
+    expect((graph.body as { acyclic: boolean }).acyclic).toBe(true);
+
+    const bundle = await admin.featureRegistry.createBundle(staff, {
+      key: "commerce.pro_pack",
+      name: "Pro Pack",
+      featureKeys: ["commerce.new_checkout"],
+    });
+    expect(bundle.status).toBe(201);
+
+    const bundleUpdated = await admin.featureRegistry.updateBundle(staff, {
+      key: "commerce.pro_pack",
+      groups: ["commerce"],
+    });
+    expect(bundleUpdated.status).toBe(200);
+
+    const bundlesListed = await admin.featureRegistry.listBundles(staff);
+    expect(bundlesListed.status).toBe(200);
+
+    const validated = await admin.featureRegistry.validate(staff);
+    expect(validated.status).toBe(200);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

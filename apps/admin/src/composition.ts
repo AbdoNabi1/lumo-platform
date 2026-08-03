@@ -11,6 +11,7 @@ import type { EventSerializer } from "@platform/domain-events";
 import { wireExperience } from "@platform/experience";
 import { wireExperimentation } from "@platform/experimentation";
 import { wireFeatureFlags } from "@platform/feature-flags-service";
+import { wireFeatureRegistry } from "@platform/feature-registry";
 import { wireFinance } from "@platform/finance";
 import type { PostingAccounts } from "@platform/finance";
 import { wireFulfillment } from "@platform/fulfillment";
@@ -51,6 +52,7 @@ import { CustomersAdminController } from "./interfaces/customers.admin-controlle
 import { ExperienceAdminController } from "./interfaces/experience.admin-controller";
 import { ExperimentationAdminController } from "./interfaces/experimentation.admin-controller";
 import { FeatureFlagsAdminController } from "./interfaces/feature-flags.admin-controller";
+import { FeatureRegistryAdminController } from "./interfaces/feature-registry.admin-controller";
 import { FinanceAdminController } from "./interfaces/finance.admin-controller";
 import { FulfillmentAdminController } from "./interfaces/fulfillment.admin-controller";
 import { InventoryAdminController } from "./interfaces/inventory.admin-controller";
@@ -158,6 +160,8 @@ export interface WiredAdmin {
   readonly experimentation: ExperimentationAdminController;
   /** Feature Flags screen → Feature Flags (Sprint S1 — Feature Flags' first admin-transport wiring). */
   readonly featureFlags: FeatureFlagsAdminController;
+  /** Feature Registry screen → Feature Registry (Sprint S1 — Feature Registry's first admin-transport wiring). */
+  readonly featureRegistry: FeatureRegistryAdminController;
   /** Promotions screen → Promotions (Sprint S1 — Promotions' first admin-transport wiring). */
   readonly promotions: PromotionsAdminController;
   /** Recommendations screen → Recommendations (Sprint S1 — Recommendations' first admin-transport wiring). */
@@ -251,6 +255,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const experience = wireExperience(deps);
   const experimentation = wireExperimentation(deps);
   const featureFlags = wireFeatureFlags(deps);
+  const featureRegistry = wireFeatureRegistry(deps);
   const pages = wirePages(deps);
   const mediaLibrary = wireMediaLibrary(deps);
   const tenancy = wireTenancy(deps);
@@ -290,6 +295,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     experience,
     experimentation,
     featureFlags,
+    featureRegistry,
     pages,
     mediaLibrary,
     tenancy,
@@ -343,6 +349,10 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     }),
     featureFlags: new FeatureFlagsAdminController({
       featureFlags: featureFlags.featureFlags,
+      guard,
+    }),
+    featureRegistry: new FeatureRegistryAdminController({
+      featureRegistry: featureRegistry.featureRegistry,
       guard,
     }),
     promotions: new PromotionsAdminController({ promotions: promotions.promotions, guard }),
