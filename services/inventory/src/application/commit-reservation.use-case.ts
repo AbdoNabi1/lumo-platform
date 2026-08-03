@@ -25,7 +25,10 @@ export interface CommitReservationDeps {
   readonly clock: Clock;
 }
 
-/** Fulfills a held reservation (ADR-0013 commit step): on-hand and reserved both drop together. */
+/**
+ * Commits a held reservation — the stock leaves the warehouse (order fulfilled): on-hand and reserved
+ * both drop. The `commit` lifecycle step of ADR-0013. Stock math stays inside the aggregate.
+ */
 export class CommitReservation implements UseCase<
   CommitReservationInput,
   CommitReservationOutput,
@@ -54,7 +57,6 @@ export class CommitReservation implements UseCase<
       if (item === null) {
         return err(new NotFoundError("Inventory item not found"));
       }
-
       try {
         item.commitReservation(
           input.reservationId,
@@ -65,7 +67,6 @@ export class CommitReservation implements UseCase<
         if (isDomainError(error)) return err(error);
         throw error;
       }
-
       await this.deps.items.save(item, tx);
       return ok({ onHand: item.stockLevel.onHand, available: item.stockLevel.available });
     });

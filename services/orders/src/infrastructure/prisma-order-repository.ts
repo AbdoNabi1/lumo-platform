@@ -1,7 +1,6 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
 import { ConcurrencyError, UnexpectedError } from "@platform/utils";
-import { Prisma } from "@prisma/client";
 import type { Order } from "../domain/order";
 import type { OrderRepository } from "../domain/order-repository";
 import { OrderMapper } from "./order.mapper";
@@ -12,11 +11,6 @@ export interface PrismaOrderRepositoryDeps {
   readonly context: EventContext;
   /** Tenant scope for every query (ADR-0008 §2) — injected by the composition root. */
   readonly tenantId: string;
-}
-
-/** Prisma requires an explicit SQL-NULL sentinel for nullable `Json?` columns — bare `null` is ambiguous. */
-function jsonOrDbNull(value: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull {
-  return value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue);
 }
 
 /**
@@ -37,31 +31,17 @@ export class PrismaOrderRepository implements OrderRepository {
   async save(order: Order, tx?: unknown): Promise<void> {
     const client = this.requireTx(tx);
     const tenantId = this.deps.tenantId;
-    const row = OrderMapper.toOrderRow(order, tenantId);
 
     if (order.version === 0) {
       // First persistence: version 1 on disk (fresh aggregates are always in-memory version 0).
-      await client.order.create({
-        data: {
-          ...row,
-          billingAddress: jsonOrDbNull(row.billingAddress),
-          totals: jsonOrDbNull(row.totals),
-        },
-      });
+      await client.order.create({ data: OrderMapper.toOrderRow(order, tenantId) });
       await client.orderItem.createMany({ data: OrderMapper.toItemRows(order, tenantId) });
       await client.orderShippingAddress.create({ data: OrderMapper.toAddressRow(order, tenantId) });
       await client.orderEvent.createMany({ data: OrderMapper.toEventRows(order, tenantId) });
     } else {
       const updated = await client.order.updateMany({
         where: { id: order.id.toString(), tenantId, version: order.version },
-        data: {
-          checkoutRef: row.checkoutRef,
-          paymentRef: row.paymentRef,
-          fulfillmentRef: row.fulfillmentRef,
-          billingAddress: jsonOrDbNull(row.billingAddress),
-          totals: jsonOrDbNull(row.totals),
-          version: { increment: 1 },
-        },
+        data: { ...OrderMapper.toOrderUpdate(order), version: { increment: 1 } },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(
@@ -100,16 +80,7 @@ export class PrismaOrderRepository implements OrderRepository {
         `Corrupt orders data: order ${id} is missing its shipping-address row`,
       );
     }
-    return OrderMapper.toDomain(
-      {
-        ...row,
-        billingAddress: row.billingAddress as unknown as OrderRowBillingAddress | null,
-        totals: row.totals as unknown as OrderRowTotals | null,
-      },
-      row.items,
-      row.events,
-      address,
-    );
+    return OrderMapper.toDomain(row, row.items, row.events, address);
   }
 
   private requireTx(tx: unknown): TransactionClient {
@@ -120,19 +91,4 @@ export class PrismaOrderRepository implements OrderRepository {
     }
     return tx as TransactionClient;
   }
-}
-
-interface OrderRowBillingAddress {
-  readonly line1: string;
-  readonly city: string;
-  readonly postalCode: string;
-  readonly country: string;
-}
-interface OrderRowTotals {
-  readonly subtotalMinor: number;
-  readonly taxMinor: number;
-  readonly shippingMinor: number;
-  readonly discountMinor: number;
-  readonly totalMinor: number;
-  readonly currency: string;
 }

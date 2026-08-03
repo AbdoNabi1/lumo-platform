@@ -44,14 +44,15 @@ model Reservation {
   @@schema("inventory")
 }
 
-/// Sprint 4.3 — lean warehouse registry (ADR-0013 scope: registry only, no stock columns here;
-/// stock stays on `InventoryItem` keyed `(tenant, product_ref, warehouse_id)`).
+/// The warehouse (stock-location) registry behind `InventoryItem.warehouse_id` (Sprint 4.3). Inventory
+/// owns the location's existence + code + active flag; it owns no stock itself (that is InventoryItem).
+/// `code` is unique per tenant (ADR-0008). `version` supports optimistic locking (ADR-0003).
 model Warehouse {
   id        String   @id @db.Uuid
   tenantId  String   @map("tenant_id")
   code      String
   name      String
-  status    String   @default("active")
+  active    Boolean  @default(true)
   version   Int      @default(0)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

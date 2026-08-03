@@ -15,6 +15,8 @@ export type { ProductRepository } from "./domain/product-repository";
 export type { CategoryRepository } from "./domain/category-repository";
 export type { BrandRepository } from "./domain/brand-repository";
 export type { CollectionRepository } from "./domain/collection-repository";
+export { GetProduct } from "./application/get-product.use-case";
+export type { GetProductInput } from "./application/get-product.use-case";
 export {
   PrismaProductRepository,
   PrismaCategoryRepository,

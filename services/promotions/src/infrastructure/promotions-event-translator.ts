@@ -2,12 +2,12 @@ import type { DomainEvent } from "@platform/domain";
 import type { IntegrationEventDescriptor, IntegrationEventTranslator } from "@platform/messaging";
 import { PromotionTransitioned } from "../domain/events/promotion-transitioned.event";
 
-/** Maps Promotions domain events to integration events. `PromotionTransitioned` maps dynamically to its canonical `promotions.promotion.<status>` type. */
+/** Maps Promotions domain events to integration events. */
 export class PromotionsEventTranslator implements IntegrationEventTranslator {
   translate(event: DomainEvent): IntegrationEventDescriptor | undefined {
     if (event instanceof PromotionTransitioned) {
       return {
-        type: `promotions.promotion.${event.data.toStatus}`,
+        type: event.data.event,
         eventVersion: 1,
         aggregateType: "promotion",
         payload: event.data,
@@ -17,14 +17,18 @@ export class PromotionsEventTranslator implements IntegrationEventTranslator {
   }
 }
 
-/** Published-event contract for the Promotions context, 8 types — one per `PromotionStatusValue`. */
-export const PROMOTIONS_PUBLISHED_EVENTS: readonly string[] = [
-  "promotions.promotion.draft",
+/**
+ * The canonical integration events Promotions publishes (runtime-verified by `promotionsModule`). Every type is
+ * `<context>.<aggregate>.<event>`. Promotions publishes promotion lifecycle + application facts only — no
+ * price/tax facts (Pricing owns prices; Checkout applies promotions).
+ */
+export const PROMOTIONS_PUBLISHED_EVENTS = [
+  "promotions.promotion.created",
   "promotions.promotion.scheduled",
-  "promotions.promotion.active",
+  "promotions.promotion.activated",
   "promotions.promotion.paused",
+  "promotions.promotion.resumed",
   "promotions.promotion.expired",
-  "promotions.promotion.depleted",
-  "promotions.promotion.cancelled",
   "promotions.promotion.archived",
-];
+  "promotions.promotion.applied",
+] as const;

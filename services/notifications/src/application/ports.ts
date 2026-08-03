@@ -1,37 +1,48 @@
-export interface ProviderSendRequest {
-  readonly recipientRef: string;
+/**
+ * Outbound ports (hexagonal) — Notifications REFERENCES external delivery providers; the domain NEVER calls
+ * them. Every channel that leaves the platform (email/SMS/push/webhook) is delivered through one of these
+ * ports; `in_app` is delivered internally (no port). Requests are **retry-safe** via an idempotency key so a
+ * re-issued send never double-delivers. `ProcessedProviderCallbackStore` makes provider callbacks replay-safe.
+ * In-memory stubs live in `infrastructure/`; production swaps them for real provider adapters.
+ */
+
+export interface DeliveryRequest {
+  readonly notificationId: string;
+  /** Opaque destination handle/token the provider resolves (never raw contact PII, ADR-0006). */
+  readonly destinationRef?: string;
   readonly subject?: string;
   readonly body: string;
-  /** Retry-safe: a repeated call with the same key must not send a second message at the provider. */
   readonly idempotencyKey: string;
 }
 
-export interface ProviderSendResult {
-  readonly providerRef: string;
+export interface DeliveryResult {
+  readonly accepted: boolean;
+  /** The provider's message id when accepted — a reference for later callback correlation. */
+  readonly providerMessageId?: string;
+  readonly detail?: string;
 }
 
-/** Outbound email delivery — no provider-specific logic in the domain; the domain never calls this directly. */
+/** Email delivery — Notifications hands a rendered message to the email provider; it sends nothing itself. */
 export interface EmailProviderPort {
-  send(request: ProviderSendRequest): Promise<ProviderSendResult>;
+  send(request: DeliveryRequest): Promise<DeliveryResult>;
 }
 
-/** Outbound SMS delivery. */
+/** SMS delivery — Notifications hands a rendered message to the SMS provider; it sends nothing itself. */
 export interface SmsProviderPort {
-  send(request: ProviderSendRequest): Promise<ProviderSendResult>;
+  send(request: DeliveryRequest): Promise<DeliveryResult>;
 }
 
-/** Outbound push delivery. */
+/** Push delivery — Notifications hands a rendered message to the push provider; it sends nothing itself. */
 export interface PushProviderPort {
-  send(request: ProviderSendRequest): Promise<ProviderSendResult>;
+  send(request: DeliveryRequest): Promise<DeliveryResult>;
 }
 
-/** Outbound webhook delivery. */
+/** Webhook delivery — Notifications hands a rendered payload to the webhook provider; it calls nothing itself. */
 export interface WebhookProviderPort {
-  send(request: ProviderSendRequest): Promise<ProviderSendResult>;
+  send(request: DeliveryRequest): Promise<DeliveryResult>;
 }
 
-/** Replay-safe provider-callback dedup — unique per `(provider, callback)`, backing `RecordProviderCallback`'s idempotency. */
+/** Replay-safe provider-callback idempotency: `claim` returns false when this `(provider, callbackId)` was already processed. */
 export interface ProcessedProviderCallbackStore {
-  hasProcessed(provider: string, callbackId: string): Promise<boolean>;
-  markProcessed(provider: string, callbackId: string): Promise<void>;
+  claim(provider: string, callbackId: string): Promise<boolean>;
 }

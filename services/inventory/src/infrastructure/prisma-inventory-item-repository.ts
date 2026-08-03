@@ -1,7 +1,12 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
-import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
-import type { CursorPage, Paginated } from "@platform/types";
+import {
+  buildPaginatedPage,
+  type CursorPage,
+  decodeCursor,
+  normalizePageSize,
+} from "@platform/repository";
+import type { Paginated } from "@platform/types";
 import { ConcurrencyError } from "@platform/utils";
 import type { InventoryItem } from "../domain/inventory-item";
 import type { InventoryItemRepository } from "../domain/inventory-item-repository";
@@ -83,6 +88,16 @@ export class PrismaInventoryItemRepository implements InventoryItemRepository {
     return row === null ? null : InventoryItemMapper.toDomain(row, row.reservations);
   }
 
+  /** Aggregation read for cross-context availability checks (Integration Sprint, Phase 1). */
+  async findByProduct(productId: string, tx?: unknown): Promise<readonly InventoryItem[]> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const rows = await client.inventoryItem.findMany({
+      where: { tenantId: this.deps.tenantId, productRef: productId },
+      include: { reservations: true },
+    });
+    return rows.map((r) => InventoryItemMapper.toDomain(r, r.reservations));
+  }
+
   /** Scaffolding for A3's saga-activity idempotency (Sprint A0 precondition); not yet called by any use case. */
   async findByReservationReference(
     itemId: string,
@@ -99,19 +114,22 @@ export class PrismaInventoryItemRepository implements InventoryItemRepository {
 
   async list(page: CursorPage, tx?: unknown): Promise<Paginated<InventoryItem>> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const first = normalizePageSize(page.first);
     const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
-    const limit = normalizePageSize(page.first);
     const rows = await client.inventoryItem.findMany({
       where: {
         tenantId: this.deps.tenantId,
-        ...(after ? { id: { gt: after } } : {}),
+        ...(after !== undefined ? { id: { gt: after } } : {}),
       },
       include: { reservations: true },
       orderBy: { id: "asc" },
-      take: limit + 1,
+      take: first + 1,
     });
-    const items = rows.map((row) => InventoryItemMapper.toDomain(row, row.reservations));
-    return buildPaginatedPage(items, limit, (i) => i.id.toString());
+    return buildPaginatedPage(
+      rows.map((r) => InventoryItemMapper.toDomain(r, r.reservations)),
+      first,
+      (i) => i.id.toString(),
+    );
   }
 
   private requireTx(tx: unknown): TransactionClient {

@@ -1,168 +1,156 @@
-import { Guard, ValueObject } from "@platform/domain";
+import { ValidationError, ValueObject } from "@platform/domain";
 import { err, ok, type Result } from "@platform/types";
-import { ValidationError } from "@platform/utils";
 
-export type PromotionRuleType = "automatic" | "buy_x_get_y";
-export type PromotionRewardType = "percentage" | "fixed_amount" | "free_shipping";
-export type PromotionScope = "cart" | "product" | "category";
+/** The kind of condition that gates a promotion rule. */
+export type PromotionConditionKind =
+  "cart_subtotal_min" | "quantity_min" | "product" | "category" | "customer_segment";
 
-export interface CartSnapshotLine {
-  readonly productRef: string;
-  readonly categoryRefs: readonly string[];
-  readonly quantity: number;
-  readonly unitPriceAmountMinor: number;
-}
+/** The kind of reward a promotion rule grants — Promotions determines the reward; it never sets a final price. */
+export type PromotionRewardKind = "percentage" | "fixed" | "free_shipping" | "buy_x_get_y";
 
-export interface CartSnapshot {
-  readonly lines: readonly CartSnapshotLine[];
-  readonly subtotalAmountMinor: number;
-}
+/** The scope a reward targets. */
+export type PromotionTargetScope = "cart" | "product" | "category" | "shipping";
 
 interface PromotionConditionProps {
-  readonly scope: PromotionScope;
-  /** Product or category refs the scope applies to; empty = cart-wide (only meaningful for `scope: "cart"`). */
-  readonly targetRefs: readonly string[];
-  readonly minimumQuantity?: number;
-  readonly minimumSubtotalAmountMinor?: number;
+  readonly kind: PromotionConditionKind;
+  /** Numeric threshold (minor units / quantity) where applicable. */
+  readonly threshold?: number;
+  /** A bare ref (productRef/categoryRef/segment code) where applicable. */
+  readonly ref?: string;
 }
 
-/** Whether a cart snapshot satisfies this promotion's applicability condition — pure, no side effects. */
+/** A single condition that must hold for a promotion rule to apply. */
 export class PromotionCondition extends ValueObject<PromotionConditionProps> {
-  static create(props: PromotionConditionProps): PromotionCondition {
-    return new PromotionCondition(props);
-  }
-
-  matches(cart: CartSnapshot): boolean {
+  static create(
+    kind: PromotionConditionKind,
+    extras: { readonly threshold?: number; readonly ref?: string } = {},
+  ): Result<PromotionCondition, ValidationError> {
     if (
-      this.props.minimumSubtotalAmountMinor !== undefined &&
-      cart.subtotalAmountMinor < this.props.minimumSubtotalAmountMinor
+      (kind === "cart_subtotal_min" || kind === "quantity_min") &&
+      (extras.threshold === undefined || extras.threshold < 0)
     ) {
-      return false;
+      return err(
+        new ValidationError("Invalid condition", [
+          { field: "threshold", message: "a non-negative threshold is required" },
+        ]),
+      );
     }
-    const relevantLines = this.relevantLines(cart);
-    if (this.props.scope !== "cart" && relevantLines.length === 0) return false;
-    if (this.props.minimumQuantity !== undefined) {
-      const quantity = relevantLines.reduce((sum, line) => sum + line.quantity, 0);
-      if (quantity < this.props.minimumQuantity) return false;
+    if (
+      (kind === "product" || kind === "category" || kind === "customer_segment") &&
+      (extras.ref === undefined || extras.ref.trim().length === 0)
+    ) {
+      return err(
+        new ValidationError("Invalid condition", [{ field: "ref", message: "a ref is required" }]),
+      );
     }
-    return true;
-  }
-
-  private relevantLines(cart: CartSnapshot): readonly CartSnapshotLine[] {
-    if (this.props.scope === "cart") return cart.lines;
-    if (this.props.targetRefs.length === 0) return cart.lines;
-    if (this.props.scope === "product") {
-      return cart.lines.filter((line) => this.props.targetRefs.includes(line.productRef));
-    }
-    return cart.lines.filter((line) =>
-      line.categoryRefs.some((ref) => this.props.targetRefs.includes(ref)),
+    return ok(
+      new PromotionCondition({
+        kind,
+        ...(extras.threshold !== undefined ? { threshold: extras.threshold } : {}),
+        ...(extras.ref !== undefined ? { ref: extras.ref } : {}),
+      }),
     );
   }
 
-  get scope(): PromotionScope {
-    return this.props.scope;
+  static from(props: PromotionConditionProps): PromotionCondition {
+    return new PromotionCondition(props);
   }
 
-  get targetRefs(): readonly string[] {
-    return this.props.targetRefs;
+  get kind(): PromotionConditionKind {
+    return this.props.kind;
+  }
+  get threshold(): number | undefined {
+    return this.props.threshold;
+  }
+  get ref(): string | undefined {
+    return this.props.ref;
   }
 }
 
 interface PromotionRewardProps {
-  readonly type: PromotionRewardType;
-  /** Percentage (0-100) for `percentage`, minor-units amount for `fixed_amount`; ignored for `free_shipping`. */
-  readonly value?: number;
+  readonly kind: PromotionRewardKind;
+  readonly scope: PromotionTargetScope;
+  /** Percentage (0-100) or fixed minor units or buy_x_get_y "get" quantity. Ignored for free_shipping. */
+  readonly value: number;
+  /** For buy_x_get_y — the "buy" quantity that triggers the "get". */
   readonly buyQuantity?: number;
-  readonly getQuantity?: number;
+  /** Optional target ref (product/category) the reward applies to. */
+  readonly targetRef?: string;
 }
 
-/** The discount a matching promotion determines — a pure calculation, never applied to a price directly. */
+/** What a promotion rule grants when its conditions hold — a determination input, never a final price. */
 export class PromotionReward extends ValueObject<PromotionRewardProps> {
-  static create(props: PromotionRewardProps): Result<PromotionReward, ValidationError> {
-    if (props.type === "percentage" && (props.value === undefined || props.value > 100)) {
-      return err(
-        new ValidationError("Invalid promotion reward", [
-          { field: "value", message: "percentage reward must be 0-100" },
-        ]),
-      );
-    }
-    return ok(new PromotionReward(props));
+  static create(
+    kind: PromotionRewardKind,
+    scope: PromotionTargetScope,
+    value: number,
+    extras: { readonly buyQuantity?: number; readonly targetRef?: string } = {},
+  ): Result<PromotionReward, ValidationError> {
+    const issues: { readonly field: string; readonly message: string }[] = [];
+    if (kind === "percentage" && (value < 0 || value > 100))
+      issues.push({ field: "value", message: "percentage must be 0-100" });
+    if ((kind === "fixed" || kind === "buy_x_get_y") && value < 0)
+      issues.push({ field: "value", message: "must be non-negative" });
+    if (kind === "buy_x_get_y" && (extras.buyQuantity === undefined || extras.buyQuantity <= 0))
+      issues.push({ field: "buyQuantity", message: "a positive buy quantity is required" });
+    if (issues.length > 0) return err(new ValidationError("Invalid reward", issues));
+    return ok(
+      new PromotionReward({
+        kind,
+        scope,
+        value,
+        ...(extras.buyQuantity !== undefined ? { buyQuantity: extras.buyQuantity } : {}),
+        ...(extras.targetRef !== undefined ? { targetRef: extras.targetRef } : {}),
+      }),
+    );
   }
 
-  /** Computes the discount amount (minor units) for a matched cart subtotal — pure. */
-  discountAmountMinor(matchedSubtotalAmountMinor: number): number {
-    switch (this.props.type) {
-      case "percentage":
-        return Math.floor((matchedSubtotalAmountMinor * (this.props.value ?? 0)) / 100);
-      case "fixed_amount":
-        return Math.min(this.props.value ?? 0, matchedSubtotalAmountMinor);
-      case "free_shipping":
-        return 0;
-    }
+  static from(props: PromotionRewardProps): PromotionReward {
+    return new PromotionReward(props);
   }
 
-  get type(): PromotionRewardType {
-    return this.props.type;
+  get kind(): PromotionRewardKind {
+    return this.props.kind;
   }
-
+  get scope(): PromotionTargetScope {
+    return this.props.scope;
+  }
+  get value(): number {
+    return this.props.value;
+  }
   get buyQuantity(): number | undefined {
     return this.props.buyQuantity;
   }
-
-  get getQuantity(): number | undefined {
-    return this.props.getQuantity;
+  get targetRef(): string | undefined {
+    return this.props.targetRef;
   }
 }
 
 interface PromotionRuleProps {
-  readonly type: PromotionRuleType;
-  readonly condition: PromotionCondition;
+  readonly conditions: readonly PromotionCondition[];
   readonly reward: PromotionReward;
-  readonly stackable: boolean;
-  readonly priority: number;
 }
 
-/** A promotion's applicability + reward, plus stacking/priority — determination logic only, no side effects. */
+/** A promotion rule: a set of conditions that, when all hold, grant a reward. */
 export class PromotionRule extends ValueObject<PromotionRuleProps> {
   static create(
-    type: PromotionRuleType,
-    condition: PromotionCondition,
+    conditions: readonly PromotionCondition[],
     reward: PromotionReward,
-    stackable: boolean,
-    priority: number,
   ): Result<PromotionRule, ValidationError> {
-    if (
-      type === "buy_x_get_y" &&
-      (reward.buyQuantity === undefined || reward.getQuantity === undefined)
-    ) {
-      return err(
-        new ValidationError("Invalid promotion rule", [
-          { field: "reward", message: "buy_x_get_y requires buyQuantity and getQuantity" },
-        ]),
-      );
-    }
-    const guardedPriority = Guard.againstNegative(priority, "priority");
-    if (!guardedPriority.ok) return err(guardedPriority.error);
-    return ok(new PromotionRule({ type, condition, reward, stackable, priority }));
+    return ok(new PromotionRule({ conditions: [...conditions], reward }));
   }
 
-  get type(): PromotionRuleType {
-    return this.props.type;
+  static from(props: {
+    readonly conditions: readonly PromotionCondition[];
+    readonly reward: PromotionReward;
+  }): PromotionRule {
+    return new PromotionRule({ conditions: [...props.conditions], reward: props.reward });
   }
 
-  get condition(): PromotionCondition {
-    return this.props.condition;
+  get conditions(): readonly PromotionCondition[] {
+    return this.props.conditions;
   }
-
   get reward(): PromotionReward {
     return this.props.reward;
-  }
-
-  get stackable(): boolean {
-    return this.props.stackable;
-  }
-
-  get priority(): number {
-    return this.props.priority;
   }
 }

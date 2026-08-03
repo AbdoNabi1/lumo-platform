@@ -1,6 +1,6 @@
 import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { CouponTransitioned, type CouponEventName } from "./events/coupon-transitioned.event";
 import { CouponRedemption } from "./coupon-redemption";
-import { CouponTransitioned } from "./events/coupon-transitioned.event";
 import type { CouponCode } from "./value-objects/coupon-code";
 import {
   canTransitionCoupon,
@@ -8,199 +8,239 @@ import {
   type CouponStatusValue,
 } from "./value-objects/coupon-status";
 
+/** Whether a coupon may be redeemed once or many times. */
+export type CouponType = "single_use" | "multi_use";
+/** Whether a coupon is public or bound to a specific customer. */
+export type CouponScope = "public" | "customer_specific";
+
 interface CouponProps {
   readonly code: CouponCode;
+  /** The promotion this coupon authorizes — Coupons only AUTHORIZE; the discount is Promotions/Checkout. */
   readonly promotionRef: string;
-  readonly multiUse: boolean;
-  readonly customerRef?: string;
-  readonly campaignRef?: string;
-  readonly usageLimit?: number;
+  readonly type: CouponType;
+  readonly scope: CouponScope;
+  readonly customerRef: string | null;
+  readonly usageLimit: number | null;
   usageCount: number;
-  readonly expiresAt?: Date;
+  readonly expiresAt: Date | null;
+  readonly campaignRef: string | null;
   status: CouponStatus;
   readonly redemptions: CouponRedemption[];
 }
 
 /**
- * Source of truth for a coupon's own lifecycle and redemption ledger (Sprint 5.1). Only
- * **authorizes** a promotion — never computes a discount itself (that is `Promotion.evaluate()`'s
- * job, reached via `PromotionsPort`).
+ * The coupon aggregate — owns coupon codes + redemptions and AUTHORIZES a promotion. It never computes a
+ * discount (Promotions determines it, Checkout applies it, Orders snapshot it). Redemption is idempotent
+ * (keyed) and usage-limited; a single-use coupon depletes after one redemption.
  */
 export class Coupon extends AggregateRoot<CouponProps> {
-  static create(
+  static issue(
     id: UniqueEntityId,
-    code: CouponCode,
-    promotionRef: string,
-    multiUse: boolean,
-    usageLimit?: number,
-    customerRef?: string,
-    expiresAt?: Date,
-    campaignRef?: string,
+    input: {
+      readonly code: CouponCode;
+      readonly promotionRef: string;
+      readonly type: CouponType;
+      readonly scope: CouponScope;
+      readonly customerRef?: string;
+      readonly usageLimit?: number;
+      readonly expiresAt?: Date;
+      readonly campaignRef?: string;
+    },
+    eventId: string,
+    occurredAt: Date,
   ): Coupon {
-    return new Coupon(
+    if (input.promotionRef.trim().length === 0)
+      throw new BusinessRuleError("A coupon must authorize a promotion");
+    if (
+      input.scope === "customer_specific" &&
+      (input.customerRef === undefined || input.customerRef.trim().length === 0)
+    ) {
+      throw new BusinessRuleError("A customer-specific coupon needs a customer reference");
+    }
+    const usageLimit = input.type === "single_use" ? 1 : (input.usageLimit ?? null);
+    const coupon = new Coupon(
       {
-        code,
-        promotionRef,
-        multiUse,
-        customerRef,
-        campaignRef,
+        code: input.code,
+        promotionRef: input.promotionRef,
+        type: input.type,
+        scope: input.scope,
+        customerRef: input.customerRef ?? null,
         usageLimit,
         usageCount: 0,
-        expiresAt,
+        expiresAt: input.expiresAt ?? null,
+        campaignRef: input.campaignRef ?? null,
         status: CouponStatus.active(),
         redemptions: [],
       },
       id,
     );
+    coupon.emit("coupons.coupon.issued", eventId, occurredAt);
+    return coupon;
   }
 
-  /** Rebuilds a persisted coupon exactly as stored — no domain events raised (ADR-0003, G-12). */
+  /** Rebuilds a persisted coupon — no events, `version` carried (ADR-0003, G-12). */
   static reconstitute(
     id: UniqueEntityId,
-    code: CouponCode,
-    promotionRef: string,
-    multiUse: boolean,
-    customerRef: string | undefined,
-    campaignRef: string | undefined,
-    usageLimit: number | undefined,
-    usageCount: number,
-    expiresAt: Date | undefined,
-    status: CouponStatus,
-    version: number,
-    redemptions: readonly CouponRedemption[] = [],
+    base: {
+      readonly code: CouponCode;
+      readonly promotionRef: string;
+      readonly type: CouponType;
+      readonly scope: CouponScope;
+      readonly customerRef: string | null;
+      readonly usageLimit: number | null;
+      readonly usageCount: number;
+      readonly expiresAt: Date | null;
+      readonly campaignRef: string | null;
+      readonly status: CouponStatus;
+      readonly version: number;
+    },
+    extras: { readonly redemptions?: readonly CouponRedemption[] } = {},
   ): Coupon {
     return new Coupon(
       {
-        code,
-        promotionRef,
-        multiUse,
-        customerRef,
-        campaignRef,
-        usageLimit,
-        usageCount,
-        expiresAt,
-        status,
-        redemptions: [...redemptions],
+        code: base.code,
+        promotionRef: base.promotionRef,
+        type: base.type,
+        scope: base.scope,
+        customerRef: base.customerRef,
+        usageLimit: base.usageLimit,
+        usageCount: base.usageCount,
+        expiresAt: base.expiresAt,
+        campaignRef: base.campaignRef,
+        status: base.status,
+        redemptions: [...(extras.redemptions ?? [])],
       },
       id,
-      version,
+      base.version,
     );
-  }
-
-  /** The generic, validated transition — every named method below delegates to this. */
-  transition(toStatus: CouponStatusValue, eventId: string, occurredAt: Date): void {
-    const fromStatus = this.props.status.value;
-    if (!canTransitionCoupon(fromStatus, toStatus)) {
-      throw new BusinessRuleError(`Cannot transition coupon from "${fromStatus}" to "${toStatus}"`);
-    }
-    this.props.status = CouponStatus.from(toStatus);
-    this.addDomainEvent(
-      new CouponTransitioned(
-        { eventId, aggregateId: this.id, occurredAt },
-        {
-          code: this.props.code.value,
-          promotionRef: this.props.promotionRef,
-          fromStatus,
-          toStatus,
-        },
-      ),
-    );
-  }
-
-  disable(eventId: string, occurredAt: Date): void {
-    this.transition("disabled", eventId, occurredAt);
-  }
-
-  reactivate(eventId: string, occurredAt: Date): void {
-    this.transition("active", eventId, occurredAt);
-  }
-
-  expire(eventId: string, occurredAt: Date): void {
-    this.transition("expired", eventId, occurredAt);
   }
 
   /**
-   * Redeems this coupon for a customer, idempotently by `idempotencyKey` (the caller is expected to
-   * have already deduped via `CouponRepository.hasRedemption`). Auto-transitions to `depleted` once
-   * the usage limit is reached. Throws if the coupon is not currently redeemable.
+   * Redeems the coupon (authorizing its promotion). **Idempotent** — a repeat with the same `idempotencyKey`
+   * is a no-op (returns `false` = "already counted"). Enforces status/expiry/customer-eligibility/usage limit.
+   * Returns `true` when this call recorded a new redemption.
    */
+  /**
+   * Pure eligibility predicate — the SAME rules {@link redeem} enforces (status/expiry/customer-scope/
+   * usage-limit), exposed read-only so a caller (e.g. a pure "validate this code" query) can ask
+   * without mutating. `redeem` calls this internally — one rule set, two entry points.
+   */
+  checkEligibility(
+    now: Date,
+    customerRef?: string,
+  ): { readonly eligible: boolean; readonly reason?: string } {
+    if (this.props.status.value !== "active")
+      return { eligible: false, reason: `not active (is "${this.props.status.value}")` };
+    if (this.props.expiresAt !== null && now.getTime() > this.props.expiresAt.getTime())
+      return { eligible: false, reason: "expired" };
+    if (this.props.scope === "customer_specific" && this.props.customerRef !== customerRef)
+      return { eligible: false, reason: "not valid for this customer" };
+    if (this.props.usageLimit !== null && this.props.usageCount >= this.props.usageLimit)
+      return { eligible: false, reason: "usage limit reached" };
+    return { eligible: true };
+  }
+
   redeem(
-    idempotencyKey: string,
     customerRef: string,
-    occurredAt: Date,
+    idempotencyKey: string,
     eventId: string,
+    occurredAt: Date,
     orderRef?: string,
-  ): void {
-    if (this.props.status.value !== "active") {
-      throw new BusinessRuleError(`Coupon is not active (status: ${this.props.status.value})`);
-    }
-    if (
-      this.props.expiresAt !== undefined &&
-      occurredAt.getTime() >= this.props.expiresAt.getTime()
-    ) {
-      throw new BusinessRuleError("Coupon has expired");
-    }
-    if (this.props.customerRef !== undefined && this.props.customerRef !== customerRef) {
-      throw new BusinessRuleError("Coupon is not assigned to this customer");
-    }
-    if (!this.props.multiUse && this.props.redemptions.some((r) => r.customerRef === customerRef)) {
-      throw new BusinessRuleError("Coupon has already been redeemed by this customer");
-    }
+  ): boolean {
+    if (this.props.redemptions.some((r) => r.idempotencyKey === idempotencyKey)) return false; // idempotent replay
+    const eligibility = this.checkEligibility(occurredAt, customerRef);
+    if (!eligibility.eligible)
+      throw new BusinessRuleError(`Coupon is not redeemable: ${eligibility.reason}`);
 
     this.props.redemptions.push(
       CouponRedemption.create(
-        UniqueEntityId.from(this.id.toString() + this.props.redemptions.length),
-        idempotencyKey,
+        UniqueEntityId.from(`${eventId}-rdm`),
         customerRef,
+        idempotencyKey,
         occurredAt,
         orderRef,
       ),
     );
     this.props.usageCount += 1;
-
-    if (this.props.usageLimit !== undefined && this.props.usageCount >= this.props.usageLimit) {
-      this.transition("depleted", eventId, occurredAt);
+    this.emit("coupons.coupon.redeemed", eventId, occurredAt);
+    if (this.props.usageLimit !== null && this.props.usageCount >= this.props.usageLimit) {
+      this.apply("depleted", "coupons.coupon.depleted", eventId, occurredAt);
     }
+    return true;
+  }
+
+  disable(eventId: string, occurredAt: Date): void {
+    this.apply("disabled", "coupons.coupon.disabled", eventId, occurredAt);
+  }
+  enable(eventId: string, occurredAt: Date): void {
+    this.apply("active", "coupons.coupon.issued", eventId, occurredAt);
+  }
+  expire(eventId: string, occurredAt: Date): void {
+    this.apply("expired", "coupons.coupon.expired", eventId, occurredAt);
   }
 
   get code(): CouponCode {
     return this.props.code;
   }
-
   get promotionRef(): string {
     return this.props.promotionRef;
   }
-
-  get multiUse(): boolean {
-    return this.props.multiUse;
+  get type(): CouponType {
+    return this.props.type;
   }
-
-  get customerRef(): string | undefined {
+  get scope(): CouponScope {
+    return this.props.scope;
+  }
+  get customerRef(): string | null {
     return this.props.customerRef;
   }
-
-  get campaignRef(): string | undefined {
-    return this.props.campaignRef;
-  }
-
-  get usageLimit(): number | undefined {
+  get usageLimit(): number | null {
     return this.props.usageLimit;
   }
-
   get usageCount(): number {
     return this.props.usageCount;
   }
-
-  get expiresAt(): Date | undefined {
+  get expiresAt(): Date | null {
     return this.props.expiresAt;
   }
-
+  get campaignRef(): string | null {
+    return this.props.campaignRef;
+  }
   get status(): CouponStatus {
     return this.props.status;
   }
-
-  /** The append-only redemption ledger (persisted verbatim). */
   get redemptions(): readonly CouponRedemption[] {
     return this.props.redemptions;
+  }
+
+  private apply(
+    to: CouponStatusValue,
+    event: CouponEventName,
+    eventId: string,
+    occurredAt: Date,
+  ): void {
+    if (!canTransitionCoupon(this.props.status.value, to)) {
+      throw new BusinessRuleError(
+        `Coupon cannot transition from "${this.props.status.value}" to "${to}"`,
+      );
+    }
+    this.props.status = CouponStatus.from(to);
+    this.emit(event, eventId, occurredAt);
+  }
+
+  private emit(event: CouponEventName, eventId: string, occurredAt: Date): void {
+    this.addDomainEvent(
+      new CouponTransitioned(
+        { eventId, aggregateId: this.id, occurredAt },
+        {
+          couponId: this.id.toString(),
+          event,
+          status: this.props.status.value,
+          promotionRef: this.props.promotionRef,
+          usageCount: this.props.usageCount,
+          ...(this.props.campaignRef !== null ? { campaignRef: this.props.campaignRef } : {}),
+        },
+      ),
+    );
   }
 }

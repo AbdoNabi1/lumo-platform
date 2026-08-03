@@ -19,11 +19,7 @@ function wire() {
 }
 
 async function newCartId(app: ReturnType<typeof wire>): Promise<string> {
-  const created = await app.cart.create({
-    customerRef: "customer-1",
-    sessionRef: "session-1",
-    currency: "USD",
-  });
+  const created = await app.cart.create({ customerRef: "customer-1", currency: "USD" });
   expect(created.status).toBe(201);
   return (created.body as { cartId: string }).cartId;
 }
@@ -93,11 +89,7 @@ describe("cart (end to end)", () => {
 
   it("rejects an invalid currency at creation (422)", async () => {
     const app = wire();
-    const response = await app.cart.create({
-      customerRef: "customer-1",
-      sessionRef: "session-1",
-      currency: "dollars",
-    });
+    const response = await app.cart.create({ customerRef: "customer-1", currency: "dollars" });
     expect(response.status).toBe(422);
   });
 
@@ -117,85 +109,85 @@ describe("cart (end to end)", () => {
     expect(app.deliveredEventTypes).toContain("cart.cart.abandoned");
   });
 
-  it("creates a guest cart and merges it into a customer cart on login", async () => {
+  it("creates a guest cart and merges it into a customer cart (guest → customer)", async () => {
     const app = wire();
-    const guest = await app.cart.create({ sessionRef: "session-guest", currency: "USD" });
+    const guest = await app.cart.create({ sessionRef: "sess-1", currency: "USD" });
     expect(guest.status).toBe(201);
-    const guestCartId = (guest.body as { cartId: string }).cartId;
+    const guestId = (guest.body as { cartId: string }).cartId;
     await app.cart.add({
-      cartId: guestCartId,
-      productId: "product-1",
+      cartId: guestId,
+      productId: "p1",
       quantity: 2,
       unitPriceAmountMinor: 1000,
       currency: "USD",
     });
 
-    const customerCartId = await newCartId(app);
+    const customerId = await newCartId(app);
     await app.cart.add({
-      cartId: customerCartId,
-      productId: "product-2",
+      cartId: customerId,
+      productId: "p1",
       quantity: 1,
-      unitPriceAmountMinor: 500,
+      unitPriceAmountMinor: 1000,
       currency: "USD",
     });
 
-    const merged = await app.cart.merge({
-      targetCartId: customerCartId,
-      sourceCartId: guestCartId,
-    });
+    const merged = await app.cart.merge({ customerCartId: customerId, guestCartId: guestId });
     expect(merged.status).toBe(200);
-    expect((merged.body as { totalAmountMinor: number }).totalAmountMinor).toBe(2500);
+    expect((merged.body as { lineCount: number }).lineCount).toBe(1); // same product accumulated
+
     await app.drainOutbox();
     expect(app.deliveredEventTypes).toContain("cart.cart.merged");
+    expect(app.deliveredEventTypes).toContain("cart.cart.abandoned"); // guest cart consumed
   });
 
-  it("replaces a variant on an existing line", async () => {
+  it("supports replace-variant, clear, and the lock/save/expire lifecycle", async () => {
     const app = wire();
     const cartId = await newCartId(app);
     await app.cart.add({
       cartId,
-      productId: "product-1",
-      quantity: 1,
+      productId: "p1",
+      quantity: 2,
       unitPriceAmountMinor: 1000,
       currency: "USD",
     });
 
-    const replaced = await app.cart.replaceVariant({
-      cartId,
-      oldProductId: "product-1",
-      newProductId: "product-1-large",
-      quantity: 1,
-      unitPriceAmountMinor: 1200,
-      currency: "USD",
-    });
-    expect(replaced.status).toBe(200);
-    expect((replaced.body as { totalAmountMinor: number }).totalAmountMinor).toBe(1200);
-  });
-
-  it("runs the full lifecycle: lock -> unlock -> save -> restore -> clear -> expire", async () => {
-    const app = wire();
-    const cartId = await newCartId(app);
-    await app.cart.add({
-      cartId,
-      productId: "product-1",
-      quantity: 1,
-      unitPriceAmountMinor: 1000,
-      currency: "USD",
-    });
+    expect(
+      (
+        await app.cart.replaceVariant({
+          cartId,
+          oldProductId: "p1",
+          newProductId: "p1-red",
+          quantity: 1,
+          unitPriceAmountMinor: 1200,
+          currency: "USD",
+          inventorySnapshot: 5,
+        })
+      ).status,
+    ).toBe(200);
 
     expect((await app.cart.lock({ cartId })).status).toBe(200);
+    // A locked cart cannot be modified (409).
+    expect(
+      (
+        await app.cart.add({
+          cartId,
+          productId: "p2",
+          quantity: 1,
+          unitPriceAmountMinor: 1,
+          currency: "USD",
+        })
+      ).status,
+    ).toBe(409);
     expect((await app.cart.unlock({ cartId })).status).toBe(200);
+
     expect((await app.cart.saveForLater({ cartId })).status).toBe(200);
     expect((await app.cart.restore({ cartId })).status).toBe(200);
     expect((await app.cart.clear({ cartId })).status).toBe(200);
-
-    const expired = await app.cart.expire({ cartId });
-    expect(expired.status).toBe(200);
-    expect((expired.body as { status: string }).status).toBe("expired");
+    expect((await app.cart.expire({ cartId })).status).toBe(200);
 
     await app.drainOutbox();
-    expect(app.deliveredEventTypes).toContain("cart.cart.locked");
-    expect(app.deliveredEventTypes).toContain("cart.cart.saved");
-    expect(app.deliveredEventTypes).toContain("cart.cart.expired");
+    expect(app.deliveredEventTypes).toEqual(
+      expect.arrayContaining(["cart.cart.locked", "cart.cart.saved", "cart.cart.expired"]),
+    );
   });
 });

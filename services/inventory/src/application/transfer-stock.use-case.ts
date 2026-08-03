@@ -1,24 +1,23 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { isDomainError, ProductRef, UniqueEntityId } from "@platform/domain";
+import { isDomainError, ProductRef } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import { type DomainError, NotFoundError, ValidationError } from "@platform/utils";
-import { InventoryItem } from "../domain/inventory-item";
 import type { InventoryItemRepository } from "../domain/inventory-item-repository";
 import { Quantity } from "../domain/value-objects/quantity";
 import { WarehouseId } from "../domain/value-objects/warehouse-id";
 
 export interface TransferStockInput {
   readonly productId: string;
-  readonly sourceWarehouseId: string;
-  readonly destinationWarehouseId: string;
+  readonly fromWarehouseId: string;
+  readonly toWarehouseId: string;
   readonly quantity: number;
 }
 
 export interface TransferStockOutput {
-  readonly sourceAvailable: number;
-  readonly destinationAvailable: number;
+  readonly fromAvailable: number;
+  readonly toAvailable: number;
 }
 
 export interface TransferStockDeps {
@@ -28,7 +27,11 @@ export interface TransferStockDeps {
   readonly clock: Clock;
 }
 
-/** Moves unreserved stock between two warehouses for the same product — source out-leg + destination in-leg, one unit of work. */
+/**
+ * Moves available stock between two warehouses for the same product, in a single transaction: the
+ * source's out-leg removes available on-hand; the destination's in-leg receives it. Reserved stock is
+ * never transferred. Both items must already exist. Stock math stays inside Inventory.
+ */
 export class TransferStock implements UseCase<
   TransferStockInput,
   TransferStockOutput,
@@ -43,49 +46,39 @@ export class TransferStock implements UseCase<
   async execute(input: TransferStockInput): Promise<Result<TransferStockOutput, DomainError>> {
     const product = ProductRef.create(input.productId);
     if (!product.ok) return err(product.error);
-    const source = WarehouseId.create(input.sourceWarehouseId);
-    if (!source.ok) return err(source.error);
-    const destination = WarehouseId.create(input.destinationWarehouseId);
-    if (!destination.ok) return err(destination.error);
-    if (source.value.value === destination.value.value) {
+    const from = WarehouseId.create(input.fromWarehouseId);
+    if (!from.ok) return err(from.error);
+    const to = WarehouseId.create(input.toWarehouseId);
+    if (!to.ok) return err(to.error);
+    const quantity = Quantity.create(input.quantity);
+    if (!quantity.ok) return err(quantity.error);
+    if (from.value.value === to.value.value) {
       return err(
-        new ValidationError("Cannot transfer stock to the same warehouse", [
-          { field: "destinationWarehouseId", message: "must differ from sourceWarehouseId" },
+        new ValidationError("Invalid transfer", [
+          { field: "toWarehouseId", message: "must differ from the source warehouse" },
         ]),
       );
     }
-    const quantity = Quantity.create(input.quantity);
-    if (!quantity.ok) return err(quantity.error);
 
     return this.deps.unitOfWork.run<Result<TransferStockOutput, DomainError>>(async (tx) => {
-      const sourceItem = await this.deps.items.findByProductAndWarehouse(
+      const source = await this.deps.items.findByProductAndWarehouse(
         product.value.value,
-        source.value.value,
+        from.value.value,
         tx,
       );
-      if (sourceItem === null) {
-        return err(new NotFoundError("Source inventory item not found"));
+      if (source === null) return err(new NotFoundError("Source inventory item not found"));
+      const destination = await this.deps.items.findByProductAndWarehouse(
+        product.value.value,
+        to.value.value,
+        tx,
+      );
+      if (destination === null) {
+        return err(new NotFoundError("Destination inventory item not found"));
       }
 
-      const destinationItem =
-        (await this.deps.items.findByProductAndWarehouse(
-          product.value.value,
-          destination.value.value,
-          tx,
-        )) ??
-        InventoryItem.create(
-          UniqueEntityId.from(this.deps.idGenerator.generate()),
-          product.value,
-          destination.value,
-        );
-
       try {
-        sourceItem.transferOut(
-          quantity.value,
-          this.deps.idGenerator.generate(),
-          this.deps.clock.now(),
-        );
-        destinationItem.transferIn(
+        source.transferOut(quantity.value, this.deps.idGenerator.generate(), this.deps.clock.now());
+        destination.transferIn(
           quantity.value,
           this.deps.idGenerator.generate(),
           this.deps.clock.now(),
@@ -95,12 +88,11 @@ export class TransferStock implements UseCase<
         throw error;
       }
 
-      await this.deps.items.save(sourceItem, tx);
-      await this.deps.items.save(destinationItem, tx);
-
+      await this.deps.items.save(source, tx);
+      await this.deps.items.save(destination, tx);
       return ok({
-        sourceAvailable: sourceItem.stockLevel.available,
-        destinationAvailable: destinationItem.stockLevel.available,
+        fromAvailable: source.stockLevel.available,
+        toAvailable: destination.stockLevel.available,
       });
     });
   }

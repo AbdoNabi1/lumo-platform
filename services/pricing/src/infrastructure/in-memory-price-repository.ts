@@ -1,6 +1,11 @@
 import type { EventContext, OutboxWriter } from "@platform/messaging";
-import { buildPaginatedPage, normalizePageSize } from "@platform/repository";
-import type { CursorPage, Paginated } from "@platform/types";
+import {
+  buildPaginatedPage,
+  type CursorPage,
+  decodeCursor,
+  normalizePageSize,
+} from "@platform/repository";
+import type { Paginated } from "@platform/types";
 import type { Price } from "../domain/price";
 import type { PriceRepository } from "../domain/price-repository";
 
@@ -26,23 +31,22 @@ export class InMemoryPriceRepository implements PriceRepository {
   }
 
   async findById(id: string): Promise<Price | null> {
-    const price = this.store.get(id) ?? null;
-    return price !== null && price.deleted ? null : price;
+    return this.store.get(id) ?? null;
   }
 
-  async delete(price: Price, tx?: unknown): Promise<void> {
-    await this.save(price, tx);
+  async findByProduct(productId: string, currency: string): Promise<readonly Price[]> {
+    return [...this.store.values()].filter(
+      (price) => price.product.value === productId && price.amount.currency === currency,
+    );
   }
 
   async list(page: CursorPage): Promise<Paginated<Price>> {
-    const limit = normalizePageSize(page.first);
-    const all = [...this.store.values()]
-      .filter((p) => !p.deleted)
-      .sort((a, b) => a.id.toString().localeCompare(b.id.toString()));
-    const after = page.after;
-    const startIndex =
-      after === undefined ? 0 : all.findIndex((p) => p.id.toString() === after) + 1;
-    const rows = all.slice(startIndex, startIndex + limit + 1);
-    return buildPaginatedPage(rows, limit, (p) => p.id.toString());
+    const first = normalizePageSize(page.first);
+    const sorted = [...this.store.values()].sort((a, b) =>
+      a.id.toString().localeCompare(b.id.toString()),
+    );
+    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
+    const filtered = after !== undefined ? sorted.filter((p) => p.id.toString() > after) : sorted;
+    return buildPaginatedPage(filtered.slice(0, first + 1), first, (p) => p.id.toString());
   }
 }

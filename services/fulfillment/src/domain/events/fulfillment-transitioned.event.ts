@@ -3,11 +3,17 @@ import type { FulfillmentStatusValue } from "../value-objects/fulfillment-status
 
 export interface FulfillmentTransitionedData {
   readonly orderRef: string;
-  readonly fromStatus: FulfillmentStatusValue;
-  readonly toStatus: FulfillmentStatusValue;
+  readonly status: FulfillmentStatusValue;
+  readonly trackingNumber?: string;
+  /** Shipping's own shipment id (opaque) — Fulfillment never learns the carrier (Shipping owns it). */
+  readonly shipmentRef?: string;
 }
 
-/** Raised on every validated lifecycle transition (Sprint 4.9). The translator maps this to `fulfillment.order.<status>`. */
+/**
+ * Raised on every validated fulfillment/shipment lifecycle transition. The translator maps it to the
+ * canonical `fulfillment.<status>` type (created, the reservation/picking/packing/shipment steps,
+ * tracking_assigned, in_transit, out_for_delivery, delivered, delivery_failed, returned, closed).
+ */
 export class FulfillmentTransitioned extends DomainEvent {
   readonly eventName = "fulfillment.transitioned";
   readonly data: FulfillmentTransitionedData;

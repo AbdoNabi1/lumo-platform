@@ -5,20 +5,14 @@ import type {
 } from "../application/create-payment-intent.use-case";
 import type { FailPayment, FailPaymentInput } from "../application/fail-payment.use-case";
 import type {
-  GetPaymentIntent,
-  GetPaymentIntentInput,
-} from "../application/get-payment-intent.use-case";
-import type {
   AdvancePayment,
   AdvancePaymentInput,
-  AuthorizePayment,
-  AuthorizePaymentInput,
+  CapturePaymentInput as CaptureLifecycleInput,
   CapturePaymentLifecycle,
   CreatePaymentIntentLifecycle,
   CreatePaymentIntentLifecycleInput,
-  PaymentIntentIdInput,
+  RefundInput,
   RefundPaymentLifecycle,
-  RefundPaymentLifecycleInput,
 } from "../application/payment-lifecycle.use-cases";
 import type { RecordWebhook, RecordWebhookInput } from "../application/record-webhook.use-case";
 import type { RefundPayment, RefundPaymentInput } from "../application/refund-payment.use-case";
@@ -29,13 +23,11 @@ export interface PaymentControllerDeps {
   readonly capturePayment: CapturePayment;
   readonly failPayment: FailPayment;
   readonly refundPayment: RefundPayment;
-  readonly createPaymentIntentLifecycle: CreatePaymentIntentLifecycle;
+  readonly createIntentLifecycle: CreatePaymentIntentLifecycle;
   readonly advancePayment: AdvancePayment;
-  readonly authorizePayment: AuthorizePayment;
-  readonly capturePaymentLifecycle: CapturePaymentLifecycle;
-  readonly refundPaymentLifecycle: RefundPaymentLifecycle;
+  readonly captureLifecycle: CapturePaymentLifecycle;
+  readonly refundLifecycle: RefundPaymentLifecycle;
   readonly recordWebhook: RecordWebhook;
-  readonly getPaymentIntent: GetPaymentIntent;
 }
 
 /** Framework-agnostic interface boundary for payment use-cases (no HTTP server). */
@@ -62,33 +54,25 @@ export class PaymentController {
     return present(await this.deps.refundPayment.execute(input), 200);
   }
 
-  async createIntentLifecycle(
-    input: CreatePaymentIntentLifecycleInput,
-  ): Promise<ControllerResponse> {
-    return present(await this.deps.createPaymentIntentLifecycle.execute(input), 201);
+  // ---- explicit lifecycle (Sprint 4.8) ----
+
+  async create(input: CreatePaymentIntentLifecycleInput): Promise<ControllerResponse> {
+    return present(await this.deps.createIntentLifecycle.execute(input), 201);
   }
 
   async advance(input: AdvancePaymentInput): Promise<ControllerResponse> {
     return present(await this.deps.advancePayment.execute(input), 200);
   }
 
-  async authorize(input: AuthorizePaymentInput): Promise<ControllerResponse> {
-    return present(await this.deps.authorizePayment.execute(input), 200);
+  async captureIntent(input: CaptureLifecycleInput): Promise<ControllerResponse> {
+    return present(await this.deps.captureLifecycle.execute(input), 200);
   }
 
-  async captureLifecycle(input: PaymentIntentIdInput): Promise<ControllerResponse> {
-    return present(await this.deps.capturePaymentLifecycle.execute(input), 200);
+  async refundIntent(input: RefundInput): Promise<ControllerResponse> {
+    return present(await this.deps.refundLifecycle.execute(input), 200);
   }
 
-  async refundLifecycle(input: RefundPaymentLifecycleInput): Promise<ControllerResponse> {
-    return present(await this.deps.refundPaymentLifecycle.execute(input), 200);
-  }
-
-  async recordWebhook(input: RecordWebhookInput): Promise<ControllerResponse> {
+  async webhook(input: RecordWebhookInput): Promise<ControllerResponse> {
     return present(await this.deps.recordWebhook.execute(input), 200);
-  }
-
-  async getPaymentIntent(input: GetPaymentIntentInput): Promise<ControllerResponse> {
-    return present(await this.deps.getPaymentIntent.execute(input), 200);
   }
 }

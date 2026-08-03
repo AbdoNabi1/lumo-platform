@@ -1,18 +1,26 @@
-import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
+import {
+  AggregateRoot,
+  BusinessRuleError,
+  ValidationError,
+  type UniqueEntityId,
+} from "@platform/domain";
+import { err, ok, type Result } from "@platform/types";
 import { WarehouseDeactivated } from "./events/warehouse-deactivated.event";
 import { WarehouseRegistered } from "./events/warehouse-registered.event";
 
-export type WarehouseStatus = "active" | "inactive";
+const CODE = /^[a-z0-9][a-z0-9-]*$/;
 
 interface WarehouseProps {
   readonly code: string;
   name: string;
-  status: WarehouseStatus;
+  active: boolean;
 }
 
 /**
- * A lean warehouse registry entry (ADR-0013 scope: the registry only — stock itself stays on
- * `InventoryItem`, keyed `(tenant, product_ref, warehouse_id)`). `code` is unique per tenant.
+ * A stock location (warehouse) — the registry entity behind `InventoryItem.warehouseId`. Identity owns
+ * the warehouse's existence, its human `code` (unique per tenant), name, and active flag. It owns NO
+ * stock itself (that is `InventoryItem`) and no product/pricing data. `deactivated` is terminal. Raises
+ * `inventory.warehouse.{registered,deactivated}`.
  */
 export class Warehouse extends AggregateRoot<WarehouseProps> {
   static register(
@@ -21,39 +29,64 @@ export class Warehouse extends AggregateRoot<WarehouseProps> {
     name: string,
     eventId: string,
     occurredAt: Date,
-  ): Warehouse {
-    const warehouse = new Warehouse({ code, name, status: "active" }, id);
+  ): Result<Warehouse, ValidationError> {
+    const normalizedCode = code.trim().toLowerCase();
+    if (!CODE.test(normalizedCode)) {
+      return err(
+        new ValidationError("Invalid warehouse", [
+          { field: "code", message: "must be lower-case alphanumeric/hyphen" },
+        ]),
+      );
+    }
+    if (name.trim().length === 0) {
+      return err(
+        new ValidationError("Invalid warehouse", [{ field: "name", message: "must not be empty" }]),
+      );
+    }
+    const warehouse = new Warehouse({ code: normalizedCode, name: name.trim(), active: true }, id);
     warehouse.addDomainEvent(
-      new WarehouseRegistered({ eventId, aggregateId: warehouse.id, occurredAt }, { code, name }),
+      new WarehouseRegistered(
+        { eventId, aggregateId: id, occurredAt },
+        { code: normalizedCode, name: name.trim() },
+      ),
     );
-    return warehouse;
+    return ok(warehouse);
   }
 
+  /** Rebuilds a persisted warehouse — no events raised, `version` carried for optimistic locking (G-12). */
   static reconstitute(
     id: UniqueEntityId,
     code: string,
     name: string,
-    status: WarehouseStatus,
+    active: boolean,
     version: number,
   ): Warehouse {
-    return new Warehouse({ code, name, status }, id, version);
+    return new Warehouse({ code, name, active }, id, version);
   }
 
-  rename(name: string): void {
-    this.props.name = name;
-  }
-
-  deactivate(eventId: string, occurredAt: Date): void {
-    if (this.props.status === "inactive") {
-      throw new BusinessRuleError("Warehouse is already inactive");
+  rename(name: string): Result<void, ValidationError> {
+    const trimmed = name.trim();
+    if (trimmed.length === 0) {
+      return err(
+        new ValidationError("Invalid warehouse", [{ field: "name", message: "must not be empty" }]),
+      );
     }
-    this.props.status = "inactive";
+    this.props.name = trimmed;
+    return ok(undefined);
+  }
+
+  deactivate(eventId: string, occurredAt: Date): Result<void, BusinessRuleError> {
+    if (!this.props.active) {
+      return err(new BusinessRuleError("Warehouse is already deactivated"));
+    }
+    this.props.active = false;
     this.addDomainEvent(
       new WarehouseDeactivated(
         { eventId, aggregateId: this.id, occurredAt },
         { code: this.props.code },
       ),
     );
+    return ok(undefined);
   }
 
   get code(): string {
@@ -64,11 +97,7 @@ export class Warehouse extends AggregateRoot<WarehouseProps> {
     return this.props.name;
   }
 
-  get status(): WarehouseStatus {
-    return this.props.status;
-  }
-
   get active(): boolean {
-    return this.props.status === "active";
+    return this.props.active;
   }
 }

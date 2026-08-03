@@ -5,7 +5,7 @@ export interface TaxClassCreatedData {
   readonly name: string;
 }
 
-/** Raised when a new tax classification is created. */
+/** Raised when a tax-class classification is created (Pricing owns the class, not the rate). */
 export class TaxClassCreated extends DomainEvent {
   readonly eventName = "tax_class.created";
   readonly data: TaxClassCreatedData;

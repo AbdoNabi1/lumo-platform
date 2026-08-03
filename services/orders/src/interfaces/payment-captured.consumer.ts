@@ -22,14 +22,15 @@ export interface PaymentCapturedConsumerDeps {
  * It goes through the application layer exclusively; the aggregate is never touched directly.
  *
  * Idempotency & failure semantics (at-least-once delivery):
- * - Order already `paid` (legacy) or already `payment_received` (checkout/saga lifecycle, Sprint A1
- *   — Payment Truth Foundation) → SUCCESS (duplicate delivery that slipped past the inbox — the
+ * - Order already `paid` (legacy) or already `payment_received` (checkout/saga lifecycle, Sprint
+ *   A1 — Payment Truth Foundation) → SUCCESS (duplicate delivery that slipped past the inbox — the
  *   effect already holds). Detected via `Order.completePayment`'s own transition-error message for
- *   either terminal-for-payment status.
- * - Order not found → THROW (retryable): `order.placed` and the capture may race across
- *   contexts; the retry schedule absorbs the ordering gap.
- * - Any other business-rule violation (e.g. capture arriving after refund) → THROW: a genuine
- *   anomaly that must surface in the DLQ for operator triage, never silently swallowed.
+ *   either terminal-for-payment state.
+ * - Order not found → THROW (retryable): `order.placed`/`order.created` and the capture may race
+ *   across contexts; the retry schedule absorbs the ordering gap.
+ * - Any other business-rule violation (e.g. capture arriving after refund, or before the order has
+ *   even reached an awaiting-payment status) → THROW: a genuine anomaly that must surface in the
+ *   DLQ for operator triage, never silently swallowed.
  */
 export class PaymentCapturedConsumer implements EventHandler<PaymentCapturedPayload> {
   readonly eventType = "payments.payment_intent.captured";
@@ -49,9 +50,9 @@ export class PaymentCapturedConsumer implements EventHandler<PaymentCapturedPayl
       return;
     }
 
-    // Duplicate effect: the order is already paid (legacy) or already payment_received (checkout/
-    // saga) — idempotent success, not an error. (Pinned by unit tests; the message is
-    // `Order.completePayment`'s own guard for either terminal-for-payment status.)
+    // Duplicate effect: the order already reached its payment-completed state (legacy `paid` or
+    // checkout/saga `payment_received`) — idempotent success, not an error. (Pinned by unit tests;
+    // the message is `Order.completePayment`'s own guard for either terminal-for-payment status.)
     if (
       result.error.code === "BUSINESS_RULE" &&
       (result.error.message.includes('from status "paid"') ||

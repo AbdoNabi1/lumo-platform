@@ -83,7 +83,11 @@ export class InventoryItem extends AggregateRoot<InventoryItemProps> {
     this.recordAdjustment("released", eventId, occurredAt);
   }
 
-  /** Fulfills a reservation (ADR-0013 commit step) — removes it from the ledger and drops on-hand+reserved together. */
+  /**
+   * Commits a reservation — the held stock leaves the warehouse (order fulfilled). On-hand and
+   * reserved both drop by the reservation quantity. The reservation is consumed (removed). This is
+   * the `commit` lifecycle step of ADR-0013 (stock leaves; decrements on-hand).
+   */
   commitReservation(reservationId: string, eventId: string, occurredAt: Date): void {
     const reservation = this.props.reservations.find((r) => r.id.toString() === reservationId);
     if (reservation === undefined) {
@@ -94,13 +98,13 @@ export class InventoryItem extends AggregateRoot<InventoryItemProps> {
     this.recordAdjustment("committed", eventId, occurredAt);
   }
 
-  /** The out-leg of a warehouse-to-warehouse transfer — removes unreserved on-hand stock from this item. */
+  /** Removes available on-hand stock as a transfer's out-leg (this item is the source warehouse). */
   transferOut(quantity: Quantity, eventId: string, occurredAt: Date): void {
     this.props.stockLevel = this.props.stockLevel.remove(quantity.value);
     this.recordAdjustment("transferred_out", eventId, occurredAt);
   }
 
-  /** The in-leg of a warehouse-to-warehouse transfer — receives stock transferred from another item. */
+  /** Receives on-hand stock as a transfer's in-leg (this item is the destination warehouse). */
   transferIn(quantity: Quantity, eventId: string, occurredAt: Date): void {
     this.props.stockLevel = this.props.stockLevel.receive(quantity.value);
     this.recordAdjustment("transferred_in", eventId, occurredAt);

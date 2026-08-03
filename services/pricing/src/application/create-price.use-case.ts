@@ -3,8 +3,8 @@ import type { IdGenerator } from "@platform/contracts";
 import { Money, ProductRef, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
-import { type DomainError, isDomainError } from "@platform/utils";
-import { Price } from "../domain/price";
+import { type DomainError, ValidationError } from "@platform/utils";
+import { Price, type NewPrice } from "../domain/price";
 import type { PriceRepository } from "../domain/price-repository";
 
 export interface CreatePriceInput {
@@ -14,6 +14,7 @@ export interface CreatePriceInput {
   readonly currency: string;
   readonly compareAtMinor?: number;
   readonly costMinor?: number;
+  /** ISO-8601 effective window bounds (optional; a future `effectiveFrom` schedules the price). */
   readonly effectiveFrom?: string;
   readonly effectiveTo?: string;
   readonly taxClassRef?: string;
@@ -29,7 +30,21 @@ export interface CreatePriceDeps {
   readonly idGenerator: IdGenerator;
 }
 
-/** Creates a price for a product within a price list (the price list is referenced by id). Accepts optional compare-at/cost (same currency), effective window, and tax class (Sprint 4.4). */
+function parseDate(
+  value: string | undefined,
+  field: string,
+): Result<Date | undefined, ValidationError> {
+  if (value === undefined) return ok(undefined);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return err(
+      new ValidationError("Invalid price", [{ field, message: "must be an ISO-8601 date" }]),
+    );
+  }
+  return ok(date);
+}
+
+/** Creates a price for a product within a price list (base + optional compare-at/cost, window, tax class). */
 export class CreatePrice implements UseCase<CreatePriceInput, CreatePriceOutput, DomainError> {
   private readonly deps: CreatePriceDeps;
 
@@ -45,40 +60,35 @@ export class CreatePrice implements UseCase<CreatePriceInput, CreatePriceOutput,
 
     let compareAt: Money | undefined;
     if (input.compareAtMinor !== undefined) {
-      const result = Money.create(input.compareAtMinor, input.currency);
-      if (!result.ok) return err(result.error);
-      compareAt = result.value;
+      const r = Money.create(input.compareAtMinor, input.currency);
+      if (!r.ok) return err(r.error);
+      compareAt = r.value;
     }
     let cost: Money | undefined;
     if (input.costMinor !== undefined) {
-      const result = Money.create(input.costMinor, input.currency);
-      if (!result.ok) return err(result.error);
-      cost = result.value;
+      const r = Money.create(input.costMinor, input.currency);
+      if (!r.ok) return err(r.error);
+      cost = r.value;
     }
+    const from = parseDate(input.effectiveFrom, "effectiveFrom");
+    if (!from.ok) return err(from.error);
+    const to = parseDate(input.effectiveTo, "effectiveTo");
+    if (!to.ok) return err(to.error);
+
+    const params: NewPrice = {
+      amount: amount.value,
+      ...(compareAt ? { compareAt } : {}),
+      ...(cost ? { cost } : {}),
+      ...(from.value ? { effectiveFrom: from.value } : {}),
+      ...(to.value ? { effectiveTo: to.value } : {}),
+      ...(input.taxClassRef ? { taxClassRef: input.taxClassRef } : {}),
+    };
 
     return this.deps.unitOfWork.run<Result<CreatePriceOutput, DomainError>>(async (tx) => {
       const id = UniqueEntityId.from(this.deps.idGenerator.generate());
-      let price: Price;
-      try {
-        price = Price.create(id, input.priceListId, product.value, amount.value, {
-          compareAt,
-          cost,
-        });
-        if (input.effectiveFrom !== undefined || input.effectiveTo !== undefined) {
-          price.setEffectiveWindow(
-            input.effectiveFrom !== undefined ? new Date(input.effectiveFrom) : undefined,
-            input.effectiveTo !== undefined ? new Date(input.effectiveTo) : undefined,
-          );
-        }
-        if (input.taxClassRef !== undefined) {
-          price.assignTaxClass(input.taxClassRef);
-        }
-      } catch (error) {
-        if (isDomainError(error)) return err(error);
-        throw error;
-      }
-
-      await this.deps.prices.save(price, tx);
+      const price = Price.create(id, input.priceListId, product.value, params);
+      if (!price.ok) return err(price.error);
+      await this.deps.prices.save(price.value, tx);
       return ok({ id: id.toString() });
     });
   }

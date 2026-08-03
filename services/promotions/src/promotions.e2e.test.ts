@@ -7,9 +7,7 @@ function sequentialIds(): IdGenerator {
   let counter = 0;
   return { generate: () => `id-${(counter += 1)}` };
 }
-
-const clock: Clock = { now: () => new Date("2026-07-13T00:00:00.000Z") };
-
+const clock: Clock = { now: () => new Date("2026-07-12T00:00:00.000Z") };
 function wire() {
   return wirePromotions({
     serializer: new InMemoryEventSerializer(),
@@ -18,65 +16,67 @@ function wire() {
   });
 }
 
-function createInput(overrides: Partial<Record<string, unknown>> = {}) {
-  return {
-    name: "10% off everything",
-    ruleType: "automatic" as const,
-    scope: "cart" as const,
-    targetRefs: [],
-    rewardType: "percentage" as const,
-    rewardValue: 10,
-    stackable: false,
-    priority: 0,
-    startsAt: new Date("2026-01-01T00:00:00.000Z"),
-    usageLimit: 1,
-    ...overrides,
-  };
-}
+const createInput = {
+  name: "10% off $50+",
+  type: "automatic" as const,
+  priority: 5,
+  stackable: true,
+  usageLimit: 2,
+  rules: [
+    {
+      conditions: [{ kind: "cart_subtotal_min" as const, threshold: 5000 }],
+      reward: { kind: "percentage" as const, scope: "cart" as const, value: 10 },
+    },
+  ],
+};
 
 describe("promotions (end to end)", () => {
-  it("runs the full lifecycle: create -> activate -> evaluate -> record usage -> depleted, publishing canonical events", async () => {
+  it("creates, schedules, activates, evaluates and applies — with canonical events", async () => {
     const app = wire();
-    const created = await app.promotions.create(createInput());
+    const created = await app.promotions.create(createInput);
     expect(created.status).toBe(201);
     const id = (created.body as { promotionId: string }).promotionId;
 
-    const activated = await app.promotions.advance({ promotionId: id, toStatus: "active" });
-    expect(activated.status).toBe(200);
+    await app.promotions.schedule({ promotionId: id, startsAt: "2026-07-01T00:00:00.000Z" });
+    const activated = await app.promotions.advance({ promotionId: id, to: "active" });
+    expect((activated.body as { status: string }).status).toBe("active");
 
-    const evaluated = await app.promotions.evaluate({
-      cart: { lines: [], subtotalAmountMinor: 1_000 },
-      customerRef: "customer-1",
+    const evaled = await app.promotions.evaluate({
+      promotionId: id,
+      cartSubtotalMinor: 6000,
+      totalQuantity: 1,
     });
-    expect(evaluated.status).toBe(200);
-    expect((evaluated.body as { determinations: unknown[] }).determinations).toHaveLength(1);
+    expect((evaled.body as { applicable: boolean }).applicable).toBe(true);
 
-    const usage = await app.promotions.recordUsage({ promotionId: id });
-    expect(usage.status).toBe(200);
-    expect((usage.body as { status: string }).status).toBe("depleted");
-
-    expect(await app.drainOutbox()).toBeGreaterThan(0);
-    expect(app.deliveredEventTypes).toContain("promotions.promotion.active");
-    expect(app.deliveredEventTypes).toContain("promotions.promotion.depleted");
+    await app.promotions.apply({ promotionId: id });
+    await app.drainOutbox();
+    expect(app.deliveredEventTypes).toEqual(
+      expect.arrayContaining([
+        "promotions.promotion.created",
+        "promotions.promotion.scheduled",
+        "promotions.promotion.activated",
+        "promotions.promotion.applied",
+      ]),
+    );
   });
 
-  it("rejects an illegal transition (409)", async () => {
+  it("enforces usage limit and rejects invalid input", async () => {
     const app = wire();
-    const created = await app.promotions.create(createInput());
-    const id = (created.body as { promotionId: string }).promotionId;
-    const response = await app.promotions.advance({ promotionId: id, toStatus: "paused" });
-    expect(response.status).toBe(409);
+    const id = (
+      (await app.promotions.create({ ...createInput, usageLimit: 1 })).body as {
+        promotionId: string;
+      }
+    ).promotionId;
+    await app.promotions.advance({ promotionId: id, to: "active" });
+    expect((await app.promotions.apply({ promotionId: id })).status).toBe(200);
+    expect((await app.promotions.apply({ promotionId: id })).status).toBe(409); // limit reached
+    expect((await app.promotions.create({ ...createInput, rules: [] })).status).toBe(422);
   });
 
   it("returns 404 for an unknown promotion", async () => {
     const app = wire();
-    const response = await app.promotions.advance({ promotionId: "missing", toStatus: "active" });
-    expect(response.status).toBe(404);
-  });
-
-  it("rejects an invalid percentage reward (422)", async () => {
-    const app = wire();
-    const response = await app.promotions.create(createInput({ rewardValue: 150 }));
-    expect(response.status).toBe(422);
+    expect((await app.promotions.advance({ promotionId: "missing", to: "active" })).status).toBe(
+      404,
+    );
   });
 });

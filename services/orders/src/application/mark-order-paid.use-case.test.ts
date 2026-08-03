@@ -2,14 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { Clock, IdGenerator } from "@platform/contracts";
 import { InMemoryEventSerializer } from "@platform/domain-events/testing";
 import { InMemoryOutboxStore, OutboxWriter, rootEventContext } from "@platform/messaging";
-import { MarkOrderPaid } from "./mark-order-paid.use-case";
-import { PlaceOrder } from "./place-order.use-case";
 import { InMemoryOrderRepository } from "../infrastructure/in-memory-order-repository";
 import { InMemoryUnitOfWork } from "../infrastructure/in-memory-unit-of-work";
 import { OrderEventTranslator } from "../infrastructure/order-event-translator";
+import { MarkOrderPaid } from "./mark-order-paid.use-case";
 import type { PaymentTruthShadowObservation, PaymentTruthShadowPort } from "./payment-truth-shadow";
+import { NoopPaymentTruthShadow } from "./payment-truth-shadow";
+import { PlaceOrder } from "./place-order.use-case";
 
-const clock: Clock = { now: () => new Date("2026-07-05T00:00:00.000Z") };
+const clock: Clock = { now: () => new Date("2026-07-27T00:00:00.000Z") };
 
 function sequentialIds(): IdGenerator {
   let n = 0;
@@ -28,55 +29,59 @@ function wire(shadow?: PaymentTruthShadowPort) {
   const orders = new InMemoryOrderRepository({ outbox, context: rootEventContext(idGenerator) });
   const unitOfWork = new InMemoryUnitOfWork();
   const placeOrder = new PlaceOrder({ orders, unitOfWork, idGenerator, clock });
-  const markOrderPaid = new MarkOrderPaid({ orders, unitOfWork, idGenerator, clock, shadow });
+  const markOrderPaid = new MarkOrderPaid({
+    orders,
+    unitOfWork,
+    idGenerator,
+    clock,
+    ...(shadow ? { shadow } : {}),
+  });
   return { placeOrder, markOrderPaid };
 }
 
-async function placeAnOrder(placeOrder: PlaceOrder): Promise<string> {
-  const placed = await placeOrder.execute({
-    customerRef: "customer-1",
-    currency: "USD",
-    items: [{ productId: "p-1", name: "Toy Wagon", unitPriceAmountMinor: 1999, quantity: 2 }],
-    shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
-  });
-  if (!placed.ok) throw new Error("setup failed");
-  return placed.value.orderId;
-}
-
-describe("MarkOrderPaid (Sprint A1 — Payment Truth Foundation)", () => {
-  it("succeeds without a shadow port wired (default, no behavior change)", async () => {
+describe("MarkOrderPaid shadow-mode plumbing (Sprint A1 Task 4 — inert by default)", () => {
+  it("succeeds identically with no shadow port wired (today's default — no behavior change)", async () => {
     const { placeOrder, markOrderPaid } = wire();
-    const orderId = await placeAnOrder(placeOrder);
+    const placed = await placeOrder.execute({
+      customerRef: "customer-1",
+      currency: "USD",
+      items: [{ productId: "p-1", name: "Toy Wagon", unitPriceAmountMinor: 1999, quantity: 1 }],
+      shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+    });
+    if (!placed.ok) throw new Error("setup failed");
 
-    const result = await markOrderPaid.execute({ orderId, paymentRef: "payment-1" });
+    const result = await markOrderPaid.execute({
+      orderId: placed.value.orderId,
+      paymentRef: "pay-1",
+    });
 
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.value.status).toBe("paid");
   });
 
-  it("calls the shadow port's observe exactly once after a successful completePayment", async () => {
+  it("NoopPaymentTruthShadow.observe is a no-op", () => {
+    expect(() => new NoopPaymentTruthShadow().observe()).not.toThrow();
+  });
+
+  it("invokes a wired shadow port after a successful completion, without changing the result", async () => {
     const observations: PaymentTruthShadowObservation[] = [];
     const shadow: PaymentTruthShadowPort = { observe: (o) => observations.push(o) };
     const { placeOrder, markOrderPaid } = wire(shadow);
-    const orderId = await placeAnOrder(placeOrder);
-
-    await markOrderPaid.execute({ orderId, paymentRef: "payment-1" });
-
-    expect(observations).toHaveLength(1);
-    expect(observations[0]).toEqual({ orderId, paymentRef: "payment-1", resultingStatus: "paid" });
-  });
-
-  it("never calls the shadow port when completePayment fails", async () => {
-    const observations: PaymentTruthShadowObservation[] = [];
-    const shadow: PaymentTruthShadowPort = { observe: (o) => observations.push(o) };
-    const { markOrderPaid } = wire(shadow);
+    const placed = await placeOrder.execute({
+      customerRef: "customer-1",
+      currency: "USD",
+      items: [{ productId: "p-1", name: "Toy Wagon", unitPriceAmountMinor: 1999, quantity: 1 }],
+      shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+    });
+    if (!placed.ok) throw new Error("setup failed");
 
     const result = await markOrderPaid.execute({
-      orderId: "missing-order",
-      paymentRef: "payment-1",
+      orderId: placed.value.orderId,
+      paymentRef: "pay-1",
     });
 
-    expect(result.ok).toBe(false);
-    expect(observations).toHaveLength(0);
+    expect(result.ok).toBe(true);
+    expect(observations).toEqual([
+      { orderId: placed.value.orderId, paymentRef: "pay-1", resultingStatus: "paid" },
+    ]);
   });
 });

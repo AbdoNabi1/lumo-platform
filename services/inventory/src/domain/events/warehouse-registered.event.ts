@@ -5,7 +5,7 @@ export interface WarehouseRegisteredData {
   readonly name: string;
 }
 
-/** Raised when a new warehouse is registered into the registry. */
+/** Raised when a warehouse (stock location) is registered. */
 export class WarehouseRegistered extends DomainEvent {
   readonly eventName = "inventory.warehouse.registered";
   readonly data: WarehouseRegisteredData;

@@ -1,5 +1,6 @@
 import { ValueObject } from "@platform/domain";
 
+/** The full notification delivery lifecycle. Status is a closed set of internal states — never input. */
 export type NotificationStatusValue =
   | "created"
   | "queued"
@@ -7,24 +8,23 @@ export type NotificationStatusValue =
   | "delivered"
   | "failed"
   | "retrying"
-  | "dead_letter"
   | "cancelled"
-  | "expired";
+  | "expired"
+  | "dead_letter";
 
-/** The validated lifecycle transition table (Sprint 4.12). */
+/** Allowed lifecycle transitions (explicit + validated). Terminal: delivered/cancelled/expired/dead_letter. */
 const TRANSITIONS: Readonly<Record<NotificationStatusValue, readonly NotificationStatusValue[]>> = {
-  created: ["queued", "cancelled"],
-  queued: ["sent", "cancelled"],
-  sent: ["delivered", "failed"],
+  created: ["queued", "cancelled", "expired"],
+  queued: ["sent", "failed", "cancelled", "expired"],
+  sent: ["delivered", "failed", "expired"],
   delivered: [],
-  failed: ["retrying", "dead_letter", "expired"],
-  retrying: ["sent", "dead_letter", "expired"],
-  dead_letter: [],
+  failed: ["retrying", "dead_letter", "cancelled", "expired"],
+  retrying: ["queued", "cancelled", "expired"],
   cancelled: [],
   expired: [],
+  dead_letter: [],
 };
 
-/** Whether a transition from `from` to `to` is allowed by the notification lifecycle's transition table. */
 export function canTransitionNotification(
   from: NotificationStatusValue,
   to: NotificationStatusValue,
@@ -36,7 +36,7 @@ interface NotificationStatusProps {
   readonly value: NotificationStatusValue;
 }
 
-/** The lifecycle state of a notification (a closed set of internal states; not external input). */
+/** The lifecycle state of a notification. */
 export class NotificationStatus extends ValueObject<NotificationStatusProps> {
   static created(): NotificationStatus {
     return new NotificationStatus({ value: "created" });

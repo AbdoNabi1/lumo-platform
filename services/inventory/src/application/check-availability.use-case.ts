@@ -1,17 +1,27 @@
 import type { UseCase } from "@platform/application";
-import { ProductRef } from "@platform/domain";
-import { err, ok, type Result } from "@platform/types";
-import { type DomainError, NotFoundError } from "@platform/utils";
+import { ok, type Result } from "@platform/types";
+import type { DomainError } from "@platform/utils";
 import type { InventoryItemRepository } from "../domain/inventory-item-repository";
-import { WarehouseId } from "../domain/value-objects/warehouse-id";
 
 export interface CheckAvailabilityInput {
-  readonly productId: string;
+  readonly productIds: readonly string[];
+}
+
+export interface WarehouseAvailability {
   readonly warehouseId: string;
+  readonly available: number;
+}
+
+export interface ProductAvailability {
+  readonly productId: string;
+  /** Sum of `available` (onHand - reserved) across every warehouse carrying this product. */
+  readonly available: number;
+  /** Per-warehouse breakdown — a reservation activity picks one from here (Inventory owns no routing rule). */
+  readonly byWarehouse: readonly WarehouseAvailability[];
 }
 
 export interface CheckAvailabilityOutput {
-  readonly available: number;
+  readonly availability: readonly ProductAvailability[];
 }
 
 export interface CheckAvailabilityDeps {
@@ -19,40 +29,31 @@ export interface CheckAvailabilityDeps {
 }
 
 /**
- * Read-only availability lookup for a product at a warehouse.
- *
- * NOTE (evidence gap, disclosed per the Recovery Implementation Methodology): no Sprint 1.2, 4.3,
- * or 7.0 report individually names `CheckAvailability` — `PATCH_OWNERSHIP_MATRIX_V5.md` groups it
- * with `list-inventory-items.use-case.ts` as "Sprint 7.0 (generic list, inferred)", Medium
- * confidence. Reconstructed here as a thin read using the existing `findByProductAndWarehouse`
- * port method (no new port surface), consistent with the repo's established use-case shape.
+ * Pure read — the cross-warehouse available-stock aggregate for a set of products. No reservation,
+ * no mutation, no domain event. This is the fact another context (e.g. Checkout) is entitled to
+ * ask Inventory; the warehouse a fulfillment ultimately picks from is a separate (Fulfillment-owned)
+ * concern, not decided here.
  */
 export class CheckAvailability implements UseCase<
   CheckAvailabilityInput,
   CheckAvailabilityOutput,
   DomainError
 > {
-  private readonly deps: CheckAvailabilityDeps;
-
-  constructor(deps: CheckAvailabilityDeps) {
-    this.deps = deps;
-  }
+  constructor(private readonly deps: CheckAvailabilityDeps) {}
 
   async execute(
     input: CheckAvailabilityInput,
   ): Promise<Result<CheckAvailabilityOutput, DomainError>> {
-    const product = ProductRef.create(input.productId);
-    if (!product.ok) return err(product.error);
-    const warehouse = WarehouseId.create(input.warehouseId);
-    if (!warehouse.ok) return err(warehouse.error);
-
-    const item = await this.deps.items.findByProductAndWarehouse(
-      product.value.value,
-      warehouse.value.value,
-    );
-    if (item === null) {
-      return err(new NotFoundError("Inventory item not found"));
+    const availability: ProductAvailability[] = [];
+    for (const productId of input.productIds) {
+      const items = await this.deps.items.findByProduct(productId);
+      const byWarehouse = items.map((item) => ({
+        warehouseId: item.warehouseId.value,
+        available: item.stockLevel.available,
+      }));
+      const available = byWarehouse.reduce((sum, w) => sum + w.available, 0);
+      availability.push({ productId, available, byWarehouse });
     }
-    return ok({ available: item.stockLevel.available });
+    return ok({ availability });
   }
 }

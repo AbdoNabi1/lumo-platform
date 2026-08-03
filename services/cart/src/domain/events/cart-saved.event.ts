@@ -1,11 +1,10 @@
 import { DomainEvent, type DomainEventProps } from "@platform/domain";
 
 export interface CartSavedData {
-  readonly customerRef?: string;
-  readonly lineCount: number;
+  readonly ownerRef: string;
 }
 
-/** Raised when an active cart is set aside ("save for later"). */
+/** Raised when a cart is parked for later (save for later). */
 export class CartSaved extends DomainEvent {
   readonly eventName = "cart.saved";
   readonly data: CartSavedData;

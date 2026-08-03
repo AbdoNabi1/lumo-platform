@@ -1,68 +1,57 @@
-import type { PaymentIntentRequest, PaymentProvider, ProviderIntent } from "@platform/contracts";
 import type {
   FinancePort,
   NotificationPort,
   OrdersPort,
+  PaymentProvider,
   ProcessedWebhookStore,
 } from "../application/ports";
 
 /**
- * Offline in-memory stub adapters for the PSP (`PaymentProvider`, `@platform/contracts`) + the 3
- * reference-only outbound ports. Production swaps these for the real per-tenant PSP adapters
- * (`@platform/psp-<provider>`) + context adapters at the composition root — unchanged interface.
+ * Deterministic in-memory stubs for the Payments outbound ports — stand-ins for the real PSP/Orders/Finance/
+ * Notifications adapters (or the ADR-0012 saga activities) that own the work. They let the Payments slice run
+ * + be tested offline; production swaps them at the composition root. They contain no business logic Payments
+ * owns; the PSP stub is deliberately provider-agnostic (no provider-specific behaviour).
  */
+
 export class InMemoryPaymentProvider implements PaymentProvider {
-  private counter = 0;
-
-  async createIntent(request: PaymentIntentRequest): Promise<ProviderIntent> {
-    this.counter += 1;
-    return { providerIntentId: `psp-intent-${request.orderRef}-${this.counter}` };
+  async createIntent(request: {
+    readonly orderRef: string;
+  }): Promise<{ providerIntentId: string; clientHandle?: string }> {
+    return { providerIntentId: `pi_${request.orderRef}` };
   }
-
-  async capture(): Promise<void> {
-    // Offline stub: no-op. Truth arrives via the webhook, per ADR-0012.
-  }
-
-  async cancel(): Promise<void> {
-    // Idempotent no-op offline stub.
-  }
-
-  async refund(): Promise<void> {
-    // Offline stub: no-op.
-  }
-
+  async capture(): Promise<void> {}
+  async cancel(): Promise<void> {}
+  async refund(): Promise<void> {}
   async verifyWebhook(): Promise<boolean> {
     return true;
   }
 }
 
-export class InMemoryOrdersAdapter implements OrdersPort {
-  async reportPaymentOutcome(): Promise<void> {
-    // Offline stub: no-op. Production swaps this for the Orders adapter.
+export class InMemoryOrdersPort implements OrdersPort {
+  readonly notified: { orderRef: string; outcome: string }[] = [];
+  async notifyPaymentOutcome(input: { orderRef: string; outcome: string }): Promise<void> {
+    this.notified.push({ orderRef: input.orderRef, outcome: input.outcome });
   }
 }
 
-export class InMemoryFinanceAdapter implements FinancePort {
-  async recordPaymentEvent(): Promise<void> {
-    // Offline stub: no-op. Production swaps this for the Finance adapter.
+export class InMemoryFinancePort implements FinancePort {
+  readonly recorded: { orderRef: string; kind: string }[] = [];
+  async recordPayment(input: { orderRef: string; kind: string }): Promise<void> {
+    this.recorded.push({ orderRef: input.orderRef, kind: input.kind });
   }
 }
 
-export class InMemoryNotificationAdapter implements NotificationPort {
-  async notify(): Promise<void> {
-    // Offline stub: no-op. Production swaps this for the Notifications adapter.
-  }
+export class InMemoryNotificationPort implements NotificationPort {
+  async notify(): Promise<void> {}
 }
 
-/** Replay-safe webhook dedup — in-memory `Set` keyed `(provider, eventId)`. Prisma-backed store supersedes this in production (unique `(tenant, provider, event)`). */
+/** In-memory webhook idempotency: the first claim of a `(provider, eventId)` wins; replays return false. */
 export class InMemoryProcessedWebhookStore implements ProcessedWebhookStore {
-  private readonly processed = new Set<string>();
-
-  async hasProcessed(provider: string, eventId: string): Promise<boolean> {
-    return this.processed.has(`${provider}:${eventId}`);
-  }
-
-  async markProcessed(provider: string, eventId: string): Promise<void> {
-    this.processed.add(`${provider}:${eventId}`);
+  private readonly seen = new Set<string>();
+  async claim(provider: string, webhookEventId: string): Promise<boolean> {
+    const key = `${provider}:${webhookEventId}`;
+    if (this.seen.has(key)) return false;
+    this.seen.add(key);
+    return true;
   }
 }

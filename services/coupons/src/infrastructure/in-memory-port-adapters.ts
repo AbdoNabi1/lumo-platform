@@ -1,19 +1,18 @@
 import type { PromotionsPort } from "../application/ports";
 
 /**
- * Offline in-memory stub adapter for `PromotionsPort`. Production swaps this for a real cross-context
- * adapter at the composition root (deferred to a later phase, per the report's own G-39 note) —
- * unchanged interface. Defaults to "always active" so the in-memory demo/e2e flow can redeem freely.
+ * In-memory {@link PromotionsPort}: reports whether an authorized promotion is active. The stub treats all
+ * promotions as active unless explicitly deactivated (tests toggle via `deactivate`). Production swaps a real
+ * adapter that reads Promotions.
  */
 export class InMemoryPromotionsPort implements PromotionsPort {
-  private readonly inactivePromotionRefs = new Set<string>();
+  private readonly inactive = new Set<string>();
 
-  /** Test/demo seam — marks a promotion as inactive so `RedeemCoupon` rejects it. */
-  markInactive(promotionRef: string): void {
-    this.inactivePromotionRefs.add(promotionRef);
+  deactivate(promotionRef: string): void {
+    this.inactive.add(promotionRef);
   }
 
-  async isActive(promotionRef: string): Promise<boolean> {
-    return !this.inactivePromotionRefs.has(promotionRef);
+  async isActive(promotionRef: string): Promise<{ readonly active: boolean }> {
+    return { active: !this.inactive.has(promotionRef) };
   }
 }

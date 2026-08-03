@@ -1,10 +1,10 @@
 import { DomainEvent, type DomainEventProps } from "@platform/domain";
 
 export interface CartLockedData {
-  readonly customerRef?: string;
+  readonly ownerRef: string;
 }
 
-/** Raised when a cart is locked (e.g. while checkout is in progress) — blocks further modification. */
+/** Raised when a cart is locked for checkout (frozen against edits). */
 export class CartLocked extends DomainEvent {
   readonly eventName = "cart.locked";
   readonly data: CartLockedData;

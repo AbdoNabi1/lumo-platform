@@ -1,12 +1,11 @@
 import { Money, UniqueEntityId } from "@platform/domain";
 import type { Result } from "@platform/types";
 import { UnexpectedError } from "@platform/utils";
-import { Order } from "../domain/order";
+import { Order, type OrderTotalsSnapshot } from "../domain/order";
 import { OrderEvent, type OrderEventType } from "../domain/order-event";
 import { OrderItem } from "../domain/order-item";
 import { AddressSnapshot } from "../domain/value-objects/address-snapshot";
 import { OrderNumber } from "../domain/value-objects/order-number";
-import { OrderTotalsSnapshot } from "../domain/value-objects/order-totals-snapshot";
 import { ProductSnapshot } from "../domain/value-objects/product-snapshot";
 
 /** Row shapes (structural — matches the Prisma payloads without importing Prisma types). */
@@ -18,8 +17,8 @@ export interface OrderRow {
   readonly checkoutRef: string | null;
   readonly paymentRef: string | null;
   readonly fulfillmentRef: string | null;
-  readonly billingAddress: OrderAddressRow | null;
-  readonly totals: OrderTotalsJson | null;
+  readonly billingAddress: unknown;
+  readonly totals: unknown;
   readonly version: number;
 }
 export interface OrderItemRow {
@@ -39,14 +38,6 @@ export interface OrderAddressRow {
   readonly city: string;
   readonly postalCode: string;
   readonly country: string;
-}
-export interface OrderTotalsJson {
-  readonly subtotalMinor: number;
-  readonly taxMinor: number;
-  readonly shippingMinor: number;
-  readonly discountMinor: number;
-  readonly totalMinor: number;
-  readonly currency: string;
 }
 
 /** Unwraps a VO `Result`; a failure here means the row violates a domain invariant (corrupt data). */
@@ -89,6 +80,8 @@ export class OrderMapper {
         event.occurredAt,
       ),
     );
+    const billing = OrderMapper.readAddress(row.billingAddress);
+    const totals = OrderMapper.readTotals(row.totals);
     return Order.reconstitute(
       UniqueEntityId.from(row.id),
       must(OrderNumber.create(row.orderNumber), "order number"),
@@ -102,58 +95,72 @@ export class OrderMapper {
       history,
       row.version,
       {
-        billingAddress:
-          row.billingAddress === null
-            ? undefined
-            : must(
+        ...(billing
+          ? {
+              billingAddress: must(
                 AddressSnapshot.create(
-                  row.billingAddress.line1,
-                  row.billingAddress.city,
-                  row.billingAddress.postalCode,
-                  row.billingAddress.country,
+                  billing.line1,
+                  billing.city,
+                  billing.postalCode,
+                  billing.country,
                 ),
                 "billing address",
               ),
-        totals: row.totals === null ? undefined : OrderTotalsSnapshot.create(row.totals),
-        checkoutRef: row.checkoutRef ?? undefined,
-        paymentRef: row.paymentRef ?? undefined,
-        fulfillmentRef: row.fulfillmentRef ?? undefined,
+            }
+          : {}),
+        ...(row.checkoutRef !== null ? { checkoutRef: row.checkoutRef } : {}),
+        ...(totals ? { totals } : {}),
+        ...(row.paymentRef !== null ? { paymentRef: row.paymentRef } : {}),
+        ...(row.fulfillmentRef !== null ? { fulfillmentRef: row.fulfillmentRef } : {}),
       },
     );
   }
 
+  private static readAddress(
+    value: unknown,
+  ): { line1: string; city: string; postalCode: string; country: string } | null {
+    if (value === null || typeof value !== "object" || !("line1" in value)) return null;
+    return value as { line1: string; city: string; postalCode: string; country: string };
+  }
+
+  private static readTotals(value: unknown): OrderTotalsSnapshot | null {
+    if (value === null || typeof value !== "object" || !("grandTotalMinor" in value)) return null;
+    return value as OrderTotalsSnapshot;
+  }
+
   static toOrderRow(order: Order, tenantId: string) {
+    const b = order.billingAddress;
+    const t = order.totals;
     return {
       id: order.id.toString(),
       tenantId,
       orderNumber: order.orderNumber.value,
       customerRef: order.customerRef,
       currency: order.currency,
-      checkoutRef: order.checkoutRef ?? null,
-      paymentRef: order.paymentRef ?? null,
-      fulfillmentRef: order.fulfillmentRef ?? null,
+      checkoutRef: order.checkoutRef,
+      paymentRef: order.paymentRef,
+      fulfillmentRef: order.fulfillmentRef,
       billingAddress:
-        order.billingAddress === undefined
-          ? null
-          : {
-              line1: order.billingAddress.line1,
-              city: order.billingAddress.city,
-              postalCode: order.billingAddress.postalCode,
-              country: order.billingAddress.country,
-            },
+        b === null
+          ? {}
+          : { line1: b.line1, city: b.city, postalCode: b.postalCode, country: b.country },
       totals:
-        order.totals === undefined
-          ? null
+        t === null
+          ? {}
           : {
-              subtotalMinor: order.totals.subtotalMinor,
-              taxMinor: order.totals.taxMinor,
-              shippingMinor: order.totals.shippingMinor,
-              discountMinor: order.totals.discountMinor,
-              totalMinor: order.totals.totalMinor,
-              currency: order.totals.currency,
+              subtotalMinor: t.subtotalMinor,
+              taxMinor: t.taxMinor,
+              shippingMinor: t.shippingMinor,
+              discountMinor: t.discountMinor,
+              grandTotalMinor: t.grandTotalMinor,
             },
       version: 1, // first persisted version; reconstitution reads it back
     };
+  }
+
+  /** Mutable state written on the optimistic-locking update path (payment/fulfillment refs). */
+  static toOrderUpdate(order: Order) {
+    return { paymentRef: order.paymentRef, fulfillmentRef: order.fulfillmentRef };
   }
 
   static toItemRows(order: Order, tenantId: string) {

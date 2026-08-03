@@ -6,7 +6,7 @@ import { CheckoutFailed } from "../domain/events/checkout-failed.event";
 import { CheckoutLocked } from "../domain/events/checkout-locked.event";
 import { CheckoutRecalculated } from "../domain/events/checkout-recalculated.event";
 
-/** Maps Checkout domain events to integration events (`CHECKOUT_PUBLISHED_EVENTS`, 5 types). */
+/** Maps Checkout domain events to integration events. */
 export class CheckoutEventTranslator implements IntegrationEventTranslator {
   translate(event: DomainEvent): IntegrationEventDescriptor | undefined {
     if (event instanceof CheckoutCompleted) {
@@ -53,11 +53,15 @@ export class CheckoutEventTranslator implements IntegrationEventTranslator {
   }
 }
 
-/** Published-event contract for the Checkout context (validated fail-closed by `checkoutModule()`). */
-export const CHECKOUT_PUBLISHED_EVENTS: readonly string[] = [
+/**
+ * The canonical integration events Checkout publishes (runtime-verified by `checkoutModule`). Every type
+ * is `<context>.<aggregate>.<event>`. Checkout publishes orchestration/lifecycle facts only — it emits no
+ * stock, price, tax, order or payment events (those belong to the owning contexts).
+ */
+export const CHECKOUT_PUBLISHED_EVENTS = [
   "checkout.checkout_session.completed",
   "checkout.checkout_session.failed",
   "checkout.checkout_session.recalculated",
   "checkout.checkout_session.locked",
   "checkout.checkout_session.expired",
-];
+] as const;

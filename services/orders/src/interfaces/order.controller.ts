@@ -2,12 +2,11 @@ import type {
   CreateOrderFromCheckout,
   CreateOrderFromCheckoutInput,
 } from "../application/create-order-from-checkout.use-case";
-import type { GetOrder, GetOrderInput } from "../application/get-order.use-case";
 import type { MarkOrderPaid, MarkOrderPaidInput } from "../application/mark-order-paid.use-case";
 import type {
   AdvanceOrder,
   AdvanceOrderInput,
-  OrderIdInput,
+  OrderRef,
   RequestFulfillment,
   RequestPaymentCapture,
 } from "../application/order-lifecycle.use-cases";
@@ -19,11 +18,10 @@ export interface OrderControllerDeps {
   readonly placeOrder: PlaceOrder;
   readonly markOrderPaid: MarkOrderPaid;
   readonly refundOrder: RefundOrder;
-  readonly createOrderFromCheckout: CreateOrderFromCheckout;
+  readonly createFromCheckout: CreateOrderFromCheckout;
   readonly advanceOrder: AdvanceOrder;
   readonly requestPaymentCapture: RequestPaymentCapture;
   readonly requestFulfillment: RequestFulfillment;
-  readonly getOrder: GetOrder;
 }
 
 /** Framework-agnostic interface boundary for order use-cases (no HTTP server). */
@@ -47,22 +45,18 @@ export class OrderController {
   }
 
   async createFromCheckout(input: CreateOrderFromCheckoutInput): Promise<ControllerResponse> {
-    return present(await this.deps.createOrderFromCheckout.execute(input), 201);
+    return present(await this.deps.createFromCheckout.execute(input), 201);
   }
 
   async advance(input: AdvanceOrderInput): Promise<ControllerResponse> {
     return present(await this.deps.advanceOrder.execute(input), 200);
   }
 
-  async requestPaymentCapture(input: OrderIdInput): Promise<ControllerResponse> {
+  async requestPayment(input: OrderRef): Promise<ControllerResponse> {
     return present(await this.deps.requestPaymentCapture.execute(input), 200);
   }
 
-  async requestFulfillment(input: OrderIdInput): Promise<ControllerResponse> {
+  async requestFulfillment(input: OrderRef): Promise<ControllerResponse> {
     return present(await this.deps.requestFulfillment.execute(input), 200);
-  }
-
-  async getOrder(input: GetOrderInput): Promise<ControllerResponse> {
-    return present(await this.deps.getOrder.execute(input), 200);
   }
 }

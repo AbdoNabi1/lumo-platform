@@ -1,61 +1,54 @@
 import { ValueObject } from "@platform/domain";
-import type { CheckoutItem } from "./checkout-item";
 
-interface CheckoutTotalsProps {
+export interface CheckoutTotalsProps {
   readonly subtotalMinor: number;
   readonly taxMinor: number;
   readonly shippingMinor: number;
   readonly discountMinor: number;
-  readonly totalMinor: number;
-  readonly currency: string;
+  readonly grandTotalMinor: number;
 }
 
 /**
- * The session's assembled totals — a **sum of stored snapshots** (subtotal from `CheckoutItem`
- * lines, tax/shipping/discount from their respective request-and-store snapshots). Never computes
- * tax, shipping rates, or discounts itself (those stay Finance/Shipping/Promotions' jobs).
+ * The assembled checkout totals. Checkout **assembles** these by summing the snapshots it was given
+ * (item subtotals + tax snapshot + shipping snapshot − promotion snapshot). It does NOT calculate tax
+ * or shipping — those snapshots come from Finance/Shipping via the checkout ports.
  */
 export class CheckoutTotals extends ValueObject<CheckoutTotalsProps> {
-  static assemble(
-    items: readonly CheckoutItem[],
-    taxMinor: number,
-    shippingMinor: number,
-    discountMinor: number,
-    currency: string,
-  ): CheckoutTotals {
-    const subtotalMinor = items.reduce((sum, item) => sum + item.lineTotalMinor, 0);
-    const totalMinor = Math.max(0, subtotalMinor + taxMinor + shippingMinor - discountMinor);
-    return new CheckoutTotals({
-      subtotalMinor,
-      taxMinor,
-      shippingMinor,
-      discountMinor,
-      totalMinor,
-      currency,
-    });
+  /** Assembles totals from the component snapshots. `grandTotal = subtotal + tax + shipping − discount`. */
+  static assemble(input: {
+    readonly subtotalMinor: number;
+    readonly taxMinor: number;
+    readonly shippingMinor: number;
+    readonly discountMinor: number;
+  }): CheckoutTotals {
+    const grandTotalMinor = Math.max(
+      0,
+      input.subtotalMinor + input.taxMinor + input.shippingMinor - input.discountMinor,
+    );
+    return new CheckoutTotals({ ...input, grandTotalMinor });
+  }
+
+  static from(props: CheckoutTotalsProps): CheckoutTotals {
+    return new CheckoutTotals(props);
   }
 
   get subtotalMinor(): number {
     return this.props.subtotalMinor;
   }
-
   get taxMinor(): number {
     return this.props.taxMinor;
   }
-
   get shippingMinor(): number {
     return this.props.shippingMinor;
   }
-
   get discountMinor(): number {
     return this.props.discountMinor;
   }
-
-  get totalMinor(): number {
-    return this.props.totalMinor;
+  get grandTotalMinor(): number {
+    return this.props.grandTotalMinor;
   }
 
-  get currency(): string {
-    return this.props.currency;
+  toJSON(): CheckoutTotalsProps {
+    return { ...this.props };
   }
 }

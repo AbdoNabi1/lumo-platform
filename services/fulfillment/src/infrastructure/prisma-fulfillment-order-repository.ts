@@ -1,7 +1,6 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
 import { ConcurrencyError } from "@platform/utils";
-import type { Prisma } from "@prisma/client";
 import type { FulfillmentOrder } from "../domain/fulfillment-order";
 import type { FulfillmentOrderRepository } from "../domain/fulfillment-order-repository";
 import { FulfillmentOrderMapper } from "./fulfillment-order.mapper";
@@ -15,10 +14,9 @@ export interface PrismaFulfillmentOrderRepositoryDeps {
 }
 
 /**
- * Production `FulfillmentOrderRepository` on the `fulfillment` schema. Attempts are append-only
- * (`skipDuplicates`, PK = entity id — the observability trail is never rewritten). Optimistic
- * locking + same-transaction outbox per ADR-0003. Carrier data is a carrier-agnostic reference
- * only — no provider-specific columns.
+ * Production `FulfillmentOrderRepository` on the `fulfillment` schema. Optimistic locking + same-transaction
+ * outbox per ADR-0003. The composite state (items/packages/attempts/carrier ref) is stored as JSONB on the
+ * single row — read as a unit, so no child-table churn.
  */
 export class PrismaFulfillmentOrderRepository implements FulfillmentOrderRepository {
   private readonly deps: PrismaFulfillmentOrderRepositoryDeps;
@@ -27,71 +25,33 @@ export class PrismaFulfillmentOrderRepository implements FulfillmentOrderReposit
     this.deps = deps;
   }
 
-  async save(fulfillmentOrder: FulfillmentOrder, tx?: unknown): Promise<void> {
+  async save(order: FulfillmentOrder, tx?: unknown): Promise<void> {
     const client = this.requireTx(tx);
     const tenantId = this.deps.tenantId;
-    const fulfillmentOrderId = fulfillmentOrder.id.toString();
-    const row = FulfillmentOrderMapper.toRow(fulfillmentOrder, tenantId);
+    const id = order.id.toString();
 
-    if (fulfillmentOrder.version === 0) {
-      await client.fulfillmentOrder.create({
-        data: {
-          ...row,
-          items: row.items as Prisma.InputJsonValue,
-          carrierReference: row.carrierReference as Prisma.InputJsonValue,
-          packages: row.packages as Prisma.InputJsonValue,
-        },
-      });
+    if (order.version === 0) {
+      await client.fulfillmentOrder.create({ data: FulfillmentOrderMapper.toRow(order, tenantId) });
     } else {
       const updated = await client.fulfillmentOrder.updateMany({
-        where: { id: fulfillmentOrderId, tenantId, version: fulfillmentOrder.version },
-        data: {
-          status: row.status,
-          carrierReference: row.carrierReference as Prisma.InputJsonValue,
-          trackingNumber: row.trackingNumber,
-          packages: row.packages as Prisma.InputJsonValue,
-          deliveredAt: row.deliveredAt,
-          version: { increment: 1 },
-        },
+        where: { id, tenantId, version: order.version },
+        data: { ...FulfillmentOrderMapper.toUpdate(order), version: { increment: 1 } },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(
-          `FulfillmentOrder ${fulfillmentOrderId} was modified concurrently (expected version ${fulfillmentOrder.version})`,
+          `FulfillmentOrder ${id} was modified concurrently (expected version ${order.version})`,
         );
       }
     }
-
-    const attempts = FulfillmentOrderMapper.toAttemptRows(fulfillmentOrder, tenantId);
-    if (attempts.length > 0) {
-      await client.fulfillmentAttempt.createMany({ data: attempts, skipDuplicates: true });
-    }
-
-    await this.deps.outbox.write(fulfillmentOrder.pullDomainEvents(), this.deps.context, client);
+    await this.deps.outbox.write(order.pullDomainEvents(), this.deps.context, client);
   }
 
   async findById(id: string, tx?: unknown): Promise<FulfillmentOrder | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.fulfillmentOrder.findFirst({
       where: { id, tenantId: this.deps.tenantId },
-      include: { attempts: { orderBy: { occurredAt: "asc" } } },
     });
-    if (row === null) return null;
-    return FulfillmentOrderMapper.toDomain(
-      {
-        ...row,
-        items: row.items as unknown as { productRef: string; quantity: number }[],
-        carrierReference: row.carrierReference as unknown as {
-          carrier: string;
-          carrierShipmentId: string;
-        },
-        packages: row.packages as unknown as {
-          reference: string;
-          itemRefs: readonly string[];
-          weightGrams: number;
-        }[],
-      },
-      row.attempts,
-    );
+    return row === null ? null : FulfillmentOrderMapper.toDomain(row);
   }
 
   private requireTx(tx: unknown): TransactionClient {

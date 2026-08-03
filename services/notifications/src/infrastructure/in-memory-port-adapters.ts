@@ -1,66 +1,48 @@
 import type {
+  DeliveryRequest,
+  DeliveryResult,
   EmailProviderPort,
   ProcessedProviderCallbackStore,
-  ProviderSendRequest,
-  ProviderSendResult,
   PushProviderPort,
   SmsProviderPort,
   WebhookProviderPort,
 } from "../application/ports";
 
 /**
- * Offline in-memory stub adapters for the 4 outbound provider ports + the callback dedup store.
- * Production swaps these for the real per-tenant provider adapters (`@platform/notify-<provider>`)
- * at the composition root — unchanged interface. No real providers here, per the report's own
- * "in-memory stubs only" scope.
+ * A single in-memory provider stub. Idempotency-key aware — a repeated `send` with the same key returns the
+ * first result (retry-safe), mirroring a real provider. Records every accepted request for inspection/tests.
+ * No provider-specific logic; production swaps a real adapter per channel.
  */
-function stubProvider(prefix: string) {
-  let counter = 0;
-  return {
-    async send(request: ProviderSendRequest): Promise<ProviderSendResult> {
-      counter += 1;
-      return { providerRef: `${prefix}-${request.recipientRef}-${counter}` };
-    },
-  };
-}
+class InMemoryProvider {
+  readonly sent: DeliveryRequest[] = [];
+  private readonly seen = new Map<string, DeliveryResult>();
+  private counter = 0;
 
-export class InMemoryEmailProvider implements EmailProviderPort {
-  private readonly stub = stubProvider("email");
-  send(request: ProviderSendRequest): Promise<ProviderSendResult> {
-    return this.stub.send(request);
+  async send(request: DeliveryRequest): Promise<DeliveryResult> {
+    const existing = this.seen.get(request.idempotencyKey);
+    if (existing !== undefined) return existing;
+    this.sent.push(request);
+    const result: DeliveryResult = {
+      accepted: true,
+      providerMessageId: `pmsg_${(this.counter += 1)}`,
+    };
+    this.seen.set(request.idempotencyKey, result);
+    return result;
   }
 }
 
-export class InMemorySmsProvider implements SmsProviderPort {
-  private readonly stub = stubProvider("sms");
-  send(request: ProviderSendRequest): Promise<ProviderSendResult> {
-    return this.stub.send(request);
-  }
-}
+export class InMemoryEmailProviderPort extends InMemoryProvider implements EmailProviderPort {}
+export class InMemorySmsProviderPort extends InMemoryProvider implements SmsProviderPort {}
+export class InMemoryPushProviderPort extends InMemoryProvider implements PushProviderPort {}
+export class InMemoryWebhookProviderPort extends InMemoryProvider implements WebhookProviderPort {}
 
-export class InMemoryPushProvider implements PushProviderPort {
-  private readonly stub = stubProvider("push");
-  send(request: ProviderSendRequest): Promise<ProviderSendResult> {
-    return this.stub.send(request);
-  }
-}
-
-export class InMemoryWebhookProvider implements WebhookProviderPort {
-  private readonly stub = stubProvider("webhook");
-  send(request: ProviderSendRequest): Promise<ProviderSendResult> {
-    return this.stub.send(request);
-  }
-}
-
-/** Replay-safe provider-callback dedup — in-memory `Set` keyed `(provider, callbackId)`. Prisma-backed store supersedes this in production (unique `(tenant, provider, callback_id)`). */
+/** In-memory {@link ProcessedProviderCallbackStore}: first `(provider, callbackId)` claims; replays return false. */
 export class InMemoryProcessedProviderCallbackStore implements ProcessedProviderCallbackStore {
-  private readonly processed = new Set<string>();
-
-  async hasProcessed(provider: string, callbackId: string): Promise<boolean> {
-    return this.processed.has(`${provider}:${callbackId}`);
-  }
-
-  async markProcessed(provider: string, callbackId: string): Promise<void> {
-    this.processed.add(`${provider}:${callbackId}`);
+  private readonly seen = new Set<string>();
+  async claim(provider: string, callbackId: string): Promise<boolean> {
+    const key = `${provider}:${callbackId}`;
+    if (this.seen.has(key)) return false;
+    this.seen.add(key);
+    return true;
   }
 }

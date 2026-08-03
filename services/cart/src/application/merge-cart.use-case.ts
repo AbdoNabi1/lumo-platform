@@ -7,15 +7,15 @@ import { type DomainError, NotFoundError } from "@platform/utils";
 import type { CartRepository } from "../domain/cart-repository";
 
 export interface MergeGuestCartInput {
-  /** The target (customer) cart's id, receiving the merged lines. */
-  readonly targetCartId: string;
-  /** The source (guest) cart's id, merged in and left untouched (never deleted here). */
-  readonly sourceCartId: string;
+  readonly customerCartId: string;
+  readonly guestCartId: string;
+  /** Optional: bind the customer cart to this customer as part of the merge (guest → customer). */
+  readonly customerRef?: string;
 }
 
 export interface MergeGuestCartOutput {
   readonly cartId: string;
-  readonly totalAmountMinor: number;
+  readonly lineCount: number;
 }
 
 export interface MergeGuestCartDeps {
@@ -25,7 +25,10 @@ export interface MergeGuestCartDeps {
   readonly clock: Clock;
 }
 
-/** Merges a guest cart's lines into a customer's cart (e.g. on login). Same-currency only. */
+/**
+ * Merges a guest cart's lines into a customer cart (guest → customer), then abandons the guest cart.
+ * Cart only moves references + snapshots — no pricing/inventory recomputation.
+ */
 export class MergeGuestCart implements UseCase<
   MergeGuestCartInput,
   MergeGuestCartOutput,
@@ -39,27 +42,25 @@ export class MergeGuestCart implements UseCase<
 
   async execute(input: MergeGuestCartInput): Promise<Result<MergeGuestCartOutput, DomainError>> {
     return this.deps.unitOfWork.run<Result<MergeGuestCartOutput, DomainError>>(async (tx) => {
-      const target = await this.deps.carts.findById(input.targetCartId, tx);
-      if (target === null) {
-        return err(new NotFoundError("Target cart not found"));
-      }
-      const source = await this.deps.carts.findById(input.sourceCartId, tx);
-      if (source === null) {
-        return err(new NotFoundError("Source cart not found"));
-      }
+      const customerCart = await this.deps.carts.findById(input.customerCartId, tx);
+      if (customerCart === null) return err(new NotFoundError("Customer cart not found"));
+      const guestCart = await this.deps.carts.findById(input.guestCartId, tx);
+      if (guestCart === null) return err(new NotFoundError("Guest cart not found"));
 
       try {
-        target.merge(source, this.deps.idGenerator.generate(), this.deps.clock.now());
+        if (input.customerRef !== undefined && customerCart.customerRef === undefined) {
+          customerCart.assignCustomer(input.customerRef);
+        }
+        customerCart.merge(guestCart, this.deps.idGenerator.generate(), this.deps.clock.now());
+        guestCart.abandon(this.deps.idGenerator.generate(), this.deps.clock.now());
       } catch (error) {
         if (isDomainError(error)) return err(error);
         throw error;
       }
 
-      await this.deps.carts.save(target, tx);
-      return ok({
-        cartId: target.id.toString(),
-        totalAmountMinor: target.totalAmount().amountMinor,
-      });
+      await this.deps.carts.save(customerCart, tx);
+      await this.deps.carts.save(guestCart, tx);
+      return ok({ cartId: customerCart.id.toString(), lineCount: customerCart.items.length });
     });
   }
 }

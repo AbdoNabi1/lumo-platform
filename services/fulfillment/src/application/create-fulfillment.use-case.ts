@@ -1,76 +1,83 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { Guard, ProductRef, UniqueEntityId } from "@platform/domain";
+import { isDomainError, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import { type DomainError, ValidationError } from "@platform/utils";
 import { FulfillmentOrder } from "../domain/fulfillment-order";
 import type { FulfillmentOrderRepository } from "../domain/fulfillment-order-repository";
 import { FulfillmentItem } from "../domain/value-objects/fulfillment-item";
-
-export interface CreateFulfillmentItemInput {
-  readonly productRef: string;
-  readonly quantity: number;
-}
+import type { NotificationPort } from "./ports";
 
 export interface CreateFulfillmentInput {
   readonly orderRef: string;
-  readonly items: readonly CreateFulfillmentItemInput[];
+  readonly items: readonly { readonly productRef: string; readonly quantity: number }[];
 }
-
-export interface FulfillmentOrderStatusOutput {
-  readonly fulfillmentOrderId: string;
+export interface CreateFulfillmentOutput {
+  readonly fulfillmentId: string;
   readonly status: string;
 }
 
 export interface CreateFulfillmentDeps {
-  readonly fulfillmentOrders: FulfillmentOrderRepository;
+  readonly fulfillments: FulfillmentOrderRepository;
   readonly unitOfWork: TransactionalUnitOfWork<unknown>;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  readonly notifications: NotificationPort;
 }
 
-/** Opens a fulfillment order for an order's items — the entry point into the Sprint 4.9 lifecycle. */
+/** Creates a fulfillment order from an order's line snapshots (Orders is the source of truth for the order). */
 export class CreateFulfillment implements UseCase<
   CreateFulfillmentInput,
-  FulfillmentOrderStatusOutput,
+  CreateFulfillmentOutput,
   DomainError
 > {
   private readonly deps: CreateFulfillmentDeps;
-
   constructor(deps: CreateFulfillmentDeps) {
     this.deps = deps;
   }
 
   async execute(
     input: CreateFulfillmentInput,
-  ): Promise<Result<FulfillmentOrderStatusOutput, DomainError>> {
-    const orderRef = Guard.againstEmpty(input.orderRef, "orderRef");
-    if (!orderRef.ok) return err(orderRef.error);
+  ): Promise<Result<CreateFulfillmentOutput, DomainError>> {
     if (input.items.length === 0) {
       return err(
-        new ValidationError("Invalid fulfillment order", [
-          { field: "items", message: "must not be empty" },
+        new ValidationError("Invalid fulfillment", [
+          { field: "items", message: "at least one is required" },
         ]),
       );
     }
-
     const items: FulfillmentItem[] = [];
-    for (const itemInput of input.items) {
-      const productRef = ProductRef.create(itemInput.productRef);
-      if (!productRef.ok) return err(productRef.error);
-      const item = FulfillmentItem.create(productRef.value, itemInput.quantity);
+    for (const raw of input.items) {
+      const item = FulfillmentItem.create(raw.productRef, raw.quantity);
       if (!item.ok) return err(item.error);
       items.push(item.value);
     }
 
-    return this.deps.unitOfWork.run<Result<FulfillmentOrderStatusOutput, DomainError>>(
+    const result = await this.deps.unitOfWork.run<Result<CreateFulfillmentOutput, DomainError>>(
       async (tx) => {
         const id = UniqueEntityId.from(this.deps.idGenerator.generate());
-        const fulfillmentOrder = FulfillmentOrder.create(id, input.orderRef, items);
-        await this.deps.fulfillmentOrders.save(fulfillmentOrder, tx);
-        return ok({ fulfillmentOrderId: id.toString(), status: fulfillmentOrder.status.value });
+        let order: FulfillmentOrder;
+        try {
+          order = FulfillmentOrder.create(
+            id,
+            input.orderRef,
+            items,
+            this.deps.idGenerator.generate(),
+            this.deps.clock.now(),
+          );
+        } catch (error) {
+          if (isDomainError(error)) return err(error);
+          throw error;
+        }
+        await this.deps.fulfillments.save(order, tx);
+        return ok({ fulfillmentId: id.toString(), status: order.status.value });
       },
     );
+
+    if (result.ok) {
+      await this.deps.notifications.notify({ orderRef: input.orderRef, event: "created" });
+    }
+    return result;
   }
 }

@@ -1,53 +1,51 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { Guard, Money, UniqueEntityId } from "@platform/domain";
+import { isDomainError, Money, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import { type DomainError, ValidationError } from "@platform/utils";
-import { Order } from "../domain/order";
+import { Order, type NewOrderFromCheckout } from "../domain/order";
 import type { OrderRepository } from "../domain/order-repository";
 import { OrderItem } from "../domain/order-item";
 import { AddressSnapshot } from "../domain/value-objects/address-snapshot";
 import { OrderNumber } from "../domain/value-objects/order-number";
-import { OrderTotalsSnapshot } from "../domain/value-objects/order-totals-snapshot";
 import { ProductSnapshot } from "../domain/value-objects/product-snapshot";
+import type { NotificationPort } from "./ports";
 
-export interface CreateOrderFromCheckoutAddressInput {
+export interface CheckoutAddressInput {
   readonly line1: string;
   readonly city: string;
   readonly postalCode: string;
   readonly country: string;
 }
-
-export interface CreateOrderFromCheckoutItemInput {
-  readonly productId: string;
-  readonly name: string;
-  readonly unitPriceAmountMinor: number;
-  readonly quantity: number;
-}
-
-export interface CreateOrderFromCheckoutTotalsInput {
+export interface CheckoutTotalsInput {
   readonly subtotalMinor: number;
   readonly taxMinor: number;
   readonly shippingMinor: number;
   readonly discountMinor: number;
-  readonly totalMinor: number;
+  readonly grandTotalMinor: number;
 }
 
+/** The purchase snapshot assembled by Checkout (Checkout owns this; Orders only copies it). */
 export interface CreateOrderFromCheckoutInput {
   readonly checkoutRef: string;
   readonly customerRef: string;
   readonly currency: string;
-  readonly items: readonly CreateOrderFromCheckoutItemInput[];
-  readonly billingAddress: CreateOrderFromCheckoutAddressInput;
-  readonly shippingAddress: CreateOrderFromCheckoutAddressInput;
-  readonly totals: CreateOrderFromCheckoutTotalsInput;
+  readonly items: readonly {
+    productRef: string;
+    name: string;
+    unitPriceMinor: number;
+    quantity: number;
+  }[];
+  readonly shippingAddress: CheckoutAddressInput;
+  readonly billingAddress?: CheckoutAddressInput;
+  readonly totals?: CheckoutTotalsInput;
 }
 
 export interface CreateOrderFromCheckoutOutput {
   readonly orderId: string;
   readonly orderNumber: string;
-  readonly status: string;
+  readonly grandTotalMinor: number;
 }
 
 export interface CreateOrderFromCheckoutDeps {
@@ -55,16 +53,20 @@ export interface CreateOrderFromCheckoutDeps {
   readonly unitOfWork: TransactionalUnitOfWork<unknown>;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  readonly notifications: NotificationPort;
 }
 
-/** Creates an order from Checkout's order-draft snapshot — the only entry point to the full Sprint 4.7 lifecycle. */
+/**
+ * Creates an Order from the Checkout purchase snapshot (Checkout is the source of truth for assembly).
+ * Orders copies the item/address/totals snapshots verbatim — it recomputes no price/tax/shipping — and
+ * opens the lifecycle at `created`, then asks Notifications to acknowledge (reference only).
+ */
 export class CreateOrderFromCheckout implements UseCase<
   CreateOrderFromCheckoutInput,
   CreateOrderFromCheckoutOutput,
   DomainError
 > {
   private readonly deps: CreateOrderFromCheckoutDeps;
-
   constructor(deps: CreateOrderFromCheckoutDeps) {
     this.deps = deps;
   }
@@ -72,47 +74,35 @@ export class CreateOrderFromCheckout implements UseCase<
   async execute(
     input: CreateOrderFromCheckoutInput,
   ): Promise<Result<CreateOrderFromCheckoutOutput, DomainError>> {
-    const checkoutRef = Guard.againstEmpty(input.checkoutRef, "checkoutRef");
-    if (!checkoutRef.ok) return err(checkoutRef.error);
-    const customerRef = Guard.againstEmpty(input.customerRef, "customerRef");
-    if (!customerRef.ok) return err(customerRef.error);
     if (input.items.length === 0) {
       return err(
-        new ValidationError("An order needs at least one item", [
+        new ValidationError("Invalid order", [
           { field: "items", message: "at least one is required" },
         ]),
       );
     }
-
     const items: OrderItem[] = [];
-    for (const item of input.items) {
-      if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+    for (const raw of input.items) {
+      if (!Number.isInteger(raw.quantity) || raw.quantity < 1) {
         return err(
           new ValidationError("Invalid quantity", [
             { field: "quantity", message: "must be a positive integer" },
           ]),
         );
       }
-      const unitPrice = Money.create(item.unitPriceAmountMinor, input.currency);
+      const unitPrice = Money.create(raw.unitPriceMinor, input.currency);
       if (!unitPrice.ok) return err(unitPrice.error);
-      const snapshot = ProductSnapshot.create(item.productId, item.name, unitPrice.value);
+      const snapshot = ProductSnapshot.create(raw.productRef, raw.name, unitPrice.value);
       if (!snapshot.ok) return err(snapshot.error);
       items.push(
         OrderItem.create(
           UniqueEntityId.from(this.deps.idGenerator.generate()),
           snapshot.value,
-          item.quantity,
+          raw.quantity,
         ),
       );
     }
 
-    const billingAddress = AddressSnapshot.create(
-      input.billingAddress.line1,
-      input.billingAddress.city,
-      input.billingAddress.postalCode,
-      input.billingAddress.country,
-    );
-    if (!billingAddress.ok) return err(billingAddress.error);
     const shippingAddress = AddressSnapshot.create(
       input.shippingAddress.line1,
       input.shippingAddress.city,
@@ -121,34 +111,63 @@ export class CreateOrderFromCheckout implements UseCase<
     );
     if (!shippingAddress.ok) return err(shippingAddress.error);
 
+    let billingAddress: AddressSnapshot | undefined;
+    if (input.billingAddress !== undefined) {
+      const b = AddressSnapshot.create(
+        input.billingAddress.line1,
+        input.billingAddress.city,
+        input.billingAddress.postalCode,
+        input.billingAddress.country,
+      );
+      if (!b.ok) return err(b.error);
+      billingAddress = b.value;
+    }
+
     const orderNumber = OrderNumber.create(`ORD-${this.deps.idGenerator.generate()}`);
     if (!orderNumber.ok) return err(orderNumber.error);
 
-    const totals = OrderTotalsSnapshot.create({ ...input.totals, currency: input.currency });
+    const params: NewOrderFromCheckout = {
+      customerRef: input.customerRef,
+      currency: input.currency,
+      items,
+      shippingAddress: shippingAddress.value,
+      ...(billingAddress ? { billingAddress } : {}),
+      checkoutRef: input.checkoutRef,
+      ...(input.totals ? { totals: input.totals } : {}),
+    };
 
-    return this.deps.unitOfWork.run<Result<CreateOrderFromCheckoutOutput, DomainError>>(
-      async (tx) => {
-        const id = UniqueEntityId.from(this.deps.idGenerator.generate());
-        const order = Order.createFromCheckout(
+    const result = await this.deps.unitOfWork.run<
+      Result<CreateOrderFromCheckoutOutput, DomainError>
+    >(async (tx) => {
+      const id = UniqueEntityId.from(this.deps.idGenerator.generate());
+      let order: Order;
+      try {
+        order = Order.createFromCheckout(
           id,
           orderNumber.value,
-          input.customerRef,
-          input.currency,
-          items,
-          shippingAddress.value,
-          billingAddress.value,
-          totals,
-          input.checkoutRef,
+          params,
           this.deps.idGenerator.generate(),
           this.deps.clock.now(),
         );
-        await this.deps.orders.save(order, tx);
-        return ok({
-          orderId: id.toString(),
-          orderNumber: orderNumber.value.value,
-          status: order.status,
-        });
-      },
-    );
+      } catch (error) {
+        if (isDomainError(error)) return err(error);
+        throw error;
+      }
+      await this.deps.orders.save(order, tx);
+      return ok({
+        orderId: id.toString(),
+        orderNumber: orderNumber.value.value,
+        grandTotalMinor: order.grandTotalMinor(),
+      });
+    });
+
+    if (result.ok) {
+      await this.deps.notifications.notify({
+        orderRef: result.value.orderId,
+        customerRef: input.customerRef,
+        event: "created",
+      });
+    }
+    return result;
   }
 }

@@ -5,7 +5,7 @@ import { OrderPlaced } from "../domain/events/order-placed.event";
 import { OrderRefunded } from "../domain/events/order-refunded.event";
 import { OrderTransitioned } from "../domain/events/order-transitioned.event";
 
-/** Maps Orders domain events to integration events. `OrderTransitioned` maps to the canonical `orders.order.<status>` type dynamically. */
+/** Maps Orders domain events to integration events. */
 export class OrderEventTranslator implements IntegrationEventTranslator {
   translate(event: DomainEvent): IntegrationEventDescriptor | undefined {
     if (event instanceof OrderPlaced) {
@@ -33,8 +33,9 @@ export class OrderEventTranslator implements IntegrationEventTranslator {
       };
     }
     if (event instanceof OrderTransitioned) {
+      // Each validated transition emits its own canonical type: orders.order.<status>.
       return {
-        type: `orders.order.${event.data.toStatus}`,
+        type: `orders.order.${event.data.status}`,
         eventVersion: 1,
         aggregateType: "order",
         payload: event.data,
@@ -44,8 +45,12 @@ export class OrderEventTranslator implements IntegrationEventTranslator {
   }
 }
 
-/** Published-event contract for the Orders context (validated fail-closed by `ordersModule()`), 21 types: legacy 3 + the full lifecycle's 18. */
-export const ORDERS_PUBLISHED_EVENTS: readonly string[] = [
+/**
+ * The canonical integration events Orders publishes (runtime-verified by `ordersModule`). Every type is
+ * `<context>.<aggregate>.<event>`. Orders publishes purchase-lifecycle facts only — no payment-capture,
+ * stock, price, tax or shipping events (those belong to the owning contexts).
+ */
+export const ORDERS_PUBLISHED_EVENTS = [
   "orders.order.placed",
   "orders.order.paid",
   "orders.order.refunded",
@@ -67,4 +72,4 @@ export const ORDERS_PUBLISHED_EVENTS: readonly string[] = [
   "orders.order.returned",
   "orders.order.refund_requested",
   "orders.order.closed",
-];
+] as const;

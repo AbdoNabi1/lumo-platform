@@ -1,107 +1,88 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { Guard, isDomainError } from "@platform/domain";
+import { isDomainError } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import { type DomainError, NotFoundError } from "@platform/utils";
 import type { FulfillmentOrderRepository } from "../domain/fulfillment-order-repository";
-import type { FulfillmentStatusValue } from "../domain/value-objects/fulfillment-status";
+import {
+  canTransitionFulfillment,
+  type FulfillmentStatusValue,
+} from "../domain/value-objects/fulfillment-status";
 import type { ProcessedCarrierWebhookStore } from "./ports";
 
 export interface RecordCarrierWebhookInput {
-  readonly fulfillmentOrderId: string;
+  readonly fulfillmentId: string;
   readonly carrier: string;
-  readonly eventId: string;
+  readonly webhookEventId: string;
+  /** The carrier webhook kind — mapped to a validated transition when it names a status. */
   readonly kind: string;
 }
-
 export interface RecordCarrierWebhookOutput {
-  readonly fulfillmentOrderId: string;
-  readonly status: string;
-  readonly duplicate: boolean;
+  readonly processed: boolean;
+  readonly status: string | null;
 }
 
 export interface RecordCarrierWebhookDeps {
-  readonly fulfillmentOrders: FulfillmentOrderRepository;
+  readonly fulfillments: FulfillmentOrderRepository;
   readonly unitOfWork: TransactionalUnitOfWork<unknown>;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
-  readonly processedCarrierWebhooks: ProcessedCarrierWebhookStore;
+  readonly processedWebhooks: ProcessedCarrierWebhookStore;
 }
 
-/** Carrier webhook kinds that map directly onto a validated lifecycle transition (Sprint 4.9). Unrecognized kinds are still recorded, just don't transition. */
-const KIND_TO_STATUS: Readonly<Record<string, FulfillmentStatusValue>> = {
-  dispatched: "shipment_dispatched",
-  in_transit: "in_transit",
-  out_for_delivery: "out_for_delivery",
-  delivered: "delivered",
-  delivery_failed: "delivery_failed",
-  returned: "returned",
-};
+/** The carrier webhook kinds that name a lifecycle status Fulfillment applies. */
+const WEBHOOK_STATUSES: ReadonlySet<FulfillmentStatusValue> = new Set([
+  "in_transit",
+  "out_for_delivery",
+  "delivered",
+  "delivery_failed",
+  "returned",
+]);
 
-/** Records a carrier webhook idempotently (`ProcessedCarrierWebhookStore`, replay-safe) and maps its kind to a validated transition. Signature verification is the carrier adapter's job, never this use case's. */
+/**
+ * Records a carrier webhook, **replay-safe**: the first `(carrier, webhookEventId)` is processed; a duplicate/
+ * replayed webhook is deduped (`processed: false`, no-op success). On first processing it appends a webhook
+ * attempt and — when the kind names a lifecycle status — applies the validated transition. Signature
+ * verification is the carrier adapter's job.
+ */
 export class RecordCarrierWebhook implements UseCase<
   RecordCarrierWebhookInput,
   RecordCarrierWebhookOutput,
   DomainError
 > {
-  private readonly deps: RecordCarrierWebhookDeps;
-
-  constructor(deps: RecordCarrierWebhookDeps) {
-    this.deps = deps;
-  }
+  constructor(private readonly deps: RecordCarrierWebhookDeps) {}
 
   async execute(
     input: RecordCarrierWebhookInput,
   ): Promise<Result<RecordCarrierWebhookOutput, DomainError>> {
-    const carrier = Guard.againstEmpty(input.carrier, "carrier");
-    if (!carrier.ok) return err(carrier.error);
-    const eventId = Guard.againstEmpty(input.eventId, "eventId");
-    if (!eventId.ok) return err(eventId.error);
+    const claimed = await this.deps.processedWebhooks.claim(input.carrier, input.webhookEventId);
+    if (!claimed) return ok({ processed: false, status: null }); // duplicate/replayed webhook — idempotent no-op
 
     return this.deps.unitOfWork.run<Result<RecordCarrierWebhookOutput, DomainError>>(async (tx) => {
-      const fulfillmentOrder = await this.deps.fulfillmentOrders.findById(
-        input.fulfillmentOrderId,
-        tx,
-      );
-      if (fulfillmentOrder === null) {
-        return err(new NotFoundError("Fulfillment order not found"));
-      }
-
-      const alreadyProcessed = await this.deps.processedCarrierWebhooks.hasProcessed(
-        input.carrier,
-        input.eventId,
-      );
-      if (alreadyProcessed) {
-        return ok({
-          fulfillmentOrderId: fulfillmentOrder.id.toString(),
-          status: fulfillmentOrder.status.value,
-          duplicate: true,
-        });
-      }
-
+      const order = await this.deps.fulfillments.findById(input.fulfillmentId, tx);
+      if (order === null) return err(new NotFoundError("Fulfillment not found"));
       try {
-        fulfillmentOrder.recordCarrierWebhook(input.kind, this.deps.clock.now());
-        const toStatus = KIND_TO_STATUS[input.kind];
-        if (toStatus !== undefined) {
-          fulfillmentOrder.transition(
-            toStatus,
+        order.recordCarrierWebhook(
+          input.kind,
+          this.deps.idGenerator.generate(),
+          this.deps.clock.now(),
+        );
+        const kind = input.kind as FulfillmentStatusValue;
+        if (WEBHOOK_STATUSES.has(kind) && canTransitionFulfillment(order.status.value, kind)) {
+          order.transition(
+            kind,
             this.deps.idGenerator.generate(),
             this.deps.clock.now(),
+            "carrier_webhook",
           );
         }
       } catch (error) {
         if (isDomainError(error)) return err(error);
         throw error;
       }
-
-      await this.deps.fulfillmentOrders.save(fulfillmentOrder, tx);
-      await this.deps.processedCarrierWebhooks.markProcessed(input.carrier, input.eventId);
-      return ok({
-        fulfillmentOrderId: fulfillmentOrder.id.toString(),
-        status: fulfillmentOrder.status.value,
-        duplicate: false,
-      });
+      await this.deps.fulfillments.save(order, tx);
+      return ok({ processed: true, status: order.status.value });
     });
   }
 }

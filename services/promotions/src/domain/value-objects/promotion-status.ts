@@ -1,21 +1,19 @@
 import { ValueObject } from "@platform/domain";
 
+/** The promotion lifecycle. Status is a closed set of internal states — never input. */
 export type PromotionStatusValue =
-  "draft" | "scheduled" | "active" | "paused" | "expired" | "depleted" | "cancelled" | "archived";
+  "draft" | "scheduled" | "active" | "paused" | "expired" | "archived";
 
-/** The validated lifecycle transition table (Sprint 5.1). */
+/** Allowed lifecycle transitions (explicit + validated). Terminal: `archived`. */
 const TRANSITIONS: Readonly<Record<PromotionStatusValue, readonly PromotionStatusValue[]>> = {
-  draft: ["scheduled", "active", "cancelled", "archived"],
-  scheduled: ["active", "cancelled", "archived"],
-  active: ["paused", "expired", "depleted", "cancelled", "archived"],
-  paused: ["active", "expired", "cancelled", "archived"],
+  draft: ["scheduled", "active", "archived"],
+  scheduled: ["active", "paused", "expired", "archived"],
+  active: ["paused", "expired", "archived"],
+  paused: ["active", "expired", "archived"],
   expired: ["archived"],
-  depleted: ["archived"],
-  cancelled: ["archived"],
   archived: [],
 };
 
-/** Whether a transition from `from` to `to` is allowed by the promotion lifecycle's transition table. */
 export function canTransitionPromotion(
   from: PromotionStatusValue,
   to: PromotionStatusValue,
@@ -27,7 +25,7 @@ interface PromotionStatusProps {
   readonly value: PromotionStatusValue;
 }
 
-/** The lifecycle state of a promotion (draft→scheduled→active→paused→expired→archived, plus depleted/cancelled). */
+/** The lifecycle state of a promotion. */
 export class PromotionStatus extends ValueObject<PromotionStatusProps> {
   static draft(): PromotionStatus {
     return new PromotionStatus({ value: "draft" });

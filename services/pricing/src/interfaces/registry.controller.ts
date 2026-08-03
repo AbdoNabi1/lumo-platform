@@ -10,7 +10,10 @@ export interface RegistryControllerDeps {
   readonly createPricingRule: CreatePricingRule;
 }
 
-/** Framework-agnostic interface boundary for the Pricing registry (TaxClass/PricingRule) use-cases (no HTTP server). */
+/**
+ * Framework-agnostic interface boundary for the Pricing registries — tax-class classifications and
+ * pricing rules (list-price adjustments). No HTTP server.
+ */
 export class RegistryController {
   private readonly deps: RegistryControllerDeps;
 

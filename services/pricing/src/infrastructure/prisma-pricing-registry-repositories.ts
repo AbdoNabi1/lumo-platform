@@ -1,7 +1,12 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
-import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
-import type { CursorPage, Paginated } from "@platform/types";
+import {
+  buildPaginatedPage,
+  type CursorPage,
+  decodeCursor,
+  normalizePageSize,
+} from "@platform/repository";
+import type { Paginated } from "@platform/types";
 import { ConcurrencyError } from "@platform/utils";
 import type { PricingRule } from "../domain/pricing-rule";
 import type { PricingRuleRepository } from "../domain/pricing-rule-repository";
@@ -9,7 +14,7 @@ import type { TaxClass } from "../domain/tax-class";
 import type { TaxClassRepository } from "../domain/tax-class-repository";
 import { PricingRuleMapper, TaxClassMapper } from "./pricing-registry.mappers";
 
-export interface PrismaPricingRegistryRepositoryDeps {
+export interface PrismaRegistryDeps {
   readonly prisma: Database;
   readonly outbox: OutboxWriter<TransactionClient>;
   readonly context: EventContext;
@@ -24,33 +29,29 @@ function requireTx(tx: unknown, repo: string): TransactionClient {
   return tx as TransactionClient;
 }
 
-/** Production `TaxClassRepository` on the `pricing` schema (ADR-0003 locking + same-tx outbox), `(tenant_id, code)` unique. */
+/** Production `TaxClassRepository` on the `pricing` schema (ADR-0003 locking + same-tx outbox). */
 export class PrismaTaxClassRepository implements TaxClassRepository {
-  private readonly deps: PrismaPricingRegistryRepositoryDeps;
-
-  constructor(deps: PrismaPricingRegistryRepositoryDeps) {
+  private readonly deps: PrismaRegistryDeps;
+  constructor(deps: PrismaRegistryDeps) {
     this.deps = deps;
   }
 
   async save(taxClass: TaxClass, tx?: unknown): Promise<void> {
     const client = requireTx(tx, "PrismaTaxClassRepository");
-    const tenantId = this.deps.tenantId;
-    const row = TaxClassMapper.toRow(taxClass, tenantId);
-
+    const id = taxClass.id.toString();
     if (taxClass.version === 0) {
-      await client.taxClass.create({ data: row });
+      await client.taxClass.create({ data: TaxClassMapper.toRow(taxClass, this.deps.tenantId) });
     } else {
       const updated = await client.taxClass.updateMany({
-        where: { id: taxClass.id.toString(), tenantId, version: taxClass.version },
-        data: { name: row.name, deletedAt: row.deletedAt, version: { increment: 1 } },
+        where: { id, tenantId: this.deps.tenantId, version: taxClass.version },
+        data: { name: taxClass.name, version: { increment: 1 } },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(
-          `TaxClass ${taxClass.id.toString()} was modified concurrently (expected version ${taxClass.version})`,
+          `TaxClass ${id} was modified concurrently (expected version ${taxClass.version})`,
         );
       }
     }
-
     await this.deps.outbox.write(taxClass.pullDomainEvents(), this.deps.context, client);
   }
 
@@ -70,54 +71,50 @@ export class PrismaTaxClassRepository implements TaxClassRepository {
     return row === null ? null : TaxClassMapper.toDomain(row);
   }
 
-  async delete(taxClass: TaxClass, tx?: unknown): Promise<void> {
-    await this.save(taxClass, tx);
-  }
-
   async list(page: CursorPage, tx?: unknown): Promise<Paginated<TaxClass>> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const first = normalizePageSize(page.first);
     const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
-    const limit = normalizePageSize(page.first);
     const rows = await client.taxClass.findMany({
       where: {
         tenantId: this.deps.tenantId,
         deletedAt: null,
-        ...(after ? { id: { gt: after } } : {}),
+        ...(after !== undefined ? { id: { gt: after } } : {}),
       },
       orderBy: { id: "asc" },
-      take: limit + 1,
+      take: first + 1,
     });
-    return buildPaginatedPage(rows.map(TaxClassMapper.toDomain), limit, (t) => t.id.toString());
+    return buildPaginatedPage(
+      rows.map((r) => TaxClassMapper.toDomain(r)),
+      first,
+      (t) => t.id.toString(),
+    );
   }
 }
 
-/** Production `PricingRuleRepository` on the `pricing` schema (ADR-0003 locking + same-tx outbox). No `delete` — superseded by `active`/`deactivate()`. */
+/** Production `PricingRuleRepository` on the `pricing` schema (ADR-0003 locking + same-tx outbox). */
 export class PrismaPricingRuleRepository implements PricingRuleRepository {
-  private readonly deps: PrismaPricingRegistryRepositoryDeps;
-
-  constructor(deps: PrismaPricingRegistryRepositoryDeps) {
+  private readonly deps: PrismaRegistryDeps;
+  constructor(deps: PrismaRegistryDeps) {
     this.deps = deps;
   }
 
   async save(rule: PricingRule, tx?: unknown): Promise<void> {
     const client = requireTx(tx, "PrismaPricingRuleRepository");
-    const tenantId = this.deps.tenantId;
-    const row = PricingRuleMapper.toRow(rule, tenantId);
-
+    const id = rule.id.toString();
     if (rule.version === 0) {
-      await client.pricingRule.create({ data: row });
+      await client.pricingRule.create({ data: PricingRuleMapper.toRow(rule, this.deps.tenantId) });
     } else {
       const updated = await client.pricingRule.updateMany({
-        where: { id: rule.id.toString(), tenantId, version: rule.version },
-        data: { active: row.active, version: { increment: 1 } },
+        where: { id, tenantId: this.deps.tenantId, version: rule.version },
+        data: { active: rule.active, priority: rule.priority, version: { increment: 1 } },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(
-          `PricingRule ${rule.id.toString()} was modified concurrently (expected version ${rule.version})`,
+          `PricingRule ${id} was modified concurrently (expected version ${rule.version})`,
         );
       }
     }
-
     await this.deps.outbox.write(rule.pullDomainEvents(), this.deps.context, client);
   }
 
@@ -129,16 +126,20 @@ export class PrismaPricingRuleRepository implements PricingRuleRepository {
 
   async list(page: CursorPage, tx?: unknown): Promise<Paginated<PricingRule>> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const first = normalizePageSize(page.first);
     const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
-    const limit = normalizePageSize(page.first);
     const rows = await client.pricingRule.findMany({
       where: {
         tenantId: this.deps.tenantId,
-        ...(after ? { id: { gt: after } } : {}),
+        ...(after !== undefined ? { id: { gt: after } } : {}),
       },
       orderBy: { id: "asc" },
-      take: limit + 1,
+      take: first + 1,
     });
-    return buildPaginatedPage(rows.map(PricingRuleMapper.toDomain), limit, (r) => r.id.toString());
+    return buildPaginatedPage(
+      rows.map((r) => PricingRuleMapper.toDomain(r)),
+      first,
+      (r) => r.id.toString(),
+    );
   }
 }

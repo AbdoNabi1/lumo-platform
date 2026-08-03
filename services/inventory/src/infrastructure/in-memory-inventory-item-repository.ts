@@ -1,6 +1,11 @@
 import type { EventContext, OutboxWriter } from "@platform/messaging";
-import { buildPaginatedPage, normalizePageSize } from "@platform/repository";
-import type { CursorPage, Paginated } from "@platform/types";
+import {
+  buildPaginatedPage,
+  type CursorPage,
+  decodeCursor,
+  normalizePageSize,
+} from "@platform/repository";
+import type { Paginated } from "@platform/types";
 import type { InventoryItem } from "../domain/inventory-item";
 import type { InventoryItemRepository } from "../domain/inventory-item-repository";
 
@@ -44,6 +49,10 @@ export class InMemoryInventoryItemRepository implements InventoryItemRepository 
     return null;
   }
 
+  async findByProduct(productId: string): Promise<readonly InventoryItem[]> {
+    return [...this.store.values()].filter((item) => item.product.value === productId);
+  }
+
   /** Scaffolding for A3's saga-activity idempotency (Sprint A0 precondition); not yet called by any use case. */
   async findByReservationReference(
     itemId: string,
@@ -56,14 +65,12 @@ export class InMemoryInventoryItemRepository implements InventoryItemRepository 
   }
 
   async list(page: CursorPage): Promise<Paginated<InventoryItem>> {
-    const limit = normalizePageSize(page.first);
-    const all = [...this.store.values()].sort((a, b) =>
+    const first = normalizePageSize(page.first);
+    const sorted = [...this.store.values()].sort((a, b) =>
       a.id.toString().localeCompare(b.id.toString()),
     );
-    const after = page.after;
-    const startIndex =
-      after === undefined ? 0 : all.findIndex((i) => i.id.toString() === after) + 1;
-    const rows = all.slice(startIndex, startIndex + limit + 1);
-    return buildPaginatedPage(rows, limit, (i) => i.id.toString());
+    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
+    const filtered = after !== undefined ? sorted.filter((i) => i.id.toString() > after) : sorted;
+    return buildPaginatedPage(filtered.slice(0, first + 1), first, (i) => i.id.toString());
   }
 }

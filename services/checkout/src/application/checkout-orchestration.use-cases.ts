@@ -1,354 +1,233 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { isDomainError } from "@platform/domain";
+import { BusinessRuleError, isDomainError } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
-import { BusinessRuleError, type DomainError, NotFoundError } from "@platform/utils";
+import { type DomainError, NotFoundError } from "@platform/utils";
 import type { CheckoutSession } from "../domain/checkout-session";
 import type { CheckoutSessionRepository } from "../domain/checkout-session-repository";
 import type {
+  CheckoutLineRef,
   InventoryValidationPort,
   PricingValidationPort,
   PromotionValidationPort,
   ShippingCalculationPort,
-  ShippingQuote,
   TaxCalculationPort,
 } from "./ports";
 
-export interface CheckoutSessionIdInput {
-  readonly checkoutSessionId: string;
+function linesOf(session: CheckoutSession): CheckoutLineRef[] {
+  return session.items.map((i) => ({
+    productRef: i.productRef,
+    quantity: i.quantity,
+    unitPriceMinor: i.unitPriceMinor,
+  }));
 }
 
-export interface CheckoutSessionStatusOutput {
-  readonly checkoutSessionId: string;
-  readonly state: string;
-}
-
-interface OrchestrationDeps {
+interface SessionDeps {
   readonly sessions: CheckoutSessionRepository;
   readonly unitOfWork: TransactionalUnitOfWork<unknown>;
-  readonly idGenerator: IdGenerator;
-  readonly clock: Clock;
 }
 
-async function loadSession(
-  sessions: CheckoutSessionRepository,
-  checkoutSessionId: string,
-  tx: unknown,
-): Promise<Result<CheckoutSession, DomainError>> {
-  const session = await sessions.findById(checkoutSessionId, tx);
-  if (session === null) {
-    return err(new NotFoundError("Checkout session not found"));
-  }
-  return ok(session);
+export interface CheckoutSessionRef {
+  readonly checkoutSessionId: string;
+}
+export interface CheckoutSessionOutput {
+  readonly checkoutSessionId: string;
 }
 
-export interface ValidateCheckoutOutput {
-  readonly valid: boolean;
-  readonly reason?: string;
-}
-
-/** Requests price + stock validation for the session's items via the Pricing/Inventory ports — never validates itself. */
-export class ValidateCheckout implements UseCase<
-  CheckoutSessionIdInput,
-  ValidateCheckoutOutput,
-  DomainError
-> {
-  private readonly deps: {
-    readonly sessions: CheckoutSessionRepository;
-    readonly pricingValidation: PricingValidationPort;
-    readonly inventoryValidation: InventoryValidationPort;
-  };
-
-  constructor(deps: {
-    readonly sessions: CheckoutSessionRepository;
-    readonly pricingValidation: PricingValidationPort;
-    readonly inventoryValidation: InventoryValidationPort;
-  }) {
-    this.deps = deps;
-  }
-
-  async execute(
-    input: CheckoutSessionIdInput,
-  ): Promise<Result<ValidateCheckoutOutput, DomainError>> {
-    const session = await this.deps.sessions.findById(input.checkoutSessionId);
-    if (session === null) {
-      return err(new NotFoundError("Checkout session not found"));
-    }
-
-    const pricing = await this.deps.pricingValidation.validate(session.items, session.currency);
-    if (!pricing.valid) {
-      return ok({ valid: false, reason: pricing.reason ?? "pricing validation failed" });
-    }
-    const inventory = await this.deps.inventoryValidation.validate(session.items);
-    if (!inventory.valid) {
-      return ok({ valid: false, reason: inventory.reason ?? "inventory validation failed" });
-    }
-    return ok({ valid: true });
-  }
-}
-
-export interface RequestTaxCalculationOutput extends CheckoutSessionStatusOutput {
-  readonly taxMinor: number;
-}
-
-/** Requests a tax snapshot from Finance (`TaxCalculationPort`) and stores it verbatim. */
+/** Requests the tax snapshot from Finance (via the port) and stores it — Checkout never computes tax. */
 export class RequestTaxCalculation implements UseCase<
-  CheckoutSessionIdInput,
-  RequestTaxCalculationOutput,
+  CheckoutSessionRef,
+  CheckoutSessionOutput,
   DomainError
 > {
-  private readonly deps: OrchestrationDeps & { readonly taxCalculation: TaxCalculationPort };
+  constructor(
+    private readonly deps: SessionDeps & {
+      readonly tax: TaxCalculationPort;
+      readonly idGenerator: IdGenerator;
+      readonly clock: Clock;
+    },
+  ) {}
 
-  constructor(deps: OrchestrationDeps & { readonly taxCalculation: TaxCalculationPort }) {
-    this.deps = deps;
-  }
-
-  async execute(
-    input: CheckoutSessionIdInput,
-  ): Promise<Result<RequestTaxCalculationOutput, DomainError>> {
-    return this.deps.unitOfWork.run<Result<RequestTaxCalculationOutput, DomainError>>(
-      async (tx) => {
-        const loaded = await loadSession(this.deps.sessions, input.checkoutSessionId, tx);
-        if (!loaded.ok) return err(loaded.error);
-        const session = loaded.value;
-
-        if (session.shippingAddress === undefined) {
-          return err(
-            new BusinessRuleError(
-              "Cannot request tax calculation before a shipping address is set",
-            ),
-          );
-        }
-        const result = await this.deps.taxCalculation.calculate(
-          session.items,
-          session.shippingAddress,
-          session.currency,
-        );
-
-        try {
-          session.applyTaxSnapshot(result.taxMinor);
-        } catch (error) {
-          if (isDomainError(error)) return err(error);
-          throw error;
-        }
-
-        await this.deps.sessions.save(session, tx);
-        return ok({
-          checkoutSessionId: session.id.toString(),
-          state: session.state.value,
-          taxMinor: result.taxMinor,
-        });
-      },
-    );
+  async execute(input: CheckoutSessionRef): Promise<Result<CheckoutSessionOutput, DomainError>> {
+    return this.deps.unitOfWork.run<Result<CheckoutSessionOutput, DomainError>>(async (tx) => {
+      const session = await this.deps.sessions.findById(input.checkoutSessionId, tx);
+      if (session === null) return err(new NotFoundError("Checkout session not found"));
+      if (session.shippingAddress === null) {
+        return err(new BusinessRuleError("A shipping address is required to request tax"));
+      }
+      const { taxMinor } = await this.deps.tax.calculate({
+        lines: linesOf(session),
+        shippingAddress: {
+          country: session.shippingAddress.country,
+          postalCode: session.shippingAddress.postalCode,
+        },
+        currency: session.currency,
+      });
+      try {
+        session.applyTaxSnapshot(taxMinor);
+      } catch (error) {
+        if (isDomainError(error)) return err(error);
+        throw error;
+      }
+      await this.deps.sessions.save(session, tx);
+      return ok({ checkoutSessionId: session.id.toString() });
+    });
   }
 }
 
-export interface RequestShippingQuoteOutput extends CheckoutSessionStatusOutput {
-  readonly quotes: readonly ShippingQuote[];
+export interface ShippingQuoteOutput {
+  readonly options: readonly { readonly method: string; readonly amountMinor: number }[];
 }
 
-/** Requests shipping rate quotes from Shipping (`ShippingCalculationPort`) — does not select one (see `SelectShipping`). */
+/** Requests shipping rate options from Shipping (via the port). Read-only — the caller then selects one. */
 export class RequestShippingQuote implements UseCase<
-  CheckoutSessionIdInput,
-  RequestShippingQuoteOutput,
+  CheckoutSessionRef,
+  ShippingQuoteOutput,
   DomainError
 > {
-  private readonly deps: {
-    readonly sessions: CheckoutSessionRepository;
-    readonly shippingCalculation: ShippingCalculationPort;
-  };
+  constructor(
+    private readonly deps: {
+      readonly sessions: CheckoutSessionRepository;
+      readonly shipping: ShippingCalculationPort;
+    },
+  ) {}
 
-  constructor(deps: {
-    readonly sessions: CheckoutSessionRepository;
-    readonly shippingCalculation: ShippingCalculationPort;
-  }) {
-    this.deps = deps;
-  }
-
-  async execute(
-    input: CheckoutSessionIdInput,
-  ): Promise<Result<RequestShippingQuoteOutput, DomainError>> {
+  async execute(input: CheckoutSessionRef): Promise<Result<ShippingQuoteOutput, DomainError>> {
     const session = await this.deps.sessions.findById(input.checkoutSessionId);
-    if (session === null) {
-      return err(new NotFoundError("Checkout session not found"));
+    if (session === null) return err(new NotFoundError("Checkout session not found"));
+    if (session.shippingAddress === null) {
+      return err(new BusinessRuleError("A shipping address is required to quote shipping"));
     }
-    if (session.shippingAddress === undefined) {
-      return err(
-        new BusinessRuleError("Cannot request a shipping quote before a shipping address is set"),
-      );
-    }
-    const quotes = await this.deps.shippingCalculation.quote(
-      session.shippingAddress,
-      session.currency,
-    );
-    return ok({ checkoutSessionId: session.id.toString(), state: session.state.value, quotes });
+    const { options } = await this.deps.shipping.quote({
+      shippingAddress: {
+        country: session.shippingAddress.country,
+        postalCode: session.shippingAddress.postalCode,
+      },
+      lines: linesOf(session),
+      currency: session.currency,
+    });
+    return ok({ options });
   }
 }
 
-export interface ValidatePromotionInput extends CheckoutSessionIdInput {
-  readonly promotionRef?: string;
+export interface ValidationOutput {
+  readonly valid: boolean;
+  readonly issues: readonly string[];
 }
 
-export interface ValidatePromotionOutput extends CheckoutSessionStatusOutput {
+/** Asks Pricing + Inventory (via ports) to confirm the snapshotted prices + availability (no reserve). */
+export class ValidateCheckout implements UseCase<
+  CheckoutSessionRef,
+  ValidationOutput,
+  DomainError
+> {
+  constructor(
+    private readonly deps: {
+      readonly sessions: CheckoutSessionRepository;
+      readonly pricing: PricingValidationPort;
+      readonly inventory: InventoryValidationPort;
+    },
+  ) {}
+
+  async execute(input: CheckoutSessionRef): Promise<Result<ValidationOutput, DomainError>> {
+    const session = await this.deps.sessions.findById(input.checkoutSessionId);
+    if (session === null) return err(new NotFoundError("Checkout session not found"));
+    const lines = linesOf(session);
+    const pricing = await this.deps.pricing.validate({ lines, currency: session.currency });
+    const inventory = await this.deps.inventory.validate({ lines });
+    const issues = [
+      ...pricing.issues,
+      ...inventory.availability
+        .filter((a) => {
+          const line = lines.find((l) => l.productRef === a.productRef);
+          return line !== undefined && a.available < line.quantity;
+        })
+        .map((a) => `insufficient stock for ${a.productRef}`),
+    ];
+    return ok({ valid: pricing.valid && inventory.valid && issues.length === 0, issues });
+  }
+}
+
+export interface ValidatePromotionInput extends CheckoutSessionRef {
+  readonly couponCodes: readonly string[];
+}
+export interface ValidatePromotionOutput {
   readonly valid: boolean;
   readonly discountMinor: number;
 }
 
-/** Requests promotion/coupon validation (`PromotionValidationPort`) and stores the discount snapshot verbatim. */
+/** Validates coupons/promotions with Promotions (via the port, reference only) and stores the discount snapshot. */
 export class ValidatePromotion implements UseCase<
   ValidatePromotionInput,
   ValidatePromotionOutput,
   DomainError
 > {
-  private readonly deps: OrchestrationDeps & {
-    readonly promotionValidation: PromotionValidationPort;
-  };
-
-  constructor(deps: OrchestrationDeps & { readonly promotionValidation: PromotionValidationPort }) {
-    this.deps = deps;
-  }
+  constructor(
+    private readonly deps: SessionDeps & { readonly promotion: PromotionValidationPort },
+  ) {}
 
   async execute(
     input: ValidatePromotionInput,
   ): Promise<Result<ValidatePromotionOutput, DomainError>> {
     return this.deps.unitOfWork.run<Result<ValidatePromotionOutput, DomainError>>(async (tx) => {
-      const loaded = await loadSession(this.deps.sessions, input.checkoutSessionId, tx);
-      if (!loaded.ok) return err(loaded.error);
-      const session = loaded.value;
-
-      const result = await this.deps.promotionValidation.validate(
-        input.promotionRef,
-        session.currency,
-      );
-      if (!result.valid) {
-        return ok({
-          checkoutSessionId: session.id.toString(),
-          state: session.state.value,
-          valid: false,
-          discountMinor: 0,
-        });
-      }
-
-      try {
-        session.applyPromotionSnapshot(result.discountMinor);
-      } catch (error) {
-        if (isDomainError(error)) return err(error);
-        throw error;
-      }
-
-      await this.deps.sessions.save(session, tx);
-      return ok({
-        checkoutSessionId: session.id.toString(),
-        state: session.state.value,
-        valid: true,
-        discountMinor: result.discountMinor,
+      const session = await this.deps.sessions.findById(input.checkoutSessionId, tx);
+      if (session === null) return err(new NotFoundError("Checkout session not found"));
+      const lines = linesOf(session);
+      const result = await this.deps.promotion.validate({
+        couponCodes: input.couponCodes,
+        subtotalMinor: session.subtotalMinor(),
+        currency: session.currency,
+        totalQuantity: lines.reduce((sum, l) => sum + l.quantity, 0),
+        productRefs: lines.map((l) => l.productRef),
       });
+      if (result.valid) {
+        try {
+          session.applyPromotionSnapshot(result.discountMinor);
+        } catch (error) {
+          if (isDomainError(error)) return err(error);
+          throw error;
+        }
+        await this.deps.sessions.save(session, tx);
+      }
+      return ok({ valid: result.valid, discountMinor: result.discountMinor });
     });
   }
 }
 
-/** Assembles `CheckoutTotals` as a sum of the session's already-stored snapshots. */
+export interface RecalculateTotalsOutput {
+  readonly checkoutSessionId: string;
+  readonly grandTotalMinor: number;
+}
+
+/** Assembles the totals from the stored snapshots (sum only). Emits `checkout.recalculated`. */
 export class RecalculateTotals implements UseCase<
-  CheckoutSessionIdInput,
-  CheckoutSessionStatusOutput,
+  CheckoutSessionRef,
+  RecalculateTotalsOutput,
   DomainError
 > {
-  private readonly deps: OrchestrationDeps;
+  constructor(
+    private readonly deps: SessionDeps & {
+      readonly idGenerator: IdGenerator;
+      readonly clock: Clock;
+    },
+  ) {}
 
-  constructor(deps: OrchestrationDeps) {
-    this.deps = deps;
-  }
-
-  async execute(
-    input: CheckoutSessionIdInput,
-  ): Promise<Result<CheckoutSessionStatusOutput, DomainError>> {
-    return this.deps.unitOfWork.run<Result<CheckoutSessionStatusOutput, DomainError>>(
-      async (tx) => {
-        const loaded = await loadSession(this.deps.sessions, input.checkoutSessionId, tx);
-        if (!loaded.ok) return err(loaded.error);
-        const session = loaded.value;
-
-        try {
-          session.recalculateTotals(this.deps.idGenerator.generate(), this.deps.clock.now());
-        } catch (error) {
-          if (isDomainError(error)) return err(error);
-          throw error;
-        }
-
-        await this.deps.sessions.save(session, tx);
-        return ok({ checkoutSessionId: session.id.toString(), state: session.state.value });
-      },
-    );
-  }
-}
-
-/** Locks the session against further detail changes while the purchase saga runs. */
-export class Lock implements UseCase<
-  CheckoutSessionIdInput,
-  CheckoutSessionStatusOutput,
-  DomainError
-> {
-  private readonly deps: OrchestrationDeps;
-
-  constructor(deps: OrchestrationDeps) {
-    this.deps = deps;
-  }
-
-  async execute(
-    input: CheckoutSessionIdInput,
-  ): Promise<Result<CheckoutSessionStatusOutput, DomainError>> {
-    return this.deps.unitOfWork.run<Result<CheckoutSessionStatusOutput, DomainError>>(
-      async (tx) => {
-        const loaded = await loadSession(this.deps.sessions, input.checkoutSessionId, tx);
-        if (!loaded.ok) return err(loaded.error);
-        const session = loaded.value;
-
-        try {
-          session.lock(this.deps.idGenerator.generate(), this.deps.clock.now());
-        } catch (error) {
-          if (isDomainError(error)) return err(error);
-          throw error;
-        }
-
-        await this.deps.sessions.save(session, tx);
-        return ok({ checkoutSessionId: session.id.toString(), state: session.state.value });
-      },
-    );
-  }
-}
-
-/** Expires a still-open checkout session (started/locked). */
-export class ExpireCheckout implements UseCase<
-  CheckoutSessionIdInput,
-  CheckoutSessionStatusOutput,
-  DomainError
-> {
-  private readonly deps: OrchestrationDeps;
-
-  constructor(deps: OrchestrationDeps) {
-    this.deps = deps;
-  }
-
-  async execute(
-    input: CheckoutSessionIdInput,
-  ): Promise<Result<CheckoutSessionStatusOutput, DomainError>> {
-    return this.deps.unitOfWork.run<Result<CheckoutSessionStatusOutput, DomainError>>(
-      async (tx) => {
-        const loaded = await loadSession(this.deps.sessions, input.checkoutSessionId, tx);
-        if (!loaded.ok) return err(loaded.error);
-        const session = loaded.value;
-
-        try {
-          session.expire(this.deps.idGenerator.generate(), this.deps.clock.now());
-        } catch (error) {
-          if (isDomainError(error)) return err(error);
-          throw error;
-        }
-
-        await this.deps.sessions.save(session, tx);
-        return ok({ checkoutSessionId: session.id.toString(), state: session.state.value });
-      },
-    );
+  async execute(input: CheckoutSessionRef): Promise<Result<RecalculateTotalsOutput, DomainError>> {
+    return this.deps.unitOfWork.run<Result<RecalculateTotalsOutput, DomainError>>(async (tx) => {
+      const session = await this.deps.sessions.findById(input.checkoutSessionId, tx);
+      if (session === null) return err(new NotFoundError("Checkout session not found"));
+      try {
+        session.recalculateTotals(this.deps.idGenerator.generate(), this.deps.clock.now());
+      } catch (error) {
+        if (isDomainError(error)) return err(error);
+        throw error;
+      }
+      await this.deps.sessions.save(session, tx);
+      return ok({
+        checkoutSessionId: session.id.toString(),
+        grandTotalMinor: session.totals?.grandTotalMinor ?? 0,
+      });
+    });
   }
 }

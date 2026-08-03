@@ -1,7 +1,6 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
 import { ConcurrencyError } from "@platform/utils";
-import { Prisma } from "@prisma/client";
 import type { Cart } from "../domain/cart";
 import type { CartRepository } from "../domain/cart-repository";
 import { CartMapper } from "./cart.mapper";
@@ -12,11 +11,6 @@ export interface PrismaCartRepositoryDeps {
   readonly context: EventContext;
   /** Tenant scope for every query (ADR-0008 §2) — injected by the composition root. */
   readonly tenantId: string;
-}
-
-/** Prisma requires an explicit SQL-NULL sentinel for nullable `Json?` columns — bare `null` is ambiguous. */
-function jsonOrDbNull(value: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull {
-  return value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue);
 }
 
 /**
@@ -41,11 +35,7 @@ export class PrismaCartRepository implements CartRepository {
     } else {
       const updated = await client.cart.updateMany({
         where: { id: cartId, tenantId, version: cart.version },
-        data: {
-          customerRef: cart.customerRef ?? null,
-          status: cart.status,
-          version: { increment: 1 },
-        },
+        data: { ...CartMapper.toCartUpdate(cart), version: { increment: 1 } },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(
@@ -54,11 +44,7 @@ export class PrismaCartRepository implements CartRepository {
       }
       await client.cartItem.deleteMany({ where: { cartId, tenantId } });
     }
-    const items = CartMapper.toItemRows(cart, tenantId).map((row) => ({
-      ...row,
-      inventorySnapshot: jsonOrDbNull(row.inventorySnapshot),
-      metadata: jsonOrDbNull(row.metadata),
-    }));
+    const items = CartMapper.toItemRows(cart, tenantId);
     if (items.length > 0) {
       await client.cartItem.createMany({ data: items });
     }
@@ -72,16 +58,7 @@ export class PrismaCartRepository implements CartRepository {
       where: { id, tenantId: this.deps.tenantId },
       include: { items: true },
     });
-    return row === null
-      ? null
-      : CartMapper.toDomain(
-          row,
-          row.items.map((item) => ({
-            ...item,
-            inventorySnapshot: item.inventorySnapshot as Record<string, unknown> | null,
-            metadata: item.metadata as Record<string, unknown> | null,
-          })),
-        );
+    return row === null ? null : CartMapper.toDomain(row, row.items);
   }
 
   private requireTx(tx: unknown): TransactionClient {

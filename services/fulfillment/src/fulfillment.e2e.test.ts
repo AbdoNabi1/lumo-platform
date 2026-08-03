@@ -18,122 +18,98 @@ function wire() {
   });
 }
 
-async function newFulfillmentOrderId(app: ReturnType<typeof wire>): Promise<string> {
+async function newFulfillmentId(app: ReturnType<typeof wire>): Promise<string> {
   const created = await app.fulfillment.create({
     orderRef: "order-1",
-    items: [{ productRef: "product-1", quantity: 2 }],
+    items: [{ productRef: "p1", quantity: 2 }],
   });
   expect(created.status).toBe(201);
-  return (created.body as { fulfillmentOrderId: string }).fulfillmentOrderId;
+  return (created.body as { fulfillmentId: string }).fulfillmentId;
 }
 
 describe("fulfillment (end to end)", () => {
-  it("runs the full Sprint 4.9 lifecycle: create -> reserve -> pick -> pack -> ship -> deliver, publishing canonical events", async () => {
+  it("creates, reserves, ships, delivers — with canonical events; rejects invalid transitions", async () => {
     const app = wire();
-    const id = await newFulfillmentOrderId(app);
+    const id = await newFulfillmentId(app);
 
-    const reserved = await app.fulfillment.reserve({ fulfillmentOrderId: id });
-    expect(reserved.status).toBe(200);
-    expect((reserved.body as { status: string }).status).toBe("confirmed");
+    // Illegal jump (created → delivered) is rejected by the transition table (409).
+    expect((await app.fulfillment.advance({ fulfillmentId: id, to: "delivered" })).status).toBe(
+      409,
+    );
 
-    expect(
-      (await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "picking_started" }))
-        .status,
-    ).toBe(200);
-    expect(
-      (await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "picking_completed" }))
-        .status,
-    ).toBe(200);
-    expect(
-      (await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "packing_started" }))
-        .status,
-    ).toBe(200);
-    expect(
-      (await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "packing_completed" }))
-        .status,
-    ).toBe(200);
+    // Reserve via the Inventory port (stub confirms) → reservation_confirmed.
+    const reserved = await app.fulfillment.reserve({ fulfillmentId: id });
+    expect((reserved.body as { status: string }).status).toBe("reservation_confirmed");
 
-    const shipped = await app.fulfillment.ship({ fulfillmentOrderId: id });
-    expect(shipped.status).toBe(200);
-    expect((shipped.body as { status: string }).status).toBe("tracking_assigned");
+    await app.fulfillment.advance({ fulfillmentId: id, to: "picking_started" });
+    await app.fulfillment.advance({ fulfillmentId: id, to: "picking_completed" });
+    await app.fulfillment.advance({ fulfillmentId: id, to: "packing_started" });
+    await app.fulfillment.advance({ fulfillmentId: id, to: "packing_completed" });
 
-    expect(
-      (await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "shipment_dispatched" }))
-        .status,
-    ).toBe(200);
-    expect(
-      (await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "in_transit" })).status,
-    ).toBe(200);
-    expect(
-      (await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "out_for_delivery" }))
-        .status,
-    ).toBe(200);
-    const delivered = await app.fulfillment.advance({
-      fulfillmentOrderId: id,
-      toStatus: "delivered",
+    // Request the shipment via Shipping's port (Fulfillment never talks to a carrier — Shipping owns
+    // that exclusively) → shipment_created, with only an opaque shipment reference recorded.
+    const shipped = await app.fulfillment.createShipmentAction({
+      fulfillmentId: id,
+      destination: { country: "US", postalCode: "12345" },
+      packages: [{ reference: "pkg-1", itemRefs: ["p1"], weightGrams: 500 }],
     });
-    expect(delivered.status).toBe(200);
+    expect((shipped.body as { status: string }).status).toBe("shipment_created");
+
+    await app.fulfillment.advance({ fulfillmentId: id, to: "shipment_dispatched" });
+    await app.fulfillment.advance({ fulfillmentId: id, to: "out_for_delivery" });
+    const delivered = await app.fulfillment.advance({ fulfillmentId: id, to: "delivered" });
     expect((delivered.body as { status: string }).status).toBe("delivered");
 
-    expect(await app.drainOutbox()).toBeGreaterThan(0);
-    expect(app.deliveredEventTypes).toContain("fulfillment.order.delivered");
-    expect(app.deliveredEventTypes).toContain("fulfillment.order.shipment_created");
-    expect(app.deliveredEventTypes).toContain("fulfillment.order.tracking_assigned");
+    await app.drainOutbox();
+    expect(app.deliveredEventTypes).toEqual(
+      expect.arrayContaining([
+        "fulfillment.order.created",
+        "fulfillment.order.reservation_confirmed",
+        "fulfillment.order.shipment_created",
+        "fulfillment.order.out_for_delivery",
+        "fulfillment.order.delivered",
+      ]),
+    );
   });
 
-  it("carrier-webhook idempotency: first processed, replay deduped", async () => {
+  it("processes a carrier webhook once and dedupes replays (replay-safe)", async () => {
     const app = wire();
-    const id = await newFulfillmentOrderId(app);
-    await app.fulfillment.reserve({ fulfillmentOrderId: id });
-    await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "picking_started" });
-    await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "picking_completed" });
-    await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "packing_started" });
-    await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "packing_completed" });
-    await app.fulfillment.ship({ fulfillmentOrderId: id });
-    await app.fulfillment.advance({ fulfillmentOrderId: id, toStatus: "shipment_dispatched" });
+    const id = await newFulfillmentId(app);
+    await app.fulfillment.reserve({ fulfillmentId: id });
+    await app.fulfillment.advance({ fulfillmentId: id, to: "picking_started" });
+    await app.fulfillment.advance({ fulfillmentId: id, to: "picking_completed" });
+    await app.fulfillment.advance({ fulfillmentId: id, to: "packing_started" });
+    await app.fulfillment.advance({ fulfillmentId: id, to: "packing_completed" });
+    await app.fulfillment.createShipmentAction({
+      fulfillmentId: id,
+      destination: { country: "US", postalCode: "1" },
+      packages: [{ reference: "pk", itemRefs: ["p1"] }],
+    });
+    await app.fulfillment.advance({ fulfillmentId: id, to: "shipment_dispatched" });
 
-    const first = await app.fulfillment.recordWebhook({
-      fulfillmentOrderId: id,
-      carrier: "ups",
-      eventId: "evt-webhook-1",
+    const first = await app.fulfillment.webhook({
+      fulfillmentId: id,
+      carrier: "stub",
+      webhookEventId: "evt_1",
       kind: "in_transit",
     });
-    expect(first.status).toBe(200);
-    expect((first.body as { duplicate: boolean }).duplicate).toBe(false);
+    expect((first.body as { processed: boolean; status: string }).processed).toBe(true);
     expect((first.body as { status: string }).status).toBe("in_transit");
 
-    const replay = await app.fulfillment.recordWebhook({
-      fulfillmentOrderId: id,
-      carrier: "ups",
-      eventId: "evt-webhook-1",
+    const replay = await app.fulfillment.webhook({
+      fulfillmentId: id,
+      carrier: "stub",
+      webhookEventId: "evt_1",
       kind: "in_transit",
     });
-    expect(replay.status).toBe(200);
-    expect((replay.body as { duplicate: boolean }).duplicate).toBe(true);
+    expect((replay.body as { processed: boolean }).processed).toBe(false);
   });
 
-  it("rejects an illegal transition (409)", async () => {
+  it("returns 404 for an unknown fulfillment and 422 for empty items", async () => {
     const app = wire();
-    const id = await newFulfillmentOrderId(app);
-    const response = await app.fulfillment.advance({
-      fulfillmentOrderId: id,
-      toStatus: "shipment_created",
-    });
-    expect(response.status).toBe(409);
-  });
-
-  it("returns 404 for an unknown fulfillment order", async () => {
-    const app = wire();
-    const response = await app.fulfillment.advance({
-      fulfillmentOrderId: "missing",
-      toStatus: "reservation_requested",
-    });
-    expect(response.status).toBe(404);
-  });
-
-  it("rejects an empty item list at creation (422)", async () => {
-    const app = wire();
-    const response = await app.fulfillment.create({ orderRef: "order-1", items: [] });
-    expect(response.status).toBe(422);
+    expect(
+      (await app.fulfillment.advance({ fulfillmentId: "missing", to: "cancelled" })).status,
+    ).toBe(404);
+    expect((await app.fulfillment.create({ orderRef: "o", items: [] })).status).toBe(422);
   });
 });

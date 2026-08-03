@@ -1,5 +1,9 @@
 import { ValueObject } from "@platform/domain";
 
+/**
+ * `started` accepts edits (addresses, selections, snapshots, recalculation); `locked` freezes the
+ * session while payment is in flight; `completed`/`failed` are terminal; `expired` is a TTL breach.
+ */
 export type CheckoutStateValue = "started" | "locked" | "completed" | "failed" | "expired";
 
 interface CheckoutStateProps {
@@ -41,8 +45,7 @@ export class CheckoutState extends ValueObject<CheckoutStateProps> {
     return this.props.value === "started";
   }
 
-  /** Modifiable states — details can still be set/recalculated (not a terminal or in-flight-lock state). */
-  get isOpen(): boolean {
-    return this.props.value === "started" || this.props.value === "locked";
+  get isLocked(): boolean {
+    return this.props.value === "locked";
   }
 }

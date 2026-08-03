@@ -1,47 +1,41 @@
+import type { IdGenerator } from "@platform/contracts";
 import type {
   InventoryPort,
-  InventoryReservationResult,
   NotificationPort,
-  PaymentCaptureResult,
   PaymentPort,
-  ShipmentResult,
   ShippingPort,
 } from "../application/ports";
 
 /**
- * Offline in-memory stub adapters for the 4 outbound ports. Production swaps these for the
- * Payments/Inventory/Shipping/Notifications adapters (or the ADR-0012 saga's own activities) at
- * the composition root — unchanged interface, no domain/application impact.
+ * Deterministic in-memory stubs for the Orders outbound ports — stand-ins for the real Payments/
+ * Inventory/Shipping/Notifications adapters (or the ADR-0012 saga activities) that own the work. They let
+ * the Orders slice run + be tested offline; production swaps them at the composition root. They contain no
+ * business logic Orders owns — each stub represents "the owning context acted".
  */
-export class InMemoryPaymentAdapter implements PaymentPort {
-  private counter = 0;
 
-  async requestCapture(orderId: string): Promise<PaymentCaptureResult> {
-    this.counter += 1;
-    return { paymentRef: `payment-${orderId}-${this.counter}` };
+export class InMemoryPaymentPort implements PaymentPort {
+  constructor(private readonly ids: IdGenerator) {}
+  async requestCapture(): Promise<{ paymentRef: string }> {
+    return { paymentRef: `pay-${this.ids.generate()}` };
   }
 }
 
-export class InMemoryInventoryAdapter implements InventoryPort {
-  private counter = 0;
-
-  async requestReservation(orderId: string): Promise<InventoryReservationResult> {
-    this.counter += 1;
-    return { reservationRef: `reservation-${orderId}-${this.counter}` };
+export class InMemoryInventoryPort implements InventoryPort {
+  async requestCommit(): Promise<void> {
+    // The stub represents Inventory committing the reservation for a paid order.
   }
 }
 
-export class InMemoryShippingAdapter implements ShippingPort {
-  private counter = 0;
-
-  async requestShipment(orderId: string): Promise<ShipmentResult> {
-    this.counter += 1;
-    return { shipmentRef: `shipment-${orderId}-${this.counter}` };
+export class InMemoryShippingPort implements ShippingPort {
+  constructor(private readonly ids: IdGenerator) {}
+  async requestShipment(): Promise<{ fulfillmentRef: string }> {
+    return { fulfillmentRef: `ship-${this.ids.generate()}` };
   }
 }
 
-export class InMemoryNotificationAdapter implements NotificationPort {
-  async notify(): Promise<void> {
-    // Offline stub: no-op. Production swaps this for the Notifications adapter.
+export class InMemoryNotificationPort implements NotificationPort {
+  readonly sent: { orderRef: string; event: string }[] = [];
+  async notify(input: { orderRef: string; customerRef: string; event: string }): Promise<void> {
+    this.sent.push({ orderRef: input.orderRef, event: input.event });
   }
 }

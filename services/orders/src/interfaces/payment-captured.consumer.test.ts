@@ -4,15 +4,11 @@ import type { IntegrationEvent } from "@platform/domain-events";
 import { InMemoryEventSerializer } from "@platform/domain-events/testing";
 import { InMemoryOutboxStore, OutboxWriter, rootEventContext } from "@platform/messaging";
 import { NotFoundError, type Logger } from "@platform/utils";
-import { Money, UniqueEntityId } from "@platform/domain";
+import { AdvanceOrder } from "../application/order-lifecycle.use-cases";
+import { CreateOrderFromCheckout } from "../application/create-order-from-checkout.use-case";
 import { MarkOrderPaid } from "../application/mark-order-paid.use-case";
 import { PlaceOrder } from "../application/place-order.use-case";
-import { Order } from "../domain/order";
-import { OrderItem } from "../domain/order-item";
-import { AddressSnapshot } from "../domain/value-objects/address-snapshot";
-import { OrderNumber } from "../domain/value-objects/order-number";
-import { OrderTotalsSnapshot } from "../domain/value-objects/order-totals-snapshot";
-import { ProductSnapshot } from "../domain/value-objects/product-snapshot";
+import { InMemoryNotificationPort } from "../infrastructure/in-memory-port-adapters";
 import { InMemoryOrderRepository } from "../infrastructure/in-memory-order-repository";
 import { InMemoryUnitOfWork } from "../infrastructure/in-memory-unit-of-work";
 import { OrderEventTranslator } from "../infrastructure/order-event-translator";
@@ -47,10 +43,19 @@ function wire() {
   });
   const orders = new InMemoryOrderRepository({ outbox, context: rootEventContext(idGenerator) });
   const unitOfWork = new InMemoryUnitOfWork();
+  const notifications = new InMemoryNotificationPort();
   const placeOrder = new PlaceOrder({ orders, unitOfWork, idGenerator, clock });
+  const createFromCheckout = new CreateOrderFromCheckout({
+    orders,
+    unitOfWork,
+    idGenerator,
+    clock,
+    notifications,
+  });
+  const advanceOrder = new AdvanceOrder({ orders, unitOfWork, idGenerator, clock, notifications });
   const markOrderPaid = new MarkOrderPaid({ orders, unitOfWork, idGenerator, clock });
   const consumer = new PaymentCapturedConsumer({ markOrderPaid, logger: silentLogger() });
-  return { placeOrder, consumer, orders };
+  return { placeOrder, createFromCheckout, advanceOrder, consumer, orders };
 }
 
 function capturedEvent(
@@ -82,45 +87,28 @@ async function placeAnOrder(placeOrder: PlaceOrder): Promise<string> {
   return placed.value.orderId;
 }
 
-/** Builds and persists a checkout/saga order sitting at `payment_requested`, ready to be captured. */
-async function orderAwaitingCapture(
-  orders: InMemoryOrderRepository,
-  orderId: string,
-): Promise<void> {
-  const price = Money.create(1999, "USD");
-  if (!price.ok) throw new Error("invalid fixture");
-  const snapshot = ProductSnapshot.create("p-1", "Toy Wagon", price.value);
-  if (!snapshot.ok) throw new Error("invalid fixture");
-  const item = OrderItem.create(UniqueEntityId.from("item-1"), snapshot.value, 2);
-  const addressResult = AddressSnapshot.create("1 Main St", "Town", "12345", "US");
-  if (!addressResult.ok) throw new Error("invalid fixture");
-  const orderNumberResult = OrderNumber.create("ORD-SAGA-1");
-  if (!orderNumberResult.ok) throw new Error("invalid fixture");
-  const totals = OrderTotalsSnapshot.create({
-    subtotalMinor: 3998,
-    taxMinor: 0,
-    shippingMinor: 0,
-    discountMinor: 0,
-    totalMinor: 3998,
+/** Mirrors what `RuntimePurchaseSagaActivities.placeOrder` does: create-from-checkout, then
+ *  advance to `awaiting_payment` (the saga's own second `advanceOrder` call to `payment_received`
+ *  is deliberately NOT replayed here — these tests exercise the OTHER, Kafka-driven authoritative
+ *  path reaching the same state, per Sprint A1). */
+async function placeACheckoutOrderAwaitingPayment(
+  createFromCheckout: CreateOrderFromCheckout,
+  advanceOrder: AdvanceOrder,
+): Promise<string> {
+  const created = await createFromCheckout.execute({
+    checkoutRef: "checkout-1",
+    customerRef: "customer-1",
     currency: "USD",
+    items: [{ productRef: "p-1", name: "Toy Wagon", unitPriceMinor: 1999, quantity: 2 }],
+    shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
   });
-  const order = Order.createFromCheckout(
-    UniqueEntityId.from(orderId),
-    orderNumberResult.value,
-    "customer-1",
-    "USD",
-    [item],
-    addressResult.value,
-    addressResult.value,
-    totals,
-    "checkout-1",
-    "evt-create",
-    new Date(0),
-  );
-  order.confirm("evt-1", new Date(0));
-  order.markAwaitingPayment("evt-2", new Date(0));
-  order.requestPayment("payment-requested-ref", "evt-3", new Date(0));
-  await orders.save(order);
+  if (!created.ok) throw new Error("setup failed");
+  const advanced = await advanceOrder.execute({
+    orderId: created.value.orderId,
+    to: "awaiting_payment",
+  });
+  if (!advanced.ok) throw new Error("setup failed");
+  return created.value.orderId;
 }
 
 describe("PaymentCapturedConsumer (first real cross-context flow)", () => {
@@ -162,25 +150,41 @@ describe("PaymentCapturedConsumer (first real cross-context flow)", () => {
     await expect(consumer.handle(capturedEvent(orderId, "msg-3"))).rejects.toThrow(/refunded/);
   });
 
-  it("marks a checkout/saga order (payment_requested) paid through completePayment, reaching payment_received (Sprint A1)", async () => {
-    const { consumer, orders } = wire();
-    const orderId = "order-saga-1";
-    await orderAwaitingCapture(orders, orderId);
+  describe("checkout/saga-lifecycle orders (Sprint A1 — Payment Truth Foundation)", () => {
+    it("legally marks a saga-created order (awaiting_payment) paid via payment_received", async () => {
+      const { createFromCheckout, advanceOrder, consumer, orders } = wire();
+      const orderId = await placeACheckoutOrderAwaitingPayment(createFromCheckout, advanceOrder);
 
-    await consumer.handle(capturedEvent(orderId));
+      await consumer.handle(capturedEvent(orderId));
 
-    const order = await orders.findById(orderId);
-    expect(order?.status).toBe("payment_received");
-  });
+      expect((await orders.findById(orderId))?.status).toBe("payment_received");
+    });
 
-  it("treats a duplicate capture for an already-payment_received checkout/saga order as idempotent success (Sprint A1)", async () => {
-    const { consumer, orders } = wire();
-    const orderId = "order-saga-2";
-    await orderAwaitingCapture(orders, orderId);
-    await consumer.handle(capturedEvent(orderId, "msg-1"));
+    it("treats a duplicate capture for an already payment_received saga order as idempotent success", async () => {
+      const { createFromCheckout, advanceOrder, consumer, orders } = wire();
+      const orderId = await placeACheckoutOrderAwaitingPayment(createFromCheckout, advanceOrder);
+      await consumer.handle(capturedEvent(orderId, "msg-1"));
 
-    await expect(consumer.handle(capturedEvent(orderId, "msg-2"))).resolves.toBeUndefined();
+      await expect(consumer.handle(capturedEvent(orderId, "msg-2"))).resolves.toBeUndefined();
 
-    expect((await orders.findById(orderId))?.status).toBe("payment_received");
+      expect((await orders.findById(orderId))?.status).toBe("payment_received");
+    });
+
+    it("throws (genuine anomaly) for a capture arriving before the order reached an awaiting-payment status", async () => {
+      const { createFromCheckout, consumer, orders } = wire();
+      const created = await createFromCheckout.execute({
+        checkoutRef: "checkout-2",
+        customerRef: "customer-1",
+        currency: "USD",
+        items: [{ productRef: "p-1", name: "Toy Wagon", unitPriceMinor: 1999, quantity: 2 }],
+        shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+      });
+      if (!created.ok) throw new Error("setup failed");
+
+      await expect(consumer.handle(capturedEvent(created.value.orderId))).rejects.toThrow(
+        /from status "created"/,
+      );
+      expect((await orders.findById(created.value.orderId))?.status).toBe("created");
+    });
   });
 });

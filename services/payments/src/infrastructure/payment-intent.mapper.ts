@@ -2,16 +2,12 @@ import { Money, UniqueEntityId } from "@platform/domain";
 import type { Result } from "@platform/types";
 import { UnexpectedError } from "@platform/utils";
 import { Charge } from "../domain/charge";
-import {
-  PaymentAttempt,
-  type PaymentAttemptKind,
-  type PaymentAttemptOutcome,
-} from "../domain/payment-attempt";
+import { PaymentAttempt, type PaymentAttemptKind } from "../domain/payment-attempt";
 import { PaymentIntent } from "../domain/payment-intent";
-import { PaymentMethod, PspReference } from "../domain/value-objects/payment-references";
-import { PaymentStatus, type PaymentStatusValue } from "../domain/value-objects/payment-status";
-import { PspToken } from "../domain/value-objects/psp-token";
 import { Refund } from "../domain/refund";
+import { PaymentStatus, type PaymentStatusValue } from "../domain/value-objects/payment-status";
+import { PaymentMethod, PspReference } from "../domain/value-objects/payment-references";
+import { PspToken } from "../domain/value-objects/psp-token";
 
 export interface PaymentIntentRow {
   readonly id: string;
@@ -19,9 +15,10 @@ export interface PaymentIntentRow {
   readonly amountMinor: number;
   readonly currency: string;
   readonly status: string;
-  readonly pspReference: string | null;
-  readonly paymentMethod: PaymentMethodJson | Record<string, never>;
+  readonly pspReference: unknown;
+  readonly paymentMethod: unknown;
   readonly authorizedAmountMinor: number | null;
+  readonly attempts: unknown;
   readonly version: number;
 }
 export interface ChargeRow {
@@ -35,16 +32,12 @@ export interface RefundRow {
   readonly amountMinor: number;
   readonly occurredAt: Date;
 }
-export interface AttemptRow {
+
+interface StoredAttempt {
   readonly id: string;
   readonly kind: string;
-  readonly outcome: string;
-  readonly reference: string | null;
-  readonly occurredAt: Date;
-}
-export interface PaymentMethodJson {
-  readonly token: string;
-  readonly brand?: string;
+  readonly status: string;
+  readonly occurredAt: string;
 }
 
 function must<T>(result: Result<T, { message: string }>, what: string): T {
@@ -54,8 +47,10 @@ function must<T>(result: Result<T, { message: string }>, what: string): T {
   return result.value;
 }
 
-function isSet<T extends object>(value: T | Record<string, never>): value is T {
-  return Object.keys(value).length > 0;
+function present(value: unknown, key: string): Record<string, unknown> | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value) || !(key in value))
+    return null;
+  return value as Record<string, unknown>;
 }
 
 /** Persistence ↔ aggregate mapping for {@link PaymentIntent}. Mapping only — no I/O. */
@@ -64,8 +59,18 @@ export class PaymentIntentMapper {
     row: PaymentIntentRow,
     charges: readonly ChargeRow[],
     refunds: readonly RefundRow[],
-    attempts: readonly AttemptRow[] = [],
   ): PaymentIntent {
+    const psp = present(row.pspReference, "providerIntentId");
+    const method = present(row.paymentMethod, "token");
+    const attempts = (Array.isArray(row.attempts) ? (row.attempts as StoredAttempt[]) : []).map(
+      (a) =>
+        PaymentAttempt.create(
+          UniqueEntityId.from(a.id),
+          a.kind as PaymentAttemptKind,
+          a.status,
+          new Date(a.occurredAt),
+        ),
+    );
     return PaymentIntent.reconstitute(
       UniqueEntityId.from(row.id),
       row.orderRef,
@@ -88,29 +93,26 @@ export class PaymentIntentMapper {
       ),
       row.version,
       {
-        attempts: attempts.map((a) =>
-          PaymentAttempt.create(
-            UniqueEntityId.from(a.id),
-            a.kind as PaymentAttemptKind,
-            a.outcome as PaymentAttemptOutcome,
-            a.occurredAt,
-            a.reference ?? undefined,
-          ),
-        ),
-        pspReference:
-          row.pspReference === null
-            ? undefined
-            : must(PspReference.create(row.pspReference), "psp reference"),
-        paymentMethod: isSet(row.paymentMethod)
-          ? must(
-              PaymentMethod.create(row.paymentMethod.token, row.paymentMethod.brand),
-              "payment method",
-            )
-          : undefined,
-        authorizedAmount:
-          row.authorizedAmountMinor === null
-            ? undefined
-            : must(Money.create(row.authorizedAmountMinor, row.currency), "authorized amount"),
+        ...(psp
+          ? {
+              pspReference: PspReference.from({
+                provider: String(psp["provider"]),
+                providerIntentId: String(psp["providerIntentId"]),
+              }),
+            }
+          : {}),
+        ...(method
+          ? {
+              paymentMethod: PaymentMethod.from({
+                type: String(method["type"]),
+                token: String(method["token"]),
+              }),
+            }
+          : {}),
+        ...(row.authorizedAmountMinor !== null
+          ? { authorizedAmountMinor: row.authorizedAmountMinor }
+          : {}),
+        attempts,
       },
     );
   }
@@ -119,21 +121,37 @@ export class PaymentIntentMapper {
     return {
       id: intent.id.toString(),
       tenantId,
+      version: 1,
+      ...PaymentIntentMapper.fields(intent),
+    };
+  }
+
+  /** Mutable state written on the optimistic-locking update path. */
+  static toIntentUpdate(intent: PaymentIntent) {
+    return PaymentIntentMapper.fields(intent);
+  }
+
+  private static fields(intent: PaymentIntent) {
+    const psp = intent.pspReference;
+    const method = intent.paymentMethod;
+    return {
       orderRef: intent.orderRef,
       amountMinor: intent.amount.amountMinor,
       currency: intent.amount.currency,
       status: intent.status.value,
-      pspReference: intent.pspReference?.value ?? null,
-      paymentMethod:
-        intent.paymentMethod === undefined
-          ? {}
-          : { token: intent.paymentMethod.token, brand: intent.paymentMethod.brand },
-      authorizedAmountMinor: intent.authorizedAmount?.amountMinor ?? null,
-      version: 1,
+      pspReference:
+        psp === null ? {} : { provider: psp.provider, providerIntentId: psp.providerIntentId },
+      paymentMethod: method === null ? {} : { type: method.type, token: method.token },
+      authorizedAmountMinor: intent.authorizedAmountMinor,
+      attempts: intent.attempts.map((a) => ({
+        id: a.id.toString(),
+        kind: a.kind,
+        status: a.status,
+        occurredAt: a.occurredAt.toISOString(),
+      })),
     };
   }
 
-  /** Full charge/refund history; insertion uses `skipDuplicates` (append-only, PK = entity id). */
   static toChargeRows(intent: PaymentIntent, tenantId: string) {
     return intent.charges.map((c) => ({
       id: c.id.toString(),
@@ -152,19 +170,6 @@ export class PaymentIntentMapper {
       intentId: intent.id.toString(),
       amountMinor: r.amount.amountMinor,
       occurredAt: r.occurredAt,
-    }));
-  }
-
-  /** Full append-only attempt log; insertion uses `skipDuplicates` (PK = entity id). */
-  static toAttemptRows(intent: PaymentIntent, tenantId: string) {
-    return intent.attempts.map((a) => ({
-      id: a.id.toString(),
-      tenantId,
-      intentId: intent.id.toString(),
-      kind: a.kind,
-      outcome: a.outcome,
-      reference: a.reference ?? null,
-      occurredAt: a.occurredAt,
     }));
   }
 }
