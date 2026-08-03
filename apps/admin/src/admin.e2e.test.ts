@@ -330,6 +330,42 @@ describe("admin wiring (end to end)", () => {
     expect((killed.body as { status: string }).status).toBe("killed");
   });
 
+  it("drives the Reporting screen through report-definition create/advance/generate and dashboard create/advance", async () => {
+    const admin = wire();
+
+    const definition = await admin.reporting.createReportDefinition(staff, {
+      name: "Weekly revenue",
+      type: "table",
+      metricRefs: ["revenue"],
+    });
+    expect(definition.status).toBe(201);
+    const reportDefinitionId = (definition.body as { reportDefinitionId: string })
+      .reportDefinitionId;
+
+    const activated = await admin.reporting.advanceReportDefinition(staff, {
+      reportDefinitionId,
+      toStatus: "active",
+    });
+    expect(activated.status).toBe(200);
+
+    const generated = await admin.reporting.generateReport(staff, { reportDefinitionId });
+    expect(generated.status).toBe(200);
+
+    const dashboard = await admin.reporting.createDashboard(staff, {
+      name: "Executive overview",
+      tileRefs: ["revenue-tile"],
+    });
+    expect(dashboard.status).toBe(201);
+    const dashboardId = (dashboard.body as { dashboardId: string }).dashboardId;
+
+    const archived = await admin.reporting.advanceDashboard(staff, {
+      dashboardId,
+      toStatus: "archived",
+    });
+    expect(archived.status).toBe(200);
+    expect((archived.body as { status: string }).status).toBe("archived");
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

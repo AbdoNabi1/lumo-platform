@@ -143,6 +143,9 @@ importers:
       '@platform/recommendations':
         specifier: workspace:*
         version: link:../../services/recommendations
+      '@platform/reporting':
+        specifier: workspace:*
+        version: link:../../services/reporting
       '@platform/returns':
         specifier: workspace:*
         version: link:../../services/returns
