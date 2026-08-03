@@ -56,6 +56,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@platform/analytics':
+        specifier: workspace:*
+        version: link:../../services/analytics
       '@platform/automation':
         specifier: workspace:*
         version: link:../../services/automation

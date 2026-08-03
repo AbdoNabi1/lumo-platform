@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineRoute, type RouteDefinition } from "@platform/http";
 import type { WiredAdmin } from "../composition";
+import { analyticsRoutes } from "./analytics-routes";
 import { automationRoutes } from "./automation-routes";
 import { cartRoutes } from "./cart-routes";
 import { checkoutRoutes } from "./checkout-routes";
@@ -1128,6 +1129,7 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       handle: ({ params, context }) =>
         admin.inventory.deactivateWarehouse(context.principal, params),
     }),
+    ...analyticsRoutes(admin),
     ...automationRoutes(admin),
     ...cartRoutes(admin),
     ...checkoutRoutes(admin),

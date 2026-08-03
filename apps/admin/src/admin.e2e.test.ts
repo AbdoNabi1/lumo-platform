@@ -471,6 +471,35 @@ describe("admin wiring (end to end)", () => {
     expect((suspended.body as { status: string }).status).toBe("suspended");
   });
 
+  it("drives the Analytics screen through the read-only semantic-layer catalog", async () => {
+    const admin = wire();
+
+    const metrics = await admin.analytics.listMetrics(staff);
+    expect(metrics.status).toBe(200);
+    expect(
+      (metrics.body as readonly { id: { value: string } }[]).some(
+        (m) => m.id.value === "finance.revenue",
+      ),
+    ).toBe(true);
+
+    const metric = await admin.analytics.getMetric(staff, { id: "finance.revenue" });
+    expect(metric.status).toBe(200);
+
+    const dimensions = await admin.analytics.listDimensions(staff);
+    expect(dimensions.status).toBe(200);
+    expect(
+      (dimensions.body as readonly { id: { value: string } }[]).some(
+        (d) => d.id.value === "finance.period",
+      ),
+    ).toBe(true);
+
+    const dimension = await admin.analytics.getDimension(staff, { id: "finance.period" });
+    expect(dimension.status).toBe(200);
+
+    const missing = await admin.analytics.getMetric(staff, { id: "not-a-metric" });
+    expect(missing.status).toBe(404);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

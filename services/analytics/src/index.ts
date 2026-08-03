@@ -1,3 +1,5 @@
+export { wireAnalytics, type WiredAnalytics } from "./composition";
+export { AnalyticsConsoleController } from "./interfaces/analytics-console.controller";
 export * from "./domain/value-objects/canonical-id";
 export * from "./domain/value-objects/aggregation";
 export * from "./domain/value-objects/metric-expression";
