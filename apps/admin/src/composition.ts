@@ -74,6 +74,7 @@ import { ReportingAdminController } from "./interfaces/reporting.admin-controlle
 import { ReturnsAdminController } from "./interfaces/returns.admin-controller";
 import { ReviewsAdminController } from "./interfaces/reviews.admin-controller";
 import { SearchAdminController } from "./interfaces/search.admin-controller";
+import { SecurityAiGovernanceAdminController } from "./interfaces/security-ai-governance.admin-controller";
 import { SecurityAuthorizationAdminController } from "./interfaces/security-authorization.admin-controller";
 import { SecurityIdentityAdminController } from "./interfaces/security-identity.admin-controller";
 import { SecurityOperationsAdminController } from "./interfaces/security-operations.admin-controller";
@@ -169,6 +170,8 @@ export interface WiredAdmin {
   readonly securitySecrets: SecuritySecretsAdminController;
   /** Security screen (Security Operations slice) → Security (Sprint S1.5.5). */
   readonly securityOperations: SecurityOperationsAdminController;
+  /** Security screen (AI Governance slice) → Security (Sprint S1.5.6, last of the six sub-milestones). */
+  readonly securityAiGovernance: SecurityAiGovernanceAdminController;
   /** Notifications screen → Notifications (Sprint 4.12 — Notifications' first admin-transport wiring). */
   readonly notifications: NotificationsAdminController;
   /** Finance screen → Finance (ADR-0024). */
@@ -377,6 +380,10 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
       guard,
     }),
     securityOperations: new SecurityOperationsAdminController({
+      security: security.security,
+      guard,
+    }),
+    securityAiGovernance: new SecurityAiGovernanceAdminController({
       security: security.security,
       guard,
     }),

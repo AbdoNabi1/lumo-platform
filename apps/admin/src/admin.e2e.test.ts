@@ -1076,6 +1076,54 @@ describe("admin wiring (end to end)", () => {
     expect(analytics.status).toBe(200);
   });
 
+  it("drives the Security (AI Governance) screen through govern, check-action (allow and deny), suspend, and the explorer", async () => {
+    const admin = wire();
+
+    const principal = await admin.securityIdentity.registerPrincipal(staff, {
+      externalId: "ai-copywriter",
+      kind: "ai",
+      displayName: "AI Copywriter",
+    });
+    expect(principal.status).toBe(201);
+
+    const governed = await admin.securityAiGovernance.governAiIdentity(staff, {
+      principalExternalId: "ai-copywriter",
+      config: {
+        tokenBudget: 1000,
+        callQuota: 10,
+        allowedTools: ["draft_copy"],
+        isolationLevel: "sandboxed",
+      },
+    });
+    expect(governed.status).toBe(200);
+    expect((governed.body as { isolationLevel: string }).isolationLevel).toBe("sandboxed");
+
+    const allowedCheck = await admin.securityAiGovernance.checkAiAction(staff, {
+      principalExternalId: "ai-copywriter",
+      tool: "draft_copy",
+      tokens: 100,
+    });
+    expect(allowedCheck.status).toBe(200);
+    expect((allowedCheck.body as { allowed: boolean }).allowed).toBe(true);
+    expect((allowedCheck.body as { remainingTokens: number | null }).remainingTokens).toBe(900);
+
+    const deniedCheck = await admin.securityAiGovernance.checkAiAction(staff, {
+      principalExternalId: "ai-copywriter",
+      tool: "delete_database",
+    });
+    expect(deniedCheck.status).toBe(200);
+    expect((deniedCheck.body as { allowed: boolean }).allowed).toBe(false);
+
+    const suspended = await admin.securityAiGovernance.suspendAiIdentity(staff, {
+      principalExternalId: "ai-copywriter",
+    });
+    expect(suspended.status).toBe(200);
+    expect((suspended.body as { status: string }).status).toBe("suspended");
+
+    const explorer = await admin.securityAiGovernance.aiGovernanceExplorer(staff);
+    expect(explorer.status).toBe(200);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

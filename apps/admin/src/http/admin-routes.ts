@@ -28,6 +28,7 @@ import { reportingRoutes } from "./reporting-routes";
 import { returnsRoutes } from "./returns-routes";
 import { reviewsRoutes } from "./reviews-routes";
 import { searchRoutes } from "./search-routes";
+import { securityAiGovernanceRoutes } from "./security-ai-governance-routes";
 import { securityAuthorizationRoutes } from "./security-authorization-routes";
 import { securityIdentityRoutes } from "./security-identity-routes";
 import { securityOperationsRoutes } from "./security-operations-routes";
@@ -1146,6 +1147,7 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...returnsRoutes(admin),
     ...reviewsRoutes(admin),
     ...searchRoutes(admin),
+    ...securityAiGovernanceRoutes(admin),
     ...securityAuthorizationRoutes(admin),
     ...securityIdentityRoutes(admin),
     ...securityOperationsRoutes(admin),
