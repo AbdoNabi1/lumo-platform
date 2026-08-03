@@ -1,0 +1,13 @@
+{
+  "_comment": "Justified, pre-existing exceptions to governance bans (the ratchet baseline). Each entry is an exact repo-relative path. New violations outside this list BLOCK. Additions require a one-line justification and are a governance decision.",
+  "eslint-disable": {
+    "packages/utils/src/logger.ts": "The platform logger is the single sanctioned console sink; `no-console` is intentionally disabled here only."
+  },
+  "ts-ignore": {},
+  "ts-expect-error": {},
+  "explicit-any": {},
+  "tenant-scope-exempt": {
+    "ProcessedEvent": "Messaging idempotency dedup store — keyed by globally-unique (consumer, messageId); not a tenant business row.",
+    "DeadLetter": "Messaging dead-letter store — platform-level operational infrastructure, not a tenant business row."
+  }
+}

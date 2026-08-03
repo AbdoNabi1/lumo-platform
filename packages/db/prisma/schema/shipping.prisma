@@ -1,0 +1,53 @@
+// `shipping` schema — Shipment (services/shipping).
+// Shipping owns the carrier shipment lifecycle only. Status is domain-enforced; the composite state (packages,
+// shipping label reference, tracking history, delivery estimate, attempt log) is stored as JSONB on the single
+// row — read as a unit. It modifies no order/fulfillment, moves no stock, captures no payment, and calculates no
+// price/tax/checkout total. `fulfillment_ref`/`order_ref` are bare ids (never FKs, D-002). Labels store only the
+// carrier label id + tracking number — never label bytes, rates or any address/PII.
+
+model Shipment {
+  id               String    @id @db.Uuid
+  tenantId         String    @map("tenant_id")
+  fulfillmentRef   String    @map("fulfillment_ref") // bare id into Fulfillment — never an FK
+  orderRef         String    @map("order_ref") // bare id into Orders — never an FK
+  carrier          String // carrier code (e.g. ups|dhl|fedex) — provider choice is composition/config
+  service          String // carrier service level (e.g. ground|express)
+  status           String // created|label_*|carrier_*|in_transit|out_for_delivery|delivered|delivery_failed|returned|exception|cancelled|closed (domain-enforced)
+  label            Json      @default("{}") // { labelId, trackingNumber, format? } ({} = unset)
+  trackingNumber   String?   @map("tracking_number")
+  packages         Json      @default("[]") // ShipmentPackage[] snapshots
+  trackingEvents   Json      @default("[]") @map("tracking_events") // append-only TrackingEvent[] (carrier scans)
+  deliveryEstimate Json      @default("{}") @map("delivery_estimate") // { earliestAt, latestAt } ({} = unset)
+  deliveredAt      DateTime? @map("delivered_at")
+  attempts         Json      @default("[]") // append-only ShippingAttempt[] (attempt/audit log)
+  /// Caller-supplied idempotency key for shipment creation (Sprint A0 precondition, A8). Nullable —
+  /// no code path writes it yet (the domain aggregate carries no such field); A8 threads it through
+  /// `CreateShipment` to dedupe retried Fulfillment->Shipping calls. New column, all-NULL today, so
+  /// the unique constraint below is safe to apply without a data audit (Postgres treats each NULL
+  /// as distinct in a unique index).
+  idempotencyKey   String?   @map("idempotency_key")
+  version          Int       @default(0)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, fulfillmentRef, idempotencyKey])
+  @@index([tenantId, fulfillmentRef])
+  @@index([tenantId, orderRef])
+  @@index([tenantId, status])
+  @@map("shipments")
+  @@schema("shipping")
+}
+
+/// Carrier-webhook idempotency ledger (ADR-0005 inbox family): the unique (tenant, carrier, event) makes
+/// carrier webhook processing replay-safe — a duplicate insert is rejected so the handler no-ops. Never updated.
+model ShippingProcessedWebhook {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id")
+  carrier        String
+  webhookEventId String   @map("webhook_event_id")
+  processedAt    DateTime @default(now()) @map("processed_at")
+
+  @@unique([tenantId, carrier, webhookEventId])
+  @@map("processed_webhooks")
+  @@schema("shipping")
+}

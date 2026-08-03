@@ -126,3 +126,16 @@ Steps 11 (CDC end-to-end proof) → 25 remain blocked behind G-42.
 ## G-42 RESOLVED (2026-07-06)
 
 Root cause (official Debezium docs): `ByteArrayConverter` is the MongoDB-outbox converter; the PostgreSQL connector with a `bytea` payload column must use `io.debezium.converters.BinaryDataConverter` (with a JSON delegate) to pass the payload bytes as-is. Smallest fix = swap `value.converter` in `outbox-connector.json` (+ delegate). Proven end-to-end: replication slot `active=t` (was f); an inserted outbox row is consumed on `orders.order.placed.v1` with a BYTE-IDENTICAL payload and the correct routing key; EventRouter/key.converter/column/infra untouched. Steps 11-25 unblocked.
+
+> **Phase 9 correction (2026-07-22, docs/architecture/23-platform-gap-register.md G-42):** every
+> sprint after this one (3.0C, Phase 8.1) states plainly that no live-infra validation has ever run
+> in this environment ("no Docker host available" — a claim repeated, specific, and unbroken across
+> many sessions). That directly contradicts this section's own "proven end-to-end" observation
+> (replication slot state, a consumed byte-identical payload), which could only have come from a
+> live Postgres/Redpanda/Debezium stack. The two cannot both be literally true. Rather than pick a
+> side without evidence, Phase 9 treats this section's live-proof claim as **unconfirmed, not
+> false**: the connector config change described here (`BinaryDataConverter`) is verified PRESENT by
+> reading `infrastructure/docker/debezium/outbox-connector.json` today, but its live outcome must be
+> re-run and re-observed on the next Docker-host session before anyone trusts the "Steps 11-25
+> unblocked" conclusion again. Do not delete or edit the paragraph above — this note exists so a
+> future reader sees both the original claim and the reason it can no longer be taken at face value.

@@ -1,0 +1,25 @@
+// `automation` schema — AutomationWorkflow (services/automation).
+// Automation owns event-driven & scheduled workflows (trigger + actions), their lifecycle and an append-only
+// execution history with retry/dead-letter. It ORCHESTRATES only — it owns NO business entities (Orders,
+// Payments, …); actions are dispatched through the action-dispatcher port / emitted events, never a direct
+// business mutation. Executions are idempotent/replay-safe (keyed by trigger id). Config + executions are JSONB
+// on the single row. `key` is unique per tenant.
+
+model AutomationWorkflow {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id")
+  key         String
+  trigger     Json     @default("{}") // { kind: event|schedule, eventType?, cron? }
+  actions     Json     @default("[]") // AutomationAction[] { kind, target, config }
+  maxAttempts Int      @default(3) @map("max_attempts")
+  status      String // draft|active|paused|archived (domain-enforced)
+  executions  Json     @default("[]") // append-only AutomationExecution[] (idempotency-keyed; retry/dead-letter)
+  version     Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status])
+  @@map("automation_workflows")
+  @@schema("automation")
+}

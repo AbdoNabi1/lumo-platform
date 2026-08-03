@@ -1,0 +1,31 @@
+﻿node.exe : $ vitest run "--run"
+At C:\Program Files\nodejs\pnpm.ps1:16 char:5
++     & "$basedir/node$exe"  "$basedir/node_modules/corepack/dist/pnpm. ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run "--run":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/finance
+
+ ✓ src/domain/value-objects/value-objects.test.ts (17 tests) 14ms
+ ✓ src/events/events.test.ts (9 tests) 16ms
+ ✓ src/domain/aggregates.test.ts (16 tests) 23ms
+ ✓ src/services/services-calc.test.ts (18 tests) 15ms
+ ✓ src/read-models/read-models.test.ts (10 tests) 15ms
+ ✓ src/services/services-ledger.test.ts (12 tests) 22ms
+ ✓ src/infrastructure/finance.mappers.test.ts (10 tests) 22ms
+ ↓ src/infrastructure/prisma-finance-repositories.integration.test.ts (3 tests | 3 skipped)
+ ✓ src/read-models/projection.test.ts (5 tests) 17ms
+ ✓ src/application/application.test.ts (10 tests) 35ms
+ ✓ src/interfaces/finance.controller.test.ts (9 tests) 24ms
+ ✓ src/read-models/pagination.test.ts (7 tests) 17ms
+ ✓ src/domain/journal.test.ts (6 tests) 14ms
+ ↓ src/read-models/clickhouse-read-model-store.integration.test.ts (2 tests | 2 skipped)
+ ✓ src/interfaces/order-payment-received.consumer.test.ts (3 tests) 16ms
+
+ Test Files  13 passed | 2 skipped (15)
+      Tests  132 passed | 5 skipped (137)
+   Start at  10:16:22
+   Duration  2.31s (transform 2.89s, setup 0ms, collect 8.95s, tests 249ms, environment 4ms, prepare 4.61s)
+

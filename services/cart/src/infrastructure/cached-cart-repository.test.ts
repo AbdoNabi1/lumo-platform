@@ -50,12 +50,12 @@ function unwrap<T>(r: { ok: boolean; value?: T }): T {
 }
 
 function newCart(id = "11111111-1111-4111-8111-111111111111"): Cart {
-  const cart = Cart.create(UniqueEntityId.from(id), "customer-1", "USD");
+  const cart = Cart.create(UniqueEntityId.from(id), { customerRef: "customer-1", currency: "USD" });
   cart.addItem(
     UniqueEntityId.from("22222222-2222-4222-8222-222222222222"),
     unwrap(ProductRef.create("prod-1")),
     unwrap(Quantity.create(2)),
-    unwrap(Money.create(1999, "USD")),
+    { unitPrice: unwrap(Money.create(1999, "USD")) },
   );
   return cart;
 }

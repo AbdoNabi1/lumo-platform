@@ -1,0 +1,16 @@
+{
+  "name": "@platform/governance",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Executable fitness functions (pnpm governance) and their regression suite. Declares no public entry: this is tooling, not a consumable package.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "echo \"no typecheck: plain .mjs tooling, checked by its own test suite\"",
+    "lint": "echo \"no lint: eslint crashes natively in this environment (FF-TYPE, see docs/governance/03)\""
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  }
+}

@@ -1,0 +1,266 @@
+﻿node.exe : $ vitest run "--run"
+At C:\Program Files\nodejs\pnpm.ps1:16 char:5
++     & "$basedir/node$exe"  "$basedir/node_modules/corepack/dist/pnpm. ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run "--run":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/apps/runtime
+
+ ✓ src/tracking/tracking-runtime.test.ts (13 tests) 16ms
+ ✓ src/tracking/tracking-activation.test.ts (30 tests) 74ms
+ ✓ src/entitlement/entitlement-wiring.test.ts (6 tests) 51ms
+ ✓ src/security/resilience.test.ts (9 tests) 22ms
+ ✓ src/security/edge-zero-trust.test.ts (5 tests) 7ms
+ ✓ src/security/edge-middleware.test.ts (6 tests) 13ms
+ ✓ src/security/kms-providers.test.ts (5 tests) 17ms
+ ✓ src/security/wire-security-providers.test.ts (7 tests) 23ms
+ ✓ src/security/threat-providers.test.ts (12 tests) 38ms
+ ✓ src/security/hsm-providers.test.ts (3 tests) 17ms
+ ✓ src/security/security-context-propagation.test.ts (6 tests) 8ms
+ ✓ src/security/edge-cache.test.ts (6 tests) 9ms
+ ✓ src/security/oauth-token.test.ts (2 tests) 8ms
+ ✓ src/security/security-telemetry-otel.test.ts (2 tests) 8ms
+ ✓ src/security/security-instrumentation.test.ts (3 tests) 11ms
+stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > ALLOWS a human carrying only a Kratos sid — the mirror is established on first sight
+{"ts":"2026-07-26T03:59:46.188Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > is the missing half: the same request without a federator fails closed (P2.0.2 behaviour)
+{"ts":"2026-07-26T03:59:46.209Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > provisions a Security Principal + role from Identity events (blocker A/D/E)
+{"ts":"2026-07-26T03:59:46.190Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > federates idempotently — repeated requests reuse the one mirror, they do not mint sessions
+{"ts":"2026-07-26T03:59:46.214Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > ALLOWS an authenticated request through the guard: full chain, WORM-audited (blocker C/H)
+{"ts":"2026-07-26T03:59:46.210Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > refuses to resurrect a REVOKED mirror — revocation actually holds against a replayed sid
+{"ts":"2026-07-26T03:59:46.223Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > DENIES when RBAC does not grant the permission (fail-closed)
+{"ts":"2026-07-26T03:59:46.216Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stderr | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust 
+enforcement > refuses to resurrect a REVOKED mirror — revocation actually holds against a replayed sid
+{"ts":"2026-07-26T03:59:46.228Z","level":"warn","scope":"app","msg":"session federation refused; evaluating without a 
+session","principalId":"user-human-1","reason":"External session is no longer valid (revoked)"}
+
+stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > fails closed for a human principal with no valid session (zero-trust structural gate)
+{"ts":"2026-07-26T03:59:46.222Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > never re-binds a sid to a different principal (session-fixation defence)
+{"ts":"2026-07-26T03:59:46.233Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > steps up (challenge) at elevated risk and blocks at high risk (risk + policy in the chain)
+{"ts":"2026-07-26T03:59:46.226Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > disables the Security Principal when Identity deactivates the user (lifecycle sync, D)
+{"ts":"2026-07-26T03:59:46.236Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stderr | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust 
+enforcement > never re-binds a sid to a different principal (session-fixation defence)
+{"ts":"2026-07-26T03:59:46.237Z","level":"warn","scope":"app","msg":"session federation refused; evaluating without a 
+session","principalId":"user-human-2","reason":"External session is bound to a different principal"}
+
+stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > refuses federation for an unprovisioned principal (no principal ⇒ no session ⇒ deny)
+{"ts":"2026-07-26T03:59:46.240Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > re-drives (throws) when a role assignment races ahead of its principal (retry/DLQ, fail-closed)
+{"ts":"2026-07-26T03:59:46.240Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+
+ ✓ src/security/session-federation.integration.test.ts (6 tests) 73ms
+ ✓ src/security/security-runtime.integration.test.ts (7 tests) 72ms
+ ✓ src/security/aws-sigv4.test.ts (2 tests) 7ms
+ ✓ src/security/provider-registry.test.ts (4 tests) 10ms
+ ✓ src/security/security-log-context.test.ts (3 tests) 7ms
+ ✓ src/security/wire-security-edge.test.ts (2 tests) 4ms
+ ✓ src/purchase/purchase-saga-routes.test.ts (4 tests) 39ms
+ ✓ src/purchase-saga-activities.e2e.test.ts (1 test) 39ms
+stderr | src/security/wire-security-identity.test.ts > wireSecurityIdentity (H-2 live binding — lazy, no broker/db 
+connection) > is DISABLED locally when the Ory URLs are unset (permissive escape hatch)
+{"ts":"2026-07-26T03:59:51.576Z","level":"warn","scope":"app","msg":"authorization is permissive: KETO_READ_URL unset 
+and APP_ENV=local"}
+{"ts":"2026-07-26T03:59:51.579Z","level":"warn","scope":"app","msg":"security live identity binding disabled: Ory URLs 
+unset (APP_ENV=local)"}
+
+ ✓ src/security/wire-security-identity.test.ts (3 tests) 90ms
+stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > builds 
+the full core graph side-effect-free
+{"ts":"2026-07-26T03:59:52.234Z","level":"warn","scope":"app","msg":"authorization is permissive: KETO_READ_URL unset 
+and APP_ENV=local"}
+
+stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > 
+composes the production payment-captured consumer graph (worker slice)
+{"ts":"2026-07-26T03:59:52.261Z","level":"warn","scope":"app","msg":"authorization is permissive: KETO_READ_URL unset 
+and APP_ENV=local"}
+
+stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > 
+registers postgres + redis health checks on the core registry
+{"ts":"2026-07-26T03:59:52.280Z","level":"warn","scope":"app","msg":"authorization is permissive: KETO_READ_URL unset 
+and APP_ENV=local"}
+
+stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > 
+registers postgres + redis health checks on the core registry
+[ioredis] Unhandled error event: AggregateError: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+
+stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > 
+registers postgres + redis health checks on the core registry
+[ioredis] Unhandled error event: AggregateError: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+
+stdout | src/module.test.ts > PlatformRuntime (module runtime + boot verification) > verifies then starts modules in dependency order
+{"ts":"2026-07-26T03:59:52.730Z","level":"info","scope":"app","msg":"module started","module":"b","version":"0.0.0"}
+{"ts":"2026-07-26T03:59:52.732Z","level":"info","scope":"app","msg":"module started","module":"a","version":"0.0.0"}
+{"ts":"2026-07-26T03:59:52.732Z","level":"info","scope":"app","msg":"module started","module":"c","version":"0.0.0"}
+
+stdout | src/module.test.ts > PlatformRuntime (module runtime + boot verification) > rolls back already-started modules when a later start fails
+{"ts":"2026-07-26T03:59:52.736Z","level":"info","scope":"app","msg":"module started","module":"first","version":"0.0.0"}
+
+stdout | src/module.test.ts > PlatformRuntime (module runtime + boot verification) > stops modules in reverse order
+{"ts":"2026-07-26T03:59:52.738Z","level":"info","scope":"app","msg":"module started","module":"a","version":"0.0.0"}
+{"ts":"2026-07-26T03:59:52.738Z","level":"info","scope":"app","msg":"module started","module":"b","version":"0.0.0"}
+{"ts":"2026-07-26T03:59:52.738Z","level":"info","scope":"app","msg":"module stopped","module":"b"}
+{"ts":"2026-07-26T03:59:52.738Z","level":"info","scope":"app","msg":"module stopped","module":"a"}
+
+stdout | src/module.test.ts > Platform modules (all bounded contexts) > boots every real bounded-context module and registers their health
+{"ts":"2026-07-26T03:59:52.743Z","level":"info","scope":"app","msg":"module started","module":"identity","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"catalog","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"inventory","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"pricing","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"cart","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"checkout","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"orders","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"payments","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"fulfillment","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"shipping","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"returns","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"notifications","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"promotions","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"coupons","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"loyalty","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"wishlist","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"reviews","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"search","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"recommendations","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"reporting","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"feature-flags","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"experimentation","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"automation","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"content","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"localization","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"media","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"seo","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"components","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"theme","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"experience","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"pages","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"tenancy","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"licensing","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"feature-registry","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"entitlement","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"platform-console","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"finance","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.744Z","level":"info","scope":"app","msg":"module started","module":"analytics","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.745Z","level":"info","scope":"app","msg":"module started","module":"security","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.745Z","level":"info","scope":"app","msg":"module started","module":"tracking","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.745Z","level":"info","scope":"app","msg":"module started","module":"customer360","version":"0.1.0"}
+
+stdout | src/module.test.ts > Platform modules (all bounded contexts) > produces startup diagnostics
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"identity","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"catalog","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"inventory","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"pricing","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"cart","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"checkout","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"orders","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"payments","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"fulfillment","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"shipping","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"returns","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"notifications","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"promotions","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"coupons","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"loyalty","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"wishlist","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"reviews","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"search","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"recommendations","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"reporting","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"feature-flags","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"experimentation","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"automation","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"content","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"localization","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"media","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"seo","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"components","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"theme","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"experience","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"pages","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"tenancy","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"licensing","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.750Z","level":"info","scope":"app","msg":"module started","module":"feature-registry","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.751Z","level":"info","scope":"app","msg":"module started","module":"entitlement","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.751Z","level":"info","scope":"app","msg":"module started","module":"platform-console","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.751Z","level":"info","scope":"app","msg":"module started","module":"finance","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.751Z","level":"info","scope":"app","msg":"module started","module":"analytics","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.751Z","level":"info","scope":"app","msg":"module started","module":"security","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.751Z","level":"info","scope":"app","msg":"module started","module":"tracking","version":"1.0.0"}
+{"ts":"2026-07-26T03:59:52.751Z","level":"info","scope":"app","msg":"module started","module":"customer360","version":"0.1.0"}
+{"ts":"2026-07-26T03:59:52.751Z","level":"info","scope":"app","msg":"runtime startup diagnostics","node":"v24.15.0","appEnv":"local","modules":"identity@1.0.0 (started), catalog@1.0.0 (started), inventory@1.0.0 (started), pricing@1.0.0 (started), cart@1.0.0 (started), checkout@1.0.0 (started), orders@1.0.0 (started), payments@1.0.0 (started), fulfillment@1.0.0 (started), shipping@1.0.0 (started), returns@1.0.0 (started), notifications@1.0.0 (started), promotions@1.0.0 (started), coupons@1.0.0 (started), loyalty@1.0.0 (started), wishlist@1.0.0 (started), reviews@1.0.0 (started), search@1.0.0 (started), recommendations@1.0.0 (started), reporting@1.0.0 (started), feature-flags@1.0.0 (started), experimentation@1.0.0 (started), automation@1.0.0 (started), content@1.0.0 (started), localization@1.0.0 (started), media@1.0.0 (started), seo@1.0.0 (started), components@1.0.0 (started), theme@1.0.0 (started), experience@1.0.0 (started), pages@1.0.0 (started), tenancy@1.0.0 (started), licensing@1.0.0 (started), feature-registry@1.0.0 (started), entitlement@1.0.0 (started), platform-console@1.0.0 (started), finance@1.0.0 (started), analytics@1.0.0 (started), security@1.0.0 (started), tracking@1.0.0 (started), customer360@0.1.0 (started)"}
+
+ ✓ src/module.test.ts (12 tests) 25ms
+ ✓ src/platform.smoke.test.ts (4 tests) 6ms
+stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > 
+registers postgres + redis health checks on the core registry
+[ioredis] Unhandled error event: AggregateError: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+
+stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > 
+registers postgres + redis health checks on the core registry
+[ioredis] Unhandled error event: AggregateError: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+
+stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > 
+registers postgres + redis health checks on the core registry
+[ioredis] Unhandled error event: AggregateError: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+
+stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > 
+registers postgres + redis health checks on the core registry
+[ioredis] Unhandled error event: AggregateError: 
+    at internalConnectMultiple (node:net:1193:18)
+    at afterConnectMultiple (node:net:1783:7)
+
+stdout | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry
+prisma:error 
+Invalid `prisma.$queryRawUnsafe()` invocation:
+
+
+Can't reach database server at `localhost:5432`
+
+Please make sure your database server is running at `localhost:5432`.
+stderr | src/composition.test.ts > scheduler jobs > defines the outbox-prune job and the loop respects the distributed 
+lock
+{"ts":"2026-07-26T03:59:56.408Z","level":"warn","scope":"app","msg":"authorization is permissive: KETO_READ_URL unset 
+and APP_ENV=local"}
+
+
+ ✓ src/composition.test.ts (8 tests) 4213ms
+   ✓ composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry 4128ms
+
+ Test Files  27 passed (27)
+      Tests  171 passed (171)
+   Start at  06:59:40
+   Duration  15.48s (transform 16.18s, setup 0ms, collect 80.70s, tests 4.91s, environment 8ms, prepare 5.91s)
+

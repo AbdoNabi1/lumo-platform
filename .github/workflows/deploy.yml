@@ -1,0 +1,84 @@
+name: Deploy
+
+# Deploys an already-built, scanned image (by digest) to a chosen environment using the EXISTING
+# P2 kustomize manifests. Environment separation is enforced by GitHub Environments (dev/staging/
+# production) — configure `production` with required reviewers so prod needs manual approval. The
+# quality gate (validate) runs first, and the target image is re-scanned before rollout.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment.
+        type: choice
+        options: [dev, staging, production]
+        default: dev
+      image_digest:
+        description: Immutable image ref to deploy, e.g. ghcr.io/OWNER/REPO/runtime@sha256:...
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false # never interrupt an in-flight deploy
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  scan:
+    name: scan target image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trivy scan (target digest)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: ${{ inputs.image_digest }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+  verify-signature:
+    name: verify cosign signature (H-5 supply-chain gate)
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      packages: read
+    steps:
+      - uses: sigstore/cosign-installer@v3
+      # Fail the deploy if the target digest was not signed by THIS repo's release workflow.
+      - name: Verify signature
+        run: |
+          cosign verify "${{ inputs.image_digest }}" \
+            --certificate-identity-regexp "https://github.com/${{ github.repository }}/.github/workflows/.+" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+  deploy:
+    name: deploy (${{ inputs.environment }})
+    needs: [validate, scan, verify-signature]
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }} # GitHub Environment gate (approvals/secrets per env)
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure kubectl
+        run: |
+          mkdir -p "$HOME/.kube"
+          echo "${{ secrets.KUBECONFIG_B64 }}" | base64 -d > "$HOME/.kube/config"
+      - name: Pin image + apply manifests (P2 kustomize)
+        run: |
+          cd infrastructure/k8s
+          kustomize edit set image lumo-runtime:local=${{ inputs.image_digest }}
+          kubectl apply -k .
+      - name: Wait for rollout
+        run: |
+          for d in runtime-api runtime-worker runtime-scheduler; do
+            kubectl -n lumo-runtime rollout status "deployment/$d" --timeout=180s
+          done
+      - name: Rollback on failure
+        if: failure()
+        run: |
+          for d in runtime-api runtime-worker runtime-scheduler; do
+            kubectl -n lumo-runtime rollout undo "deployment/$d" || true
+          done

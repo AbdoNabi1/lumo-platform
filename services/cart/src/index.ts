@@ -13,3 +13,5 @@ export {
   CachedCartRepository,
   type CachedCartRepositoryDeps,
 } from "./infrastructure/cached-cart-repository";
+/** Canonical integration events Cart publishes (runtime-verified by `cartModule`). */
+export { CART_PUBLISHED_EVENTS } from "./infrastructure/cart-event-translator";

@@ -1,0 +1,8 @@
+﻿node.exe : $ node scripts/governance/run.mjs --update
+At C:\Program Files\nodejs\pnpm.ps1:16 char:5
++     & "$basedir/node$exe"  "$basedir/node_modules/corepack/dist/pnpm. ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ node scripts/...un.mjs --update:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Governance baselines updated (dependencies, public-api, events).

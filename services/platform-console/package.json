@@ -1,0 +1,24 @@
+{
+  "name": "@platform/platform-console",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Platform Console read-model (Lumo-internal, Sprint 5.6, ADR-0018 addendum-2 §J) - platform-wide KPIs projected from Tenancy/Licensing/Usage/System events. Owns no business logic; foundation for Merchant 360 + Operations Center.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@platform/eslint-config": "workspace:*",
+    "@platform/tsconfig": "workspace:*",
+    "eslint": "^9.13.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  }
+}

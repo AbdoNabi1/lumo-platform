@@ -1,0 +1,152 @@
+// `licensing` schema — Plan + Subscription + MerchantFeatureOverride + UsageCounter + Invoice + Credit
+// (services/licensing, ADR-0018 + addendum). Owns plans/entitlements/metering/billing; owns NO source data —
+// usage is consumed from the generic `platform.usage.recorded` contract. Plans are versioned (immutable once
+// published); a Subscription pins a specific PlanVersion so publishing never affects existing subscribers.
+
+model Plan {
+  id                     String   @id @db.Uuid
+  tenantId               String   @map("tenant_id")
+  key                    String
+  name                   String
+  tier                   String // free|starter|growth|professional|enterprise|custom
+  publishedVersionNumber Int?     @map("published_version_number")
+  versions               Json     @default("[]") // append-only PlanVersion[] snapshots (immutable once published)
+  version                Int      @default(0)
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, tier])
+  @@map("plans")
+  @@schema("licensing")
+}
+
+model Subscription {
+  id                 String    @id @db.Uuid
+  tenantId           String    @map("tenant_id")
+  tenantRef          String    @map("tenant_ref")
+  planKey            String    @map("plan_key")
+  planVersionNumber  Int       @map("plan_version_number") // the IMMUTABLE pinned plan version
+  state              String // trial|active|grace|expired|suspended|cancelled
+  trialEndsAt        DateTime? @map("trial_ends_at")
+  currentPeriodEnd   DateTime? @map("current_period_end")
+  paused             Boolean   @default(false)
+  resumeAt           DateTime? @map("resume_at")
+  renewalSchedule    String?   @map("renewal_schedule")
+  gracePeriodDays    Int?      @map("grace_period_days")
+  retryPolicy        String?   @map("retry_policy")
+  cancellationReason String?   @map("cancellation_reason")
+  version            Int       @default(0)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, tenantRef])
+  @@index([tenantId, state])
+  @@map("subscriptions")
+  @@schema("licensing")
+}
+
+model MerchantCapabilities {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id")
+  key        String
+  tenantRef  String    @map("tenant_ref")
+  featureKey String    @map("feature_key")
+  effect     String // enabled | disabled
+  source     String // manual|temporary|trial|beta|enterprise|sales|support
+  expiresAt  DateTime? @map("expires_at")
+  reason     String    @default("")
+  notes      String    @default("")
+  active     Boolean   @default(true)
+  history    Json      @default("[]") // append-only CapabilityGrant[] audit
+  version    Int       @default(0)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, tenantRef, featureKey, active])
+  @@map("merchant_capabilities")
+  @@schema("licensing")
+}
+
+model MerchantFeatureOverride {
+  id         String    @id @db.Uuid
+  tenantId   String    @map("tenant_id")
+  key        String
+  tenantRef  String    @map("tenant_ref")
+  featureKey String    @map("feature_key")
+  level      String // platform | merchant
+  effect     String // enabled | disabled
+  expiresAt  DateTime? @map("expires_at")
+  note       String    @default("")
+  active     Boolean   @default(true)
+  version    Int       @default(0)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, tenantRef, featureKey, level, active])
+  @@map("merchant_feature_overrides")
+  @@schema("licensing")
+}
+
+model UsageCounter {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  key       String
+  tenantRef String   @map("tenant_ref")
+  resource  String
+  period    String
+  current   Float    @default(0)
+  limit     Float?
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, tenantRef, resource])
+  @@map("usage_counters")
+  @@schema("licensing")
+}
+
+model Invoice {
+  id              String    @id @db.Uuid
+  tenantId        String    @map("tenant_id")
+  number          String
+  tenantRef       String    @map("tenant_ref")
+  subscriptionRef String    @map("subscription_ref")
+  currency        String
+  lines           Json      @default("[]") // InvoiceLine[] { description, amountMinor }
+  status          String // draft | issued | paid | void
+  dueAt           DateTime? @map("due_at")
+  paymentRef      String?   @map("payment_ref")
+  version         Int       @default(0)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, number])
+  @@index([tenantId, tenantRef, status])
+  @@map("invoices")
+  @@schema("licensing")
+}
+
+model Credit {
+  id        String    @id @db.Uuid
+  tenantId  String    @map("tenant_id")
+  key       String
+  tenantRef String    @map("tenant_ref")
+  resource  String
+  amount    Float
+  remaining Float
+  reason    String    @default("")
+  status    String // granted | consumed | expired
+  expiresAt DateTime? @map("expires_at")
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, tenantRef, status])
+  @@map("credits")
+  @@schema("licensing")
+}

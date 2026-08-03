@@ -1,4 +1,4 @@
-// `catalog` schema — Product (+Variant), Category (services/catalog).
+// `catalog` schema — Product (+Variant), Brand, Category (services/catalog).
 
 model Product {
   id           String    @id @db.Uuid
@@ -6,8 +6,13 @@ model Product {
   sku          String
   name         String
   slug         String
-  publishState String    @map("publish_state") // draft | published | archived (domain-enforced)
+  publishState String    @map("publish_state") // draft | scheduled | published | archived (domain-enforced)
+  scheduledAt  DateTime? @map("scheduled_at") // set only while publishState = scheduled
+  brandId      String?   @map("brand_id") @db.Uuid // bare id into the Brand aggregate — never an FK (D-002)
+  categoryRefs String[]  @map("category_refs") // bare ids into Category aggregates — never FKs (ADR-0001)
   mediaRefs    String[]  @map("media_refs") // bare asset ids into Media — never FKs
+  options      Json?     @map("options") // declared variant options [{name, values[]}] (owned by the aggregate)
+  seo          Json?     @map("seo") // { title?, description?, canonicalUrl? } — search overrides
   version      Int       @default(0)
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
@@ -18,6 +23,7 @@ model Product {
   @@unique([tenantId, sku])
   @@unique([tenantId, slug])
   @@index([tenantId, publishState])
+  @@index([tenantId, brandId])
   @@map("products")
   @@schema("catalog")
 }
@@ -30,6 +36,7 @@ model ProductVariant {
   sku              String
   priceAmountMinor Int     @map("price_amount_minor")
   currency         String
+  selection        Json?   @map("selection") // option→value picks [{option, value}] for the variant matrix
   mediaRef         String? @map("media_ref") // bare id into Media context — never an FK
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
@@ -40,17 +47,77 @@ model ProductVariant {
   @@schema("catalog")
 }
 
-model Category {
+model Brand {
   id        String    @id @db.Uuid
   tenantId  String    @map("tenant_id")
   name      String
   slug      String
+  logoRef   String?   @map("logo_ref") // bare asset id into Media — never an FK
   version   Int       @default(0)
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
   deletedAt DateTime? @map("deleted_at")
 
   @@unique([tenantId, slug])
+  @@map("brands")
+  @@schema("catalog")
+}
+
+model Category {
+  id        String    @id @db.Uuid
+  tenantId  String    @map("tenant_id")
+  name      String
+  slug      String
+  parentId  String?   @map("parent_id") @db.Uuid // bare id of the parent Category aggregate — never an FK
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, parentId])
   @@map("categories")
+  @@schema("catalog")
+}
+
+/// Sprint 7.0 — merchant-curated, manually-ordered product grouping (distinct from the taxonomic
+/// Category above). Owns membership + display order only; rule-based/"smart" collections are
+/// deferred to the Search/read-model layer (docs/architecture/22-context-map.md, Dynamic-Collections).
+model Collection {
+  id           String    @id @db.Uuid
+  tenantId     String    @map("tenant_id")
+  name         String
+  slug         String
+  publishState String    @map("publish_state") // draft | published (domain-enforced)
+  version      Int       @default(0)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  items CollectionItem[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, publishState])
+  @@map("collections")
+  @@schema("catalog")
+}
+
+/// Owned by the Collection aggregate (same-aggregate FK is allowed; `productId` is a cross-aggregate
+/// bare id — never an FK, ADR-0001 — even though Product lives in the same context/package). `id` is
+/// plain text (not `@db.Uuid`): the mapper derives it deterministically as `<collectionId>:<productId>`
+/// (no per-item entity identity exists in the domain to source a real UUID from — Collection holds a
+/// bare `ProductRef[]`, not child entities), so the column must accept that shape.
+model CollectionItem {
+  id           String @id
+  tenantId     String @map("tenant_id")
+  collectionId String @map("collection_id") @db.Uuid
+  productId    String @map("product_id") @db.Uuid
+  position     Int
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, collectionId, productId])
+  @@index([collectionId, position])
+  @@map("collection_items")
   @@schema("catalog")
 }

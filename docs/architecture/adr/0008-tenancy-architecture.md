@@ -61,3 +61,39 @@ Shopify/commercetools shape):
   explosion (migrations × tenants) caps merchant count far below target scale.
 - **Defer the decision** — rejected: Phase 2 freezes schemas and topics; this was the last cheap
   moment.
+
+## Addendum — 2026-07-13 (Sprint 5.5): the Tenancy context is activated
+
+- **Status of addendum:** Accepted (additive; the tenant-aware core above is unchanged).
+
+The deferred **`Tenancy` bounded context** (this ADR §Decision.1, §Follow-ups) is now built. It is upstream of
+everything and owns the tenant's identity — but the `tenantId` **platform primitive is unchanged**: contexts still
+_carry_ it, never model it, and every repository still scopes by it. Backward compatibility is total (single-tenant
+deployments still run pooled with one `Tenant` row).
+
+**`@platform/tenancy`, schema `tenancy`.** Owns:
+
+- **`Tenant`** (aggregate root) — the merchant account/store identity: `slug` (globally unique), `name`, `status`
+  (`active | suspended | cancelled`), `isolationTier` (`pooled | dedicated_schema | dedicated_db`, ADR-0008 §4),
+  white-label **branding**, and a reference to the merchant's licensing `Subscription`/`Plan` (by ref — Licensing
+  owns billing/entitlements, ADR-0018). `tenant.id` **is** the platform `tenantId` primitive.
+- **`Workspace`** (aggregate root) — an isolated working environment within a tenant: `env`
+  (`production | staging | development`), `status` (`active | archived`), name. A tenant has ≥1 workspace; the
+  workspace scopes builder/experience/content editing environments. (Distinct from `tenantId`, which remains the
+  billing/isolation boundary.)
+
+Events `tenancy.tenant.{created,activated,suspended,cancelled,rebranded}` and
+`tenancy.workspace.{created,archived}` — tenant-aware, PII-free, outbox. Suspend/activate are the state that the
+platform **Operations Center** and Licensing `Subscription` state react to. Staff/roles/memberships remain in
+**Identity** (ADR-0007/D-061) — Tenancy references them, does not duplicate them.
+
+## Addendum 2 — 2026-07-13 (Sprint 5.6): Workspace owns white-label configuration
+
+- **Status of addendum:** Accepted (additive; the Workspace aggregate is extended, not replaced).
+
+`Workspace` additively owns the **white-label / storefront configuration** of an environment: theme ref, branding,
+logo ref, custom domain, locale, currency, timezone, markets, default language, and regional settings. This is the
+foundation for white-label deployments. These settings stay in **Tenancy/Workspace** — they are **not** moved to
+Identity (which owns users/roles, not storefront presentation) nor to the Experience/Theme contexts (which own the
+_definitions_ a workspace _references_). Existing `Workspace` fields (env/status) and events are unchanged; the
+configuration is set via an additive `workspace.configured` fact.

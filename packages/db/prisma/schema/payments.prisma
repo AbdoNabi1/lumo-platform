@@ -8,7 +8,11 @@ model PaymentIntent {
   orderRef    String   @map("order_ref") // bare id into Orders — never an FK
   amountMinor Int      @map("amount_minor")
   currency    String
-  status      String // created | captured | failed | refunded (domain-enforced)
+  pspReference          Json    @default("{}") @map("psp_reference") // { provider, providerIntentId } ({} = unset)
+  paymentMethod         Json    @default("{}") @map("payment_method") // { type, token } (tokenized; no card data)
+  authorizedAmountMinor Int?    @map("authorized_amount_minor")
+  attempts              Json    @default("[]") // append-only PaymentAttempt[] (transaction/attempt log)
+  status      String // full lifecycle: created|processing|authorized|capture_requested|captured|failed|cancelled|expired|partially_refunded|refunded|closed (domain-enforced)
   /// Caller-supplied idempotency key for intent creation (Sprint A0 precondition, A3). Nullable —
   /// no code path writes it yet (the domain aggregate carries no such field); A3 threads it through
   /// `CreatePaymentIntent` to dedupe retried saga-activity calls. New column, all-NULL today, so
@@ -55,5 +59,19 @@ model Refund {
 
   @@index([intentId])
   @@map("refunds")
+  @@schema("payments")
+}
+
+/// Webhook idempotency ledger (ADR-0005 inbox family): the unique (tenant, provider, event) makes webhook
+/// processing replay-safe — a duplicate insert is rejected so the handler no-ops. Never updated.
+model ProcessedWebhook {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id")
+  provider       String
+  webhookEventId String   @map("webhook_event_id")
+  processedAt    DateTime @default(now()) @map("processed_at")
+
+  @@unique([tenantId, provider, webhookEventId])
+  @@map("processed_webhooks")
   @@schema("payments")
 }

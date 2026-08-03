@@ -3,6 +3,22 @@
 > **Status: CONTRACT (Phase 1 — Platform) — 2026-06-28.** A unified customer intelligence profile. No
 > application code. UI frozen ([`../ui/`](../ui/README.md)); the frozen **Customers** screen is the
 > entry point, but the full 360 timeline detail view is a **net-new surface and requires approval**.
+>
+> **Implementation status:** Identity resolution (§2's `PROJ[Customer projection]` inputs) is
+> IMPLEMENTED as Phase 6.1 — see [IDENTITY_MODEL.md](IDENTITY_MODEL.md). The assembled profile
+> (§2's `TL[Unified timeline]` counterpart on the profile side) is IMPLEMENTED as Phase 6.2 — see
+> [CUSTOMER_PROFILE_MODEL.md](CUSTOMER_PROFILE_MODEL.md). Session/device/journey stitching (part of
+> §2.1's unified timeline: "Identity, sessions, devices, ... journey timeline") is IMPLEMENTED as
+> Phase 6.3 — see [SESSION_MODEL.md](SESSION_MODEL.md). Computed attributes (part of §4's
+> intelligence layer — derived scores/tiers/flags from a rule set, the feature-store's own rule
+> engine) is IMPLEMENTED as Phase 6.4 — see
+> [COMPUTED_ATTRIBUTES_MODEL.md](COMPUTED_ATTRIBUTES_MODEL.md). Segments (part of §4's intelligence
+> layer — dynamic, rule-defined customer groups with incremental membership recompute and full
+> explainability) are IMPLEMENTED as Phase 6.5 — see
+> [SEGMENTATION_MODEL.md](SEGMENTATION_MODEL.md). The ML feature store's model-scoring half,
+> predictive scores (§4, §22) and the cross-domain Customer Timeline remain future-phase work; this
+> CONTRACT's architecture is unchanged by any of the five implementations (additive only, per D-058 —
+> no new ADR).
 
 ## 1. Business goals
 

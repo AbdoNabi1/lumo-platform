@@ -1,0 +1,23 @@
+// `recommendations` schema — RecommendationModel (services/recommendations).
+// Recommendations owns recommendation models + their generated relationship SETS (anchor → scored product refs),
+// ranked over the shared index (ADR-0020). It owns NO products — Catalog is the source of truth; sets store
+// relationships (bare product refs) only. Generation is event-driven. The sets are JSONB on the single row.
+// `model_key` is unique per tenant.
+
+model RecommendationModel {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  modelKey  String   @map("model_key")
+  strategy  String // related|frequently_bought_together|recently_viewed|personalized|trending|popular|similar
+  status    String // draft|training|active|retired (domain-enforced)
+  sets      Json     @default("[]") // RecommendationSet[] { anchorRef, items[{productRef, score}], generatedAt }
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, modelKey])
+  @@index([tenantId, status])
+  @@index([tenantId, strategy])
+  @@map("recommendation_models")
+  @@schema("recommendations")
+}

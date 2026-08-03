@@ -1,15 +1,19 @@
 import { ValueObject } from "@platform/domain";
 
-export type PublishStateValue = "draft" | "published" | "archived";
+export type PublishStateValue = "draft" | "scheduled" | "published" | "archived";
 
 interface PublishStateProps {
   readonly value: PublishStateValue;
 }
 
-/** A product's lifecycle state. */
+/** A product's lifecycle state (Sprint 1 adds `scheduled` for timed publishing). */
 export class PublishState extends ValueObject<PublishStateProps> {
   static draft(): PublishState {
     return new PublishState({ value: "draft" });
+  }
+
+  static scheduled(): PublishState {
+    return new PublishState({ value: "scheduled" });
   }
 
   static published(): PublishState {
@@ -29,7 +33,19 @@ export class PublishState extends ValueObject<PublishStateProps> {
     return this.props.value;
   }
 
+  get isDraft(): boolean {
+    return this.props.value === "draft";
+  }
+
+  get isScheduled(): boolean {
+    return this.props.value === "scheduled";
+  }
+
   get isPublished(): boolean {
     return this.props.value === "published";
+  }
+
+  get isArchived(): boolean {
+    return this.props.value === "archived";
   }
 }

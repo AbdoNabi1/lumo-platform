@@ -15,7 +15,7 @@
 ```mermaid
 flowchart LR
   B[Browser SDK] --> BEACON[Edge tracking beacon - Cloudflare Worker]
-  SRV[Server SDK in services] --> COL[Tracking collector - Go]
+  SRV[Server SDK in services] --> COL[Tracking collector - TypeScript]
   BEACON --> COL
   COL --> BUS[(Redpanda: tracking.event.captured)]
   BUS --> CH[(ClickHouse)]
@@ -28,7 +28,7 @@ flowchart LR
 | Browser SDK (`packages/tracking/client`) | Typed `track()`/`identify()`; batches; respects consent; first-party endpoint |
 | Edge beacon (`edge/tracking-beacon`) | First-party collection point at the CDN edge; cookieless-friendly; sets first-party ids |
 | Server SDK (`packages/tracking/server`) | Emits authoritative server events (orders, payments) — not spoofable |
-| Tracking collector (Go) | High-throughput validate → enrich → publish to Redpanda |
+| Tracking collector (TypeScript, ADR-0059) | High-throughput validate → enrich → publish to Redpanda |
 | Identity stitching | Maintains the anonymous↔known edge graph (anonymous_id ↔ email_hash ↔ user_id ↔ device_id ↔ household_id) |
 
 ## 3. Event schema and governance

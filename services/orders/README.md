@@ -38,3 +38,29 @@ Dependency direction enforced by `pnpm arch`.
 Replace the in-memory repository with partitioned Postgres (outbox inside the DB transaction); add
 returns/shipment aggregates and partial/time-windowed refunds (extend `RefundPolicy`); the checkout
 saga calls `PlaceOrder` then `MarkOrderPaid`. All deferred (need infrastructure).
+
+## Payment Truth Foundation (Sprint A1)
+
+> Note: the rest of this README predates Sprint 4.7's checkout-driven lifecycle (`Order.transition`,
+> `AdvanceOrder`, `OrderEventType`'s full status set beyond legacy `placed`/`paid`/`refunded`) and is
+> left as-is (out of this sprint's scope — see `docs/implementation/SPRINT_A1_REPORT.md`).
+
+`Order.completePayment(paymentRef, eventId, occurredAt)` is now the **one authoritative
+"payment completed" entry point**, used by `MarkOrderPaid` (in turn used by both the admin
+`/orders/:orderId/mark-paid` action and `PaymentCapturedConsumer`). It branches on the order's
+current (history-derived) status so both lifecycles reach a legal "paid" state:
+
+- Legacy (`placed`) → unchanged `markPaid` guard → `paid`, raises `order.paid`.
+- Checkout/saga (`awaiting_payment` / `payment_requested`) → `transition("payment_received", …)` →
+  `payment_received`, raises `order.transitioned`.
+- Any other status (including an already-completed one — a duplicate/replayed capture) throws the
+  same `Order cannot be paid from status "…"` shape for both lifecycles, so callers have one uniform
+  error contract to detect duplicates against.
+
+The generic `POST /orders/:orderId/transitions` admin route can no longer target `payment_received`
+or `paid` (422) — payment completion is only reachable through `/mark-paid`. The Purchase Saga's own
+direct `AdvanceOrder({ to: "payment_received" })` call
+(`apps/runtime/src/purchase-saga-activities.ts`) is untouched and still live (in-process, not the
+admin HTTP boundary the hardening above targets); `services/orders/src/application/
+payment-truth-shadow.ts` adds an inert, unwired `PaymentTruthShadowPort` hook for a future sprint to
+compare the two without another redesign. Full detail: `docs/implementation/SPRINT_A1_REPORT.md`.

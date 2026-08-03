@@ -1,0 +1,76 @@
+// `seo` schema — SeoProfile + Redirect + Sitemap + RobotsPolicy (services/seo).
+// The SEO context of the Experience Platform. Owns METADATA only — it consumes content by ref (targetRef) and
+// never owns pages/content. Canonical URLs, meta tags, OpenGraph, Twitter Cards, JSON-LD, robots directives,
+// redirect rules, sitemap generation, robots policy and localized SEO all live here.
+
+model SeoProfile {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id")
+  targetRef    String   @map("target_ref") // e.g. page:home (SEO never owns the target)
+  title        String
+  description  String
+  canonicalUrl String?  @map("canonical_url")
+  robotsIndex  Boolean  @default(true) @map("robots_index")
+  robotsFollow Boolean  @default(true) @map("robots_follow")
+  openGraph    Json     @default("{}") @map("open_graph")
+  twitter      Json     @default("{}")
+  jsonLd       String?  @map("json_ld")
+  localeRef    String?  @map("locale_ref") // localized SEO → Localization
+  status       String // draft | published (domain-enforced)
+  version      Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, targetRef])
+  @@index([tenantId, status])
+  @@map("seo_profiles")
+  @@schema("seo")
+}
+
+model Redirect {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  fromPath  String   @map("from_path")
+  toPath    String   @map("to_path")
+  kind      String // permanent(301) | temporary(302)
+  status    String // active | disabled
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, fromPath])
+  @@index([tenantId, status])
+  @@map("redirects")
+  @@schema("seo")
+}
+
+model Sitemap {
+  id              String    @id @db.Uuid
+  tenantId        String    @map("tenant_id")
+  key             String
+  localeRef       String?   @map("locale_ref")
+  entries         Json      @default("[]") // SitemapEntry[] { loc, changefreq, priority, lastmod }
+  lastGeneratedAt DateTime? @map("last_generated_at")
+  version         Int       @default(0)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@map("sitemaps")
+  @@schema("seo")
+}
+
+model RobotsPolicy {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id")
+  key        String
+  rules      Json     @default("[]") // RobotsRule[] { userAgent, allow[], disallow[] }
+  sitemapUrl String?  @map("sitemap_url")
+  version    Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@map("robots_policies")
+  @@schema("seo")
+}

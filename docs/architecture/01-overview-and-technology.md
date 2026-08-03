@@ -48,7 +48,7 @@ Each choice is justified by a requirement, not novelty. Changing a row requires 
 | Storefront | Next.js 15 (App Router, RSC) | Core Web Vitals → ad quality score + SEO; edge ISR with tag purge. Not Hydrogen (Shopify lock-in is what we escape). |
 | Admin | React + Vite (UI frozen, see `../ui/`) | Operator tool; fast build; renders the frozen prototype 1:1. |
 | App services | NestJS (Node/TS) | DI container maps cleanly to clean architecture; mature ecosystem (GraphQL, gRPC, OpenAPI). |
-| High-throughput services | Go | tracking-collector, attribution, inventory reservation, feed-engine, search ingestion — I/O-bound, 50k+ rps; goroutines beat the Node event loop. |
+| High-throughput services | Go | attribution, inventory reservation, feed-engine, search ingestion — I/O-bound, 50k+ rps; goroutines beat the Node event loop. The **tracking collector is TypeScript**, not Go — superseded by ADR-0059. |
 | ML services | Python (FastAPI) | Recommendations, semantic search, SKU age-tier classification — the ML ecosystem is Python. |
 | OLTP | PostgreSQL 16 | ACID for orders/inventory; JSONB for flexible per-category attributes; partitioning; logical replication. |
 | Cache / sessions / light queue | Redis (Cluster) + BullMQ | Cart state, sessions, rate limiting, distributed locks, lightweight background jobs. |

@@ -1,4 +1,8 @@
-// `media` schema — Asset (services/media).
+// `media` schema — Asset + Media Library (Folder / MediaAsset) (services/media).
+// Asset is the low-level storage-upload handshake. The Media Library (Experience Platform, Sprint 5.4) is the
+// organization layer ON TOP of object storage: folders, tags, collections, responsive variants, transform
+// presets and usage references. It NEVER stores files — assets/variants reference object storage by key
+// (via `@platform/storage`).
 
 model Asset {
   id          String    @id @db.Uuid
@@ -14,5 +18,49 @@ model Asset {
   @@unique([tenantId, storageKey])
   @@index([tenantId, status])
   @@map("assets")
+  @@schema("media")
+}
+
+model MediaFolder {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  key       String
+  name      String
+  parentRef String?  @map("parent_ref") // reference to another folder key (no FK — hierarchy)
+  status    String // active | archived (domain-enforced)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, parentRef])
+  @@map("media_folders")
+  @@schema("media")
+}
+
+model MediaAsset {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id")
+  key         String
+  storageKey  String   @map("storage_key") // object-storage key (via @platform/storage) — files are NOT stored here
+  assetType   String   @map("asset_type") // image|video|document|svg|icon|audio|other
+  contentType String   @map("content_type")
+  folderRef   String?  @map("folder_ref")
+  tags        Json     @default("[]")
+  collections Json     @default("[]")
+  metadata    Json     @default("{}")
+  variants    Json     @default("[]") // AssetVariant[] { name, storageKey, format, width, height }
+  presets     Json     @default("[]") // TransformPreset[] { name, format, width, height, quality }
+  usages      Json     @default("[]") // UsageReference[] { refType, ref }
+  status      String // registered | ready | archived (domain-enforced)
+  version     Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status])
+  @@index([tenantId, folderRef])
+  @@index([tenantId, assetType])
+  @@map("media_assets")
   @@schema("media")
 }

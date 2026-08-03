@@ -1,0 +1,25 @@
+// `search` schema — SearchIndex (services/search).
+// Search owns the ONE searchable index projection's config + lifecycle (ADR-0020): synonyms, facets, sortable
+// fields, autocomplete suggestions and the document count. It owns NO products — Catalog is the source of truth;
+// documents are snapshots projected asynchronously through the index provider port (OpenSearch/pgvector), never
+// stored here as product truth. Config is JSONB on the single row. `index_key` is unique per tenant.
+
+model SearchIndex {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id")
+  indexKey      String   @map("index_key")
+  status        String // active|rebuilding|disabled (domain-enforced)
+  facetFields   Json     @default("[]") @map("facet_fields") // string[]
+  sortableFields Json    @default("[]") @map("sortable_fields") // string[]
+  synonyms      Json     @default("[]") // Synonym[] { term, synonyms[] } — merchant write side
+  suggestions   Json     @default("[]") // SearchSuggestion[] { term, weight }
+  documentCount Int      @default(0) @map("document_count")
+  version       Int      @default(0)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, indexKey])
+  @@index([tenantId, status])
+  @@map("search_indexes")
+  @@schema("search")
+}

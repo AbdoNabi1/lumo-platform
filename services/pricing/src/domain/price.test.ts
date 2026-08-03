@@ -16,15 +16,71 @@ function productRef(): ProductRef {
   return ref.value;
 }
 
-describe("Price", () => {
-  it("emits price.changed when the amount changes", () => {
-    const price = Price.create(UniqueEntityId.from("price-1"), "list-1", productRef(), usd(1999));
-    price.change(usd(1799), "evt-1", new Date("2026-06-30T00:00:00.000Z"));
+function must<T>(r: { ok: boolean; value?: T }): T {
+  if (!r.ok || r.value === undefined) throw new Error("invalid fixture");
+  return r.value;
+}
 
+const AT = new Date("2026-06-30T00:00:00.000Z");
+
+function priceFixture(): Price {
+  return must(
+    Price.create(UniqueEntityId.from("price-1"), "list-1", productRef(), { amount: usd(1999) }),
+  );
+}
+
+describe("Price", () => {
+  it("creates a draft with base + optional compare-at/cost (same currency)", () => {
+    const price = must(
+      Price.create(UniqueEntityId.from("p"), "list-1", productRef(), {
+        amount: usd(1999),
+        compareAt: usd(2499),
+        cost: usd(800),
+      }),
+    );
+    expect(price.status).toBe("draft");
+    expect(price.amount.amountMinor).toBe(1999);
+    expect(price.compareAt?.amountMinor).toBe(2499);
+    expect(price.cost?.amountMinor).toBe(800);
+  });
+
+  it("rejects a compare-at in a different currency (422)", () => {
+    const eur = Money.create(2499, "EUR");
+    if (!eur.ok) throw new Error("fixture");
+    const r = Price.create(UniqueEntityId.from("p"), "list-1", productRef(), {
+      amount: usd(1999),
+      compareAt: eur.value,
+    });
+    expect(r.ok).toBe(false);
+  });
+
+  it("rejects an inverted effective window (422)", () => {
+    const r = Price.create(UniqueEntityId.from("p"), "list-1", productRef(), {
+      amount: usd(1999),
+      effectiveFrom: new Date("2026-07-10T00:00:00.000Z"),
+      effectiveTo: new Date("2026-07-01T00:00:00.000Z"),
+    });
+    expect(r.ok).toBe(false);
+  });
+
+  it("emits price.changed when the amount changes", () => {
+    const price = priceFixture();
+    expect(price.change(usd(1799), { compareAt: usd(1999) }, "evt-1", AT).ok).toBe(true);
     expect(price.amount.amountMinor).toBe(1799);
+    expect(price.compareAt?.amountMinor).toBe(1999);
     const events = price.pullDomainEvents();
     expect(events).toHaveLength(1);
     expect(events[0]?.eventName).toBe("price.changed");
+  });
+
+  it("publishes once and reports a future window as scheduled", () => {
+    const price = priceFixture();
+    expect(price.setEffectiveWindow(new Date("2026-07-10T00:00:00.000Z")).ok).toBe(true);
+    expect(price.publish("evt-p", AT).ok).toBe(true);
+    expect(price.status).toBe("published");
+    expect(price.isScheduled(AT)).toBe(true);
+    expect(price.pullDomainEvents().at(-1)?.eventName).toBe("price.published");
+    expect(price.publish("evt-p2", AT).ok).toBe(false); // already published
   });
 });
 

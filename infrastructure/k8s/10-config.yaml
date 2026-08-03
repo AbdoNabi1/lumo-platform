@@ -1,0 +1,33 @@
+# Non-secret runtime configuration. Keys are EXACTLY the runtime config contract (apps/runtime
+# config.ts, post-F6) — no invented configuration. Values are environment-specific; adjust the
+# service DNS / issuer per cluster. Credentialed URLs (DATABASE_URL, REDIS_URL) live in the
+# referenced Secret, never here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lumo-runtime-config
+  namespace: lumo-runtime
+  labels:
+    app.kubernetes.io/part-of: lumo
+data:
+  APP_ENV: "production"
+  NODE_ENV: "production"
+  PORT: "3080"
+  REDIS_KEY_PREFIX: "lumo:"
+  KAFKA_BROKERS: "redpanda.data.svc.cluster.local:9092"
+  KAFKA_CLIENT_ID: "lumo-runtime"
+  KETO_READ_URL: "http://keto.data.svc.cluster.local:4466"
+  # AUTH_ISSUER_URL must equal the token `iss` claim exactly (Hydra's public issuer).
+  AUTH_ISSUER_URL: "https://auth.lumo.example.com/"
+  # JWKS may be resolved in-cluster; keys are cached lazily by the verifier.
+  AUTH_JWKS_URL: "http://hydra.data.svc.cluster.local:4444/.well-known/jwks.json"
+  AUTH_AUDIENCE: "lumo-admin"
+  TENANT_DEFAULT_ID: "tenant-local"
+  OUTBOX_RETENTION_DAYS: "7"
+  # P2.0.1 (blocker B): activate OpenTelemetry export to the collector so traces + OTel metrics
+  # (incl. the security dashboards) receive data. The collector is provisioned in the observability
+  # plane; disable by setting these to "false" if no collector is present.
+  OTEL_SERVICE_NAME: "lumo-runtime"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.observability.svc.cluster.local:4317"
+  OTEL_TRACES_ENABLED: "true"
+  OTEL_METRICS_ENABLED: "true"

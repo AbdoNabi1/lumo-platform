@@ -1,0 +1,47 @@
+// `pages` schema — Page + Template (services/pages).
+// The Dynamic Pages context of the Experience Platform. Owns ROUTING + reusable templates only. A Page binds an
+// Experience (layout), a SeoProfile (metadata), a Theme and a Locale BY REF — it never stores duplicated content.
+// Supports dynamic routing (`:param`), reusable templates and localized routes. `source` is the extension point
+// for future AI/marketplace page authoring.
+
+model Page {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id")
+  key           String
+  path          String
+  kind          String // landing|marketing|store|blog|static|system
+  experienceRef String?  @map("experience_ref")
+  seoRef        String?  @map("seo_ref")
+  themeRef      String?  @map("theme_ref")
+  localeRef     String?  @map("locale_ref")
+  templateRef   String?  @map("template_ref")
+  status        String // draft|published|archived (domain-enforced)
+  source        String   @default("manual") // manual|ai|marketplace|plugin (extension point)
+  version       Int      @default(0)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@unique([tenantId, path, localeRef])
+  @@index([tenantId, status])
+  @@index([tenantId, kind])
+  @@map("pages")
+  @@schema("pages")
+}
+
+model PageTemplate {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id")
+  key           String
+  name          String
+  kind          String // landing|marketing|store|blog|static|system
+  experienceRef String?  @map("experience_ref")
+  status        String // draft|published (domain-enforced)
+  version       Int      @default(0)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@map("page_templates")
+  @@schema("pages")
+}

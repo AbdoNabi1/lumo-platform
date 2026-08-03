@@ -1,0 +1,59 @@
+# Ory Kratos — dev config (Runtime Platform boot). In-memory DSN (SQLite): no external DB,
+# migrations run at boot via `migrate sql -e --yes`. Session-based identity — the whoami
+# endpoint (public :4433 /sessions/whoami) is what KratosSessionAuthenticator calls (D-048).
+version: v1.1.0
+
+dsn: memory
+
+serve:
+  public:
+    base_url: http://localhost:4433/
+    cors:
+      enabled: true
+      allowed_origins:
+        - http://localhost:3000
+  admin:
+    base_url: http://localhost:4434/
+
+selfservice:
+  default_browser_return_url: http://localhost:3000/
+  allowed_return_urls:
+    - http://localhost:3000
+  methods:
+    password:
+      enabled: true
+  flows:
+    error:
+      ui_url: http://localhost:3000/error
+    login:
+      ui_url: http://localhost:3000/login
+    registration:
+      ui_url: http://localhost:3000/registration
+
+identity:
+  default_schema_id: default
+  schemas:
+    - id: default
+      url: file:///etc/config/kratos/identity.schema.json
+
+courier:
+  smtp:
+    connection_uri: smtp://mailpit:1025/?disable_starttls=true
+
+secrets:
+  cookie:
+    - dev-only-cookie-secret-change-me-32chars
+  cipher:
+    - 0123456789abcdef0123456789abcdef
+
+log:
+  level: warning
+  format: json
+
+ciphers:
+  algorithm: xchacha20-poly1305
+
+hashers:
+  algorithm: bcrypt
+  bcrypt:
+    cost: 8

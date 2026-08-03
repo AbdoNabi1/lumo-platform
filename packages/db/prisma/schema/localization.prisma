@@ -1,0 +1,38 @@
+// `localization` schema — Locale + TranslationSet (services/localization).
+// The Localization context of the Experience Platform. OWNS translations — the tenant locale registry plus
+// namespaced translation sets (path × locale entries) with an ordered fallback chain. Localized pages,
+// components and SEO reference locales/sets by ref; no other context stores translations.
+
+model Locale {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  code      String // en | en-US (domain-validated)
+  name      String
+  direction String // ltr | rtl
+  status    String // active | disabled (domain-enforced)
+  isDefault Boolean  @default(false) @map("is_default")
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, code])
+  @@index([tenantId, status])
+  @@map("locales")
+  @@schema("localization")
+}
+
+model TranslationSet {
+  id               String   @id @db.Uuid
+  tenantId         String   @map("tenant_id")
+  key              String
+  defaultLocaleRef String   @map("default_locale_ref")
+  fallbackChain    Json     @default("[]") @map("fallback_chain") // ordered locale refs
+  translations     Json     @default("[]") // Translation[] { id, path, localeRef, value, status }
+  version          Int      @default(0)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@map("translation_sets")
+  @@schema("localization")
+}

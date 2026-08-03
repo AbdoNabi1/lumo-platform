@@ -62,3 +62,23 @@ ecosystems suffer supply-chain compromise and upgrade paralysis at scale.
   but as the primary app model it fragments the developer ecosystem today; revisit when a
   concrete latency-critical extension class demands it.
 - **No third-party model (integrations only)** — rejected: contradicts the platform mission.
+
+## Addendum — 2026-07-13 (Sprint 5.8 prep): the Marketplace commerce layer
+
+- **Status of addendum:** Accepted (additive; the out-of-process execution + declarative-theme + sandbox model
+  above is **unchanged**).
+
+The **execution/security model of ADR-0010 is frozen.** This addendum adds the **commerce** of the marketplace as a
+new context (`@platform/marketplace`, schema `marketplace`) that sits **on top of** it and **never owns merchant
+business data**:
+
+- **Listing types:** Themes, Plugins, Templates, **AI Packs**, **Workflow Packs**, Integrations — all published as
+  the declarative/out-of-process artifacts ADR-0010 already defines (manifests are still the contract).
+- **Commerce:** `Listing` + `ListingVersion` (publishing → approval → published/archived, versioned), `Review` +
+  `Rating`, **revenue sharing**, a **developer dashboard**, and **plugin/listing analytics** (read from the generic
+  `platform.usage.recorded.v1` contract).
+- **Distribution:** `License` + `Installation` records are **tenant-scoped lifecycle** operations (install / update /
+  uninstall), audited (ADR-0009), exactly as ADR-0010 §4 specifies — the marketplace records them; it does not run
+  the extension.
+
+Merchant business data stays in its owners; the marketplace owns listings/commerce/distribution metadata only.

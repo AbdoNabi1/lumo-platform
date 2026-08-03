@@ -1,0 +1,42 @@
+// `returns` schema — ReturnRequest / RMA (services/returns).
+// Returns owns the RMA lifecycle only. Status is domain-enforced; the composite state (items, inspection
+// results, approval, resolution decision, attempt log) is stored as JSONB on the single row — read as a unit.
+// It captures no refund, moves no stock, and modifies no order/shipment/fulfillment. `order_ref`/`customer_ref`
+// are bare ids (never FKs, D-002). Refund amounts on a decision are recorded (provided by Orders/Payments),
+// never calculated here; no card/rate/PII data appears.
+
+model ReturnRequest {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id")
+  orderRef       String   @map("order_ref") // bare id into Orders — never an FK
+  customerRef    String   @map("customer_ref") // bare id into Identity — never an FK
+  status         String // requested|approved|rejected|rma_generated|package_received|inspection_completed|items_accepted|items_rejected|refund_requested|replacement_requested|repair_requested|closed (domain-enforced)
+  rmaNumber      String?  @map("rma_number")
+  items          Json     @default("[]") // ReturnItem[] snapshots
+  approval       Json     @default("{}") // { decision, actorRef?, note?, decidedAt } ({} = unset)
+  inspections    Json     @default("[]") // per-item ReturnInspection[] (idempotent by itemRef)
+  refundDecision Json     @default("{}") @map("refund_decision") // { outcome, amountMinor?, currency? } ({} = unset)
+  attempts       Json     @default("[]") // append-only ReturnAttempt[] (attempt/audit log)
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId, orderRef])
+  @@index([tenantId, status])
+  @@map("return_requests")
+  @@schema("returns")
+}
+
+/// Warehouse-callback idempotency ledger (ADR-0005 inbox family): the unique (tenant, source, callback) makes
+/// warehouse receive-callbacks replay-safe — a duplicate insert is rejected so the handler no-ops. Never updated.
+model ReturnsProcessedCallback {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id")
+  source     String
+  callbackId String   @map("callback_id")
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@unique([tenantId, source, callbackId])
+  @@map("processed_callbacks")
+  @@schema("returns")
+}

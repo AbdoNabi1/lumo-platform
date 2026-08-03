@@ -1,0 +1,160 @@
+﻿node.exe : $ vitest run "--run"
+At C:\Program Files\nodejs\pnpm.ps1:16 char:5
++     & "$basedir/node$exe"  "$basedir/node_modules/corepack/dist/pnpm. ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run "--run":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/apps/admin
+
+ ✓ src/admin.e2e.test.ts (11 tests) 56ms
+stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > creates an account through transport → guard → facade → use case → domain (201)
+{"ts":"2026-07-26T06:53:40.674Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/accounts","status":201,"requestId":"41adf9f5-7138-4aca-9b22-e9fbdbbf545b-38","correlationId":"41adf9f5-7138-4aca-9b22-e9fbdbbf545b-38","tenantId":"t-1","durationMs":8}
+
+stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > rejects an invalid body at the zod boundary (422)
+{"ts":"2026-07-26T06:53:40.679Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/accounts","status":422,"requestId":"985bf312-0078-438a-8933-674c644bb67c-40","correlationId":"985bf312-0078-438a-8933-674c644bb67c-40","tenantId":"t-1","durationMs":2}
+
+stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > requires authentication (401)
+{"ts":"2026-07-26T06:53:40.680Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/accounts","status":401,"requestId":"7d74a73c-b02c-4449-b31a-40ddd375c3d0-41","correlationId":"7d74a73c-b02c-4449-b31a-40ddd375c3d0-41","tenantId":null,"durationMs":1}
+
+stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > places and refunds an order through transport → facade → use case → domain
+{"ts":"2026-07-26T06:53:40.676Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/orders","status":201,"requestId":"f87e3417-e0ce-4b53-a0c6-5697da825195-38","correlationId":"f87e3417-e0ce-4b53-a0c6-5697da825195-38","tenantId":"t-1","durationMs":10}
+{"ts":"2026-07-26T06:53:40.679Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/orders/d1e4f49e-3959-4958-a36b-1fc2b157859b-41/refund","status":409,"requestId":"0c1cba10-329f-4f1b-b8c1-14679aaf5d33-43","correlationId":"0c1cba10-329f-4f1b-b8c1-14679aaf5d33-43","tenantId":"t-1","durationMs":1}
+
+stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > lists products through the read query (transport → facade → use case → repository)
+{"ts":"2026-07-26T06:53:40.681Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/products","status":200,"requestId":"fedd4759-cacf-4e56-95cc-c983300203a9-45","correlationId":"fedd4759-cacf-4e56-95cc-c983300203a9-45","tenantId":"t-1","durationMs":1}
+
+stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > rejects invalid bodies at the boundary with 422 field issues (zod)
+{"ts":"2026-07-26T06:53:40.685Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/orders","status":422,"requestId":"79cd36f1-4411-4a3d-a6d8-145079995d89-46","correlationId":"79cd36f1-4411-4a3d-a6d8-145079995d89-46","tenantId":"t-1","durationMs":2}
+
+stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > posts a balanced manual adjustment (201) and rejects an unbalanced one (409)
+{"ts":"2026-07-26T06:53:40.684Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/journals","status":201,"requestId":"6fdca403-c94f-4a6c-993a-29c92a9c6450-42","correlationId":"6fdca403-c94f-4a6c-993a-29c92a9c6450-42","tenantId":"t-1","durationMs":3}
+{"ts":"2026-07-26T06:53:40.685Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/journals","status":409,"requestId":"7263216b-18e9-4f8d-81b6-419007ce704e-45","correlationId":"7263216b-18e9-4f8d-81b6-419007ce704e-45","tenantId":"t-1","durationMs":1}
+
+stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > requires authentication and a tenant
+{"ts":"2026-07-26T06:53:40.686Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/orders","status":401,"requestId":"ebe18fa3-291d-4b62-9489-605661a81937-47","correlationId":"ebe18fa3-291d-4b62-9489-605661a81937-47","tenantId":null,"durationMs":1}
+{"ts":"2026-07-26T06:53:40.688Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/orders","status":403,"requestId":"13139054-2a57-4973-9309-9db20be5c965-48","correlationId":"13139054-2a57-4973-9309-9db20be5c965-48","tenantId":null,"durationMs":1}
+
+stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > serves the frozen admin UI prototype unauthenticated at /admin
+{"ts":"2026-07-26T06:53:40.689Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/admin","status":200,"requestId":"6b836eec-d526-4264-a3a2-e9670d8ab51f-49","correlationId":"6b836eec-d526-4264-a3a2-e9670d8ab51f-49","tenantId":null,"durationMs":1}
+
+stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > publishes the OpenAPI document for the versioned admin surface
+{"ts":"2026-07-26T06:53:40.712Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/openapi.json","status":200,"requestId":"1ccd2e92-e0ec-403b-b31c-1a805fd7e76e-50","correlationId":"1ccd2e92-e0ec-403b-b31c-1a805fd7e76e-50","tenantId":null,"durationMs":21}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > platform boots + health > liveness
+{"ts":"2026-07-26T06:53:40.670Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/healthz","status":200,"requestId":"3aa150cb-4b71-47b7-8097-a99c6839fb3b-38","correlationId":"3aa150cb-4b71-47b7-8097-a99c6839fb3b-38","tenantId":null,"durationMs":4}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > platform boots + health > readiness (honestly reports its own composed health checks)
+{"ts":"2026-07-26T06:53:40.673Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/readyz","status":200,"requestId":"0448f597-d824-4588-b4ee-f71db383953a-39","correlationId":"0448f597-d824-4588-b4ee-f71db383953a-39","tenantId":null,"durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > platform boots + health > metrics
+{"ts":"2026-07-26T06:53:40.674Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/metrics","status":200,"requestId":"7a55c4a9-6a1b-4e4c-b77d-9774e0efe57b-40","correlationId":"7a55c4a9-6a1b-4e4c-b77d-9774e0efe57b-40","tenantId":null,"durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > platform boots + health > OpenAPI docs + spec
+{"ts":"2026-07-26T06:53:40.675Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/docs","status":200,"requestId":"3e7eaf52-58f4-4a5c-b97d-e94210382c57-41","correlationId":"3e7eaf52-58f4-4a5c-b97d-e94210382c57-41","tenantId":null,"durationMs":0}
+{"ts":"2026-07-26T06:53:40.699Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/openapi.json","status":200,"requestId":"bdb31ef1-b5fd-4b2a-8336-37cf25526f7d-42","correlationId":"bdb31ef1-b5fd-4b2a-8336-37cf25526f7d-42","tenantId":null,"durationMs":23}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > platform boots + health > frozen admin UI is reachable, unauthenticated
+{"ts":"2026-07-26T06:53:40.701Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/admin","status":200,"requestId":"718a9682-b31f-4e5d-b9e6-8e6712934366-43","correlationId":"718a9682-b31f-4e5d-b9e6-8e6712934366-43","tenantId":null,"durationMs":1}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > JWT / auth works > rejects a missing bearer token
+{"ts":"2026-07-26T06:53:40.703Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/products","status":401,"requestId":"8ba0c4bf-8998-4e39-b86b-5927a5442902-44","correlationId":"8ba0c4bf-8998-4e39-b86b-5927a5442902-44","tenantId":null,"durationMs":1}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > JWT / auth works > rejects an invalid bearer token
+{"ts":"2026-07-26T06:53:40.704Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/products","status":401,"requestId":"69b5b0bd-8170-4dfd-a0fb-f5e287819d38-45","correlationId":"69b5b0bd-8170-4dfd-a0fb-f5e287819d38-45","tenantId":null,"durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > JWT / auth works > accepts a valid bearer token + tenant
+{"ts":"2026-07-26T06:53:40.706Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/products","status":200,"requestId":"792868b0-1144-418c-becb-d08116a05e0d-46","correlationId":"792868b0-1144-418c-becb-d08116a05e0d-46","tenantId":"tenant-local","durationMs":1}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > read routes resolve (Catalog/Pricing/Inventory) > product list loads
+{"ts":"2026-07-26T06:53:40.707Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/products","status":200,"requestId":"e522efea-6664-4943-a238-fc98094f8d3d-47","correlationId":"e522efea-6664-4943-a238-fc98094f8d3d-47","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > read routes resolve (Catalog/Pricing/Inventory) > category list loads
+{"ts":"2026-07-26T06:53:40.710Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/categories","status":200,"requestId":"a5d9e6c6-67ef-4cb4-9f54-b64993a8d43d-48","correlationId":"a5d9e6c6-67ef-4cb4-9f54-b64993a8d43d-48","tenantId":"tenant-local","durationMs":1}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > read routes resolve (Catalog/Pricing/Inventory) > collection list loads
+{"ts":"2026-07-26T06:53:40.711Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/collections","status":200,"requestId":"b7d70026-b99b-49ba-a295-6acbccfe781a-49","correlationId":"b7d70026-b99b-49ba-a295-6acbccfe781a-49","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > read routes resolve (Catalog/Pricing/Inventory) > pricing resolves
+{"ts":"2026-07-26T06:53:40.712Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/prices","status":200,"requestId":"7ded4874-1c8e-4095-b72e-c60154bfa953-50","correlationId":"7ded4874-1c8e-4095-b72e-c60154bfa953-50","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > read routes resolve (Catalog/Pricing/Inventory) > inventory resolves
+{"ts":"2026-07-26T06:53:40.713Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/inventory","status":200,"requestId":"bc0c7ce4-e24f-44a4-91cb-5c7241246268-51","correlationId":"bc0c7ce4-e24f-44a4-91cb-5c7241246268-51","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > feature flags list
+{"ts":"2026-07-26T06:53:40.714Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/feature-flags","status":200,"requestId":"8e8af86b-cb42-4979-9627-cf763e7f1fca-52","correlationId":"8e8af86b-cb42-4979-9627-cf763e7f1fca-52","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > feature registry catalog
+{"ts":"2026-07-26T06:53:40.714Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/feature-registry/features","status":200,"requestId":"b17c53ea-184e-4272-ada9-c931d7fd4583-53","correlationId":"b17c53ea-184e-4272-ada9-c931d7fd4583-53","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > feature registry validation report
+{"ts":"2026-07-26T06:53:40.716Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/feature-registry/validation","status":200,"requestId":"e2990ecb-a12a-4afa-8f14-32d60a52f338-54","correlationId":"e2990ecb-a12a-4afa-8f14-32d60a52f338-54","tenantId":"tenant-local","durationMs":1}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > customer-360 journey state (no data yet ⇒ a valid empty state, not an error)
+{"ts":"2026-07-26T06:53:40.716Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/customer-360/journey-state?visitorId=v-1","status":200,"requestId":"bd1de73f-061c-4e8a-ac16-6883d4c9b54e-55","correlationId":"bd1de73f-061c-4e8a-ac16-6883d4c9b54e-55","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > security identity overview
+{"ts":"2026-07-26T06:53:40.717Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/security/identity-overview","status":200,"requestId":"3d0eb6be-2775-446c-862b-72b38df2fbde-56","correlationId":"3d0eb6be-2775-446c-862b-72b38df2fbde-56","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > security permission explorer
+{"ts":"2026-07-26T06:53:40.718Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/security/permission-explorer","status":200,"requestId":"85b6e9b0-b7bb-45c5-a83e-d50c6078b00f-57","correlationId":"85b6e9b0-b7bb-45c5-a83e-d50c6078b00f-57","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > platform KPI snapshot is now a GET (correctness fix)
+{"ts":"2026-07-26T06:53:40.718Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/platform/kpis","status":200,"requestId":"876bb307-c60a-4290-8cfb-9929e8f4fc5b-58","correlationId":"876bb307-c60a-4290-8cfb-9929e8f4fc5b-58","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — Analytics semantic-layer catalog (read-only) > metric catalog lists the canonical Finance metrics
+{"ts":"2026-07-26T06:53:40.719Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/analytics/metrics","status":200,"requestId":"5f64e0d3-32ed-40d5-8add-ffd7626fc9d7-59","correlationId":"5f64e0d3-32ed-40d5-8add-ffd7626fc9d7-59","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — Analytics semantic-layer catalog (read-only) > dimension catalog resolves
+{"ts":"2026-07-26T06:53:40.720Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/analytics/dimensions","status":200,"requestId":"31973ffd-7904-4407-a043-77da5002e9b4-60","correlationId":"31973ffd-7904-4407-a043-77da5002e9b4-60","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — Analytics semantic-layer catalog (read-only) > still requires auth (analytics catalog is admin-only, unlike the public storefront reads below)
+{"ts":"2026-07-26T06:53:40.720Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/analytics/metrics","status":401,"requestId":"c1c8dffa-60ad-4960-bb89-0da159622606-61","correlationId":"c1c8dffa-60ad-4960-bb89-0da159622606-61","tenantId":null,"durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — public storefront reads (no admin credentials) > product list loads with NO authorization header at all
+{"ts":"2026-07-26T06:53:40.721Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/products","status":200,"requestId":"57b5389a-7715-477d-ab95-7a130f3ef6a8-62","correlationId":"57b5389a-7715-477d-ab95-7a130f3ef6a8-62","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — public storefront reads (no admin credentials) > category/collection/price/inventory public reads all resolve unauthenticated
+{"ts":"2026-07-26T06:53:40.722Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/categories","status":200,"requestId":"b8647848-d539-431a-99bc-07e5a2cef4e1-63","correlationId":"b8647848-d539-431a-99bc-07e5a2cef4e1-63","tenantId":"tenant-local","durationMs":0}
+{"ts":"2026-07-26T06:53:40.722Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/collections","status":200,"requestId":"8eca1973-2839-4f8d-9a37-6f7484b44420-64","correlationId":"8eca1973-2839-4f8d-9a37-6f7484b44420-64","tenantId":"tenant-local","durationMs":0}
+{"ts":"2026-07-26T06:53:40.723Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/prices","status":200,"requestId":"125c2148-f8f4-447c-991d-4fc043299387-65","correlationId":"125c2148-f8f4-447c-991d-4fc043299387-65","tenantId":"tenant-local","durationMs":0}
+{"ts":"2026-07-26T06:53:40.723Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/inventory","status":200,"requestId":"1a4900af-cb34-41b5-be73-0a76c364042b-66","correlationId":"1a4900af-cb34-41b5-be73-0a76c364042b-66","tenantId":"tenant-local","durationMs":0}
+
+stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — public storefront reads (no admin credentials) > still 403s with no tenant header (public skips auth, not tenant resolution)
+{"ts":"2026-07-26T06:53:40.724Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/products","status":403,"requestId":"89646a8f-2817-4d2a-a6ba-0fd44e8d0a6f-67","correlationId":"89646a8f-2817-4d2a-a6ba-0fd44e8d0a6f-67","tenantId":null,"durationMs":0}
+
+ ✓ src/http/smoke.e2e.test.ts (26 tests) 478ms
+stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > serves the trial balance (200) and reports a missing read model (404)
+{"ts":"2026-07-26T06:53:40.755Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/finance/statements/trial-balance?currency=USD","status":200,"requestId":"ae42049b-aef3-40fa-88c5-275cda795211-38","correlationId":"ae42049b-aef3-40fa-88c5-275cda795211-38","tenantId":"t-1","durationMs":1}
+{"ts":"2026-07-26T06:53:40.756Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/finance/read-models/profit/none","status":404,"requestId":"15fe653a-8d34-4a39-a024-c23a9fc3d625-39","correlationId":"15fe653a-8d34-4a39-a024-c23a9fc3d625-39","tenantId":"t-1","durationMs":1}
+
+stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > queries read models with pagination params (200 empty page) and validates limit (422)
+{"ts":"2026-07-26T06:53:40.759Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/finance/read-models?model=profit&limit=10&sort=periodKey&order=asc","status":200,"requestId":"23df83f1-a423-4067-8e5e-88359cc7de4f-48","correlationId":"23df83f1-a423-4067-8e5e-88359cc7de4f-48","tenantId":"t-1","durationMs":1}
+{"ts":"2026-07-26T06:53:40.761Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/finance/read-models?model=profit&limit=9999","status":422,"requestId":"2a817b23-35de-4b96-9a4f-57849194f690-49","correlationId":"2a817b23-35de-4b96-9a4f-57849194f690-49","tenantId":"t-1","durationMs":1}
+
+stdout | src/http/admin-http.e2e.test.ts > Identity access HTTP (end to end, in-process) > creates a user + organization, adds a membership, and changes its role (transport → guard → Identity)
+{"ts":"2026-07-26T06:53:40.783Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/users","status":201,"requestId":"522cf7df-d69f-4460-a12a-8689c6e1482d-38","correlationId":"522cf7df-d69f-4460-a12a-8689c6e1482d-38","tenantId":"t-1","durationMs":2}
+{"ts":"2026-07-26T06:53:40.785Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/organizations","status":201,"requestId":"64edddbd-3b4d-4261-87f4-9ac0d18e8605-41","correlationId":"64edddbd-3b4d-4261-87f4-9ac0d18e8605-41","tenantId":"t-1","durationMs":1}
+
+stdout | src/http/admin-http.e2e.test.ts > Identity access HTTP (end to end, in-process) > creates a user + organization, adds a membership, and changes its role (transport → guard → Identity)
+{"ts":"2026-07-26T06:53:40.787Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/memberships","status":201,"requestId":"7f62d493-bb97-48b9-83e6-41b7bf03b132-44","correlationId":"7f62d493-bb97-48b9-83e6-41b7bf03b132-44","tenantId":"t-1","durationMs":2}
+
+stdout | src/http/admin-http.e2e.test.ts > Identity access HTTP (end to end, in-process) > creates a user + organization, adds a membership, and changes its role (transport → guard → Identity)
+{"ts":"2026-07-26T06:53:40.789Z","level":"info","scope":"app","msg":"http request","method":"PATCH","path":"/api/v1/memberships/8b6afd9a-c3eb-46b1-b1be-e5f50d048f4d-45","status":200,"requestId":"991e893c-55a9-438d-a8cf-3b3a409a484b-47","correlationId":"991e893c-55a9-438d-a8cf-3b3a409a484b-47","tenantId":"t-1","durationMs":2}
+
+stdout | src/http/admin-http.e2e.test.ts > Identity access HTTP (end to end, in-process) > rejects an invalid user body at the zod boundary (422) and requires authentication (401)
+{"ts":"2026-07-26T06:53:40.790Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/users","status":422,"requestId":"bc5bd698-5062-4acd-b0c2-c0fc36a0e54f-49","correlationId":"bc5bd698-5062-4acd-b0c2-c0fc36a0e54f-49","tenantId":"t-1","durationMs":1}
+{"ts":"2026-07-26T06:53:40.791Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/users","status":401,"requestId":"7b7591fe-a9a2-4b18-b466-d21edc1d210b-50","correlationId":"7b7591fe-a9a2-4b18-b466-d21edc1d210b-50","tenantId":null,"durationMs":1}
+
+ ✓ src/http/admin-http.e2e.test.ts (8 tests) 546ms
+stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > enforces RBAC at the guard — a denied principal gets 403 and never reaches the use case
+{"ts":"2026-07-26T06:53:40.798Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/accounts","status":403,"requestId":"7fe766d0-a6c0-4604-b341-c5da3802ff86-38","correlationId":"7fe766d0-a6c0-4604-b341-c5da3802ff86-38","tenantId":"t-1","durationMs":1}
+
+ ✓ src/http/finance-http.e2e.test.ts (7 tests) 553ms
+
+ Test Files  4 passed (4)
+      Tests  52 passed (52)
+   Start at  09:53:30
+   Duration  10.25s (transform 6.61s, setup 0ms, collect 36.17s, tests 1.63s, environment 1ms, prepare 862ms)
+

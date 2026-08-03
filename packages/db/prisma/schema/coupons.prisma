@@ -1,0 +1,29 @@
+// `coupons` schema — Coupon (services/coupons).
+// Coupons owns coupon codes + redemptions and AUTHORIZES a promotion (`promotion_ref`). It computes no discount
+// (Promotions determines it, Checkout applies it, Orders snapshot it). Redemptions are JSONB on the single row;
+// each carries an idempotency key so a retried redemption is not double-counted. `code` is unique per tenant.
+
+model Coupon {
+  id          String    @id @db.Uuid
+  tenantId    String    @map("tenant_id")
+  code        String
+  promotionRef String   @map("promotion_ref") // bare id into Promotions — never an FK
+  type        String // single_use | multi_use
+  scope       String // public | customer_specific
+  customerRef String?   @map("customer_ref") // set for customer_specific — a bare id into Identity
+  usageLimit  Int?      @map("usage_limit")
+  usageCount  Int       @default(0) @map("usage_count")
+  expiresAt   DateTime? @map("expires_at")
+  campaignRef String?   @map("campaign_ref")
+  status      String // active|disabled|expired|depleted (domain-enforced)
+  redemptions Json      @default("[]") // append-only CouponRedemption[] (idempotency-keyed)
+  version     Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, code])
+  @@index([tenantId, status])
+  @@index([tenantId, promotionRef])
+  @@map("coupons")
+  @@schema("coupons")
+}

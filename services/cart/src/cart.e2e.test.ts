@@ -108,4 +108,60 @@ describe("cart (end to end)", () => {
     expect(await app.drainOutbox()).toBe(1);
     expect(app.deliveredEventTypes).toContain("cart.cart.abandoned");
   });
+
+  it("creates a guest cart and merges it into a customer cart (guest → customer)", async () => {
+    const app = wire();
+    const guest = await app.cart.create({ sessionRef: "sess-1", currency: "USD" });
+    expect(guest.status).toBe(201);
+    const guestId = (guest.body as { cartId: string }).cartId;
+    await app.cart.add({ cartId: guestId, productId: "p1", quantity: 2, unitPriceAmountMinor: 1000, currency: "USD" });
+
+    const customerId = await newCartId(app);
+    await app.cart.add({ cartId: customerId, productId: "p1", quantity: 1, unitPriceAmountMinor: 1000, currency: "USD" });
+
+    const merged = await app.cart.merge({ customerCartId: customerId, guestCartId: guestId });
+    expect(merged.status).toBe(200);
+    expect((merged.body as { lineCount: number }).lineCount).toBe(1); // same product accumulated
+
+    await app.drainOutbox();
+    expect(app.deliveredEventTypes).toContain("cart.cart.merged");
+    expect(app.deliveredEventTypes).toContain("cart.cart.abandoned"); // guest cart consumed
+  });
+
+  it("supports replace-variant, clear, and the lock/save/expire lifecycle", async () => {
+    const app = wire();
+    const cartId = await newCartId(app);
+    await app.cart.add({ cartId, productId: "p1", quantity: 2, unitPriceAmountMinor: 1000, currency: "USD" });
+
+    expect(
+      (
+        await app.cart.replaceVariant({
+          cartId,
+          oldProductId: "p1",
+          newProductId: "p1-red",
+          quantity: 1,
+          unitPriceAmountMinor: 1200,
+          currency: "USD",
+          inventorySnapshot: 5,
+        })
+      ).status,
+    ).toBe(200);
+
+    expect((await app.cart.lock({ cartId })).status).toBe(200);
+    // A locked cart cannot be modified (409).
+    expect(
+      (await app.cart.add({ cartId, productId: "p2", quantity: 1, unitPriceAmountMinor: 1, currency: "USD" })).status,
+    ).toBe(409);
+    expect((await app.cart.unlock({ cartId })).status).toBe(200);
+
+    expect((await app.cart.saveForLater({ cartId })).status).toBe(200);
+    expect((await app.cart.restore({ cartId })).status).toBe(200);
+    expect((await app.cart.clear({ cartId })).status).toBe(200);
+    expect((await app.cart.expire({ cartId })).status).toBe(200);
+
+    await app.drainOutbox();
+    expect(app.deliveredEventTypes).toEqual(
+      expect.arrayContaining(["cart.cart.locked", "cart.cart.saved", "cart.cart.expired"]),
+    );
+  });
 });

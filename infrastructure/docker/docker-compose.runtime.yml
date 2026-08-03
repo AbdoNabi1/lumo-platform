@@ -1,0 +1,123 @@
+# Production runtime overlay (P1). Connects the three runtime processes to the EXISTING verified
+# infrastructure without changing any infrastructure behavior. Run from the repo root, merged with
+# the base stack so the shared networks + service health conditions resolve:
+#
+#   docker compose -f infrastructure/docker/docker-compose.yml \
+#                  -f infrastructure/docker/docker-compose.runtime.yml \
+#                  up -d --build runtime-api runtime-worker runtime-scheduler
+#
+# One image (lumo-runtime:local) serves all three; `command` selects the entrypoint. Internal
+# service DNS is used (postgres/redis/redpanda/keto/hydra); AUTH_ISSUER_URL stays the host-facing
+# issuer that matches the token `iss`, while AUTH_JWKS_URL points at the in-network Hydra.
+
+x-runtime-build: &runtime-build
+  context: ../..
+  dockerfile: infrastructure/docker/runtime.Dockerfile
+
+x-runtime-env: &runtime-env
+  APP_ENV: production
+  NODE_ENV: production
+  PORT: "3080"
+  DATABASE_URL: postgresql://lumo:lumo@postgres:5432/lumo
+  REDIS_URL: redis://redis:6379
+  REDIS_KEY_PREFIX: "lumo:"
+  KAFKA_BROKERS: redpanda:9092
+  KAFKA_CLIENT_ID: lumo-runtime
+  KETO_READ_URL: http://keto:4466
+  AUTH_ISSUER_URL: http://localhost:4444/
+  AUTH_JWKS_URL: http://hydra:4444/.well-known/jwks.json
+  AUTH_AUDIENCE: lumo-admin
+  TENANT_DEFAULT_ID: tenant-local
+
+x-runtime-security: &runtime-security
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - "no-new-privileges:true"
+  cap_drop:
+    - ALL
+
+x-runtime-healthcheck: &runtime-healthcheck
+  test:
+    - CMD
+    - node
+    - -e
+    - "require('http').get('http://127.0.0.1:3080/healthz',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+  interval: 15s
+  timeout: 5s
+  retries: 5
+  start_period: 25s
+
+services:
+  runtime-api:
+    build: *runtime-build
+    image: lumo-runtime:local
+    restart: unless-stopped
+    command: ["node", "--import", "tsx", "src/api.ts"]
+    environment: *runtime-env
+    ports:
+      - "3080:3080"
+    networks:
+      - data
+      # Phase 9 hardening: KAFKA_BROKERS (x-runtime-env, shared by all three services below) was
+      # unreachable from this service — no route to `redpanda:9092` even though the env var was set.
+      # Inert today (this process registers no Kafka-touching module), but a config that declares a
+      # broker it cannot reach is misleading and would silently break the first module that ever
+      # calls for it. Matches `runtime-worker`'s own attachment below.
+      - messaging
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      keto: { condition: service_healthy }
+      hydra: { condition: service_healthy }
+    healthcheck: *runtime-healthcheck
+    <<: *runtime-security
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  runtime-worker:
+    build: *runtime-build
+    image: lumo-runtime:local
+    restart: unless-stopped
+    command: ["node", "--import", "tsx", "src/worker.ts"]
+    environment: *runtime-env
+    ports:
+      - "3081:3080"
+    networks:
+      - data
+      - messaging
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+    healthcheck: *runtime-healthcheck
+    <<: *runtime-security
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  runtime-scheduler:
+    build: *runtime-build
+    image: lumo-runtime:local
+    restart: unless-stopped
+    command: ["node", "--import", "tsx", "src/scheduler.ts"]
+    environment: *runtime-env
+    ports:
+      - "3082:3080"
+    networks:
+      - data
+      # Phase 9 hardening: see runtime-api's own comment above — same unreachable-KAFKA_BROKERS fix.
+      - messaging
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck: *runtime-healthcheck
+    <<: *runtime-security
+    deploy:
+      resources:
+        limits:
+          memory: 384m

@@ -38,7 +38,7 @@ export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
     } else {
       const updated = await client.paymentIntent.updateMany({
         where: { id: intentId, tenantId, version: intent.version },
-        data: { status: intent.status.value, version: { increment: 1 } },
+        data: { ...PaymentIntentMapper.toIntentUpdate(intent), version: { increment: 1 } },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(

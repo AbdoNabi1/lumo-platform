@@ -35,7 +35,7 @@ export class PrismaCartRepository implements CartRepository {
     } else {
       const updated = await client.cart.updateMany({
         where: { id: cartId, tenantId, version: cart.version },
-        data: { status: cart.status, version: { increment: 1 } },
+        data: { ...CartMapper.toCartUpdate(cart), version: { increment: 1 } },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(

@@ -1,0 +1,30 @@
+{
+  "name": "@platform/analytics",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Analytics bounded context — the semantic engine (governed metric/dimension catalog, one canonical definition per metric) resolving semantic queries into read-store queries. Read-model only; never mutates a business context (D-064/D-065).",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/clickhouse": "workspace:*",
+    "@platform/domain": "workspace:*",
+    "@platform/types": "workspace:*",
+    "@platform/utils": "workspace:*"
+  },
+  "devDependencies": {
+    "@platform/eslint-config": "workspace:*",
+    "@platform/tsconfig": "workspace:*",
+    "eslint": "^9.13.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  }
+}

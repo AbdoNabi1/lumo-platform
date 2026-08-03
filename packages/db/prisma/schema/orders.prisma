@@ -8,6 +8,11 @@ model Order {
   orderNumber String   @map("order_number")
   customerRef String   @map("customer_ref") // bare id into Identity — never an FK
   currency    String
+  checkoutRef    String? @map("checkout_ref") // bare id into Checkout — snapshot source, never an FK
+  paymentRef     String? @map("payment_ref") // bare id into Payments — never an FK
+  fulfillmentRef String? @map("fulfillment_ref") // bare id into Shipping — never an FK
+  billingAddress Json    @default("{}") @map("billing_address") // billing-address snapshot ({} = unset)
+  totals         Json    @default("{}") // totals snapshot from Checkout ({} = unset)
   version     Int      @default(0)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")

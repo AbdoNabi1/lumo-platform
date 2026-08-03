@@ -1,0 +1,44 @@
+// `reporting` schema — ReportDefinition + Dashboard (services/reporting).
+// The Analytics reporting/dashboard layer ON TOP of the semantic analytics engine. It **consumes events only**
+// and owns no business entities: report definitions REFERENCE the semantic metric/dimension catalog (Analytics
+// owns the canonical definitions, D-064) — Reporting only selects them + report-scoped custom expressions. It
+// stores saved reports, dashboards and generated report runs (aggregates only). JSONB on the single row.
+
+model ReportDefinition {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id")
+  key        String
+  name       String
+  reportType String   @map("report_type") // table|funnel|cohort|attribution|custom
+  metrics    Json     @default("[]") // AnalyticsMetric[] { metricRef, label?, expression? } (refs into semantic catalog)
+  dimensions Json     @default("[]") // AnalyticsDimension[] { dimensionRef, label? }
+  filters    Json     @default("{}")
+  cron       String?
+  status     String // draft|active|archived (domain-enforced)
+  runs       Json     @default("[]") // append-only AnalyticsReport[] (generated aggregates)
+  version    Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status])
+  @@map("report_definitions")
+  @@schema("reporting")
+}
+
+model Dashboard {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  key       String
+  name      String
+  status    String // active|archived (domain-enforced)
+  tiles     Json     @default("[]") // DashboardTile[] { definitionRef, title, position }
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status])
+  @@map("dashboards")
+  @@schema("reporting")
+}

@@ -1,41 +1,79 @@
-import { ConsumerSupervisor } from "@platform/kafka";
 import { logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
-import { buildPaymentCapturedRuntime, buildRuntimeCore, type RuntimeCore } from "./composition";
+import { buildRuntimeCore, type RuntimeCore } from "./composition";
+import { RuntimeMetrics } from "./metrics";
+import { createShutdown } from "./shutdown";
+import { createPlatformRuntime } from "./platform";
+import { ordersConsumerModule } from "./modules/orders-consumer.module";
+import { fulfillmentConsumerModule } from "./modules/fulfillment-consumer.module";
+import { financeConsumerModule } from "./modules/finance-consumer.module";
+import { notificationsConsumerModule } from "./modules/notifications-consumer.module";
+import { purchaseSagaModule } from "./modules/purchase-saga.module";
+import { securityConsumerModule } from "./modules/security-consumer.module";
+import { securityProvisioningModule } from "./modules/security-provisioning.module";
+import { trackingIngestModule } from "./modules/tracking-ingest.module";
+import { healthServerModule } from "./modules/health-server.module";
+import { reportStartupDiagnostics } from "./diagnostics";
+import { startRuntimeTelemetry } from "./telemetry";
+import type { BootedRuntime } from "./module";
+
+/** Bounded shutdown: force exit if graceful disconnect hangs past this window (F4). */
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 /**
- * Worker entrypoint (Sprint 2.9): the Kafka consumer fleet under the `ConsumerSupervisor`
- * (health = readiness; lag via admin), starting with the platform's first real cross-context
- * flow — `payments.payment_intent.captured` → `MarkOrderPaid` over the PRODUCTION Prisma slice
- * (tx-scoped outbox, Postgres inbox idempotency, retry topics, DLQ topic + row).
- *
- * The Temporal worker joins this process when its activities become composable — blocked
- * honestly on: a price-quote use case (read side, G-8), the ADR-0013 reservation-commit
- * implementation, and payments carrying the checkout-session ref for the signal bridge
- * (ADR-0012 follow-up, G-40). Registering a worker whose activities cannot exist would be a
- * fake adapter, which this codebase does not do.
+ * Worker entrypoint (Sprint 2.9; Phase 4B runtime adoption). Boots through `PlatformRuntime.boot()`:
+ * verify all modules → start the Kafka consumer fleet (existing `ConsumerSupervisor` over the production
+ * `payments.payment_intent.captured` → `MarkOrderPaid` slice: tx-scoped outbox, Postgres inbox
+ * idempotency, retry topics, DLQ topic + row) + the Purchase Saga Temporal worker (config-gated on
+ * `TEMPORAL_ADDRESS` — no live Temporal server has ever been reachable in this environment, same as
+ * every other live-infra dependency; the saga itself is fully coded and proven in-process, see
+ * `purchase-saga-activities.e2e.test.ts`) + the health server. Consumers flush + producer disconnects
+ * on stop, in module order — the kernel owns the lifecycle; no legacy boot path remains.
  */
 export async function startWorker(
   config: RuntimeConfig,
   core?: RuntimeCore,
-): Promise<ConsumerSupervisor> {
+): Promise<BootedRuntime> {
+  // Start OTel first so consumer spans/metrics (incl. the security consumer fleet) export (no-op unless enabled).
+  const telemetry = startRuntimeTelemetry(config, "worker");
   const runtime = core ?? buildRuntimeCore(config);
-  const supervisor = new ConsumerSupervisor(runtime.kafka, runtime.logger);
-  supervisor.register(buildPaymentCapturedRuntime(runtime));
-  runtime.health.register(supervisor.healthCheck());
+  const metrics = new RuntimeMetrics();
 
-  await supervisor.startAll();
-  logger.info("worker started", { consumers: supervisor.status().length, env: config.APP_ENV });
+  const platform = createPlatformRuntime()
+    .register(ordersConsumerModule(metrics))
+    .register(fulfillmentConsumerModule(metrics))
+    .register(financeConsumerModule(metrics))
+    .register(notificationsConsumerModule(metrics))
+    .register(purchaseSagaModule())
+    .register(securityConsumerModule(metrics))
+    .register(securityProvisioningModule(metrics))
+    // M6.6.1: the tracking engine's runtime entry point. Until this line, `receiveAndDeliver` was
+    // fully wired and never invoked — the platform recorded no events and could replay nothing.
+    .register(trackingIngestModule(metrics))
+    .register(
+      healthServerModule(metrics, [
+        "orders-consumer",
+        "fulfillment-consumer",
+        "finance-consumer",
+        "notifications-consumer",
+      ]),
+    );
+  const booted = await platform.boot(runtime);
+  reportStartupDiagnostics(runtime, booted);
 
-  const shutdown = async (): Promise<void> => {
-    logger.info("worker shutting down");
-    await supervisor.stopAll();
-    await runtime.redis.disconnect();
-    await runtime.prisma.$disconnect();
-  };
-  process.once("SIGINT", () => void shutdown());
-  process.once("SIGTERM", () => void shutdown());
-  return supervisor;
+  const shutdown = createShutdown(
+    "worker",
+    [
+      { name: "runtime-modules", run: () => booted.stop() },
+      { name: "redis", run: () => runtime.redis.disconnect() },
+      { name: "prisma", run: () => runtime.prisma.$disconnect() },
+      { name: "telemetry", run: () => telemetry.shutdown() },
+    ],
+    SHUTDOWN_TIMEOUT_MS,
+  );
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+  return booted;
 }
 
 if (process.argv[1]?.endsWith("worker.ts") || process.argv[1]?.endsWith("worker.js")) {

@@ -1,0 +1,243 @@
+// `finance` schema — the financial source of truth (ADR-0024 / D-075). An immutable, append-only
+// double-entry ledger plus historical costs/rates and reference/config data (services/finance).
+//
+// Conventions (main.prisma): `tenant_id` on every row; Money is integer minor units (`Int`); cross-
+// context references are plain text bare ids (never FKs — D-002); FKs only INSIDE an aggregate
+// (Journal→JournalLine). Mutable config carries `version` (optimistic locking). The ledger, historical
+// exchange rates, historical COGS snapshots and sealed financial snapshots are **immutable & append-
+// only** — they have `created_at` but NO `updated_at` and gain no UPDATE/DELETE path (corrections are
+// reversing journals; historical records never change). CHECK constraints Prisma cannot express (e.g.
+// non-negative money) land as hand-written SQL in the migration.
+
+/// Chart-of-accounts entry (reference data). Mutable: name/active may change; type is immutable.
+model FinanceAccount {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  code      String
+  name      String
+  type      String // asset | liability | equity | revenue | expense | cogs | contra_revenue (domain-enforced)
+  currency  String
+  active    Boolean  @default(true)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, code])
+  @@index([tenantId, type])
+  @@map("accounts")
+  @@schema("finance")
+}
+
+/// A dimension for attributing expenses/postings (Marketing, Warehouse-A). Reference data.
+model FinanceCostCenter {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  code      String
+  name      String
+  active    Boolean  @default(true)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, code])
+  @@map("cost_centers")
+  @@schema("finance")
+}
+
+/// A category expenses are booked under (built-in or merchant custom).
+model FinanceExpenseCategory {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  code      String
+  name      String
+  custom    Boolean  @default(false)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, code])
+  @@map("expense_categories")
+  @@schema("finance")
+}
+
+/// A recorded operating expense (data Finance owns directly). Immutable once recorded.
+model FinanceExpense {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id")
+  categoryRef  String   @map("category_ref")
+  amountMinor  Int      @map("amount_minor")
+  currency     String
+  incurredAt   DateTime @map("incurred_at")
+  description  String?
+  costCenterRef String? @map("cost_center_ref")
+  recurring    Boolean  @default(false)
+  version      Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId, categoryRef])
+  @@index([tenantId, incurredAt])
+  @@map("expenses")
+  @@schema("finance")
+}
+
+/// A budget plan for a scope + period (actual/variance are computed against the ledger). Mutable (revise).
+model FinanceBudget {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id")
+  scope         String // annual | monthly | department | marketing | ai (domain-enforced)
+  plannedMinor  Int      @map("planned_minor")
+  currency      String
+  periodKey     String   @map("period_key")
+  departmentRef String?  @map("department_ref")
+  version       Int      @default(0)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId, scope, periodKey])
+  @@map("budgets")
+  @@schema("finance")
+}
+
+/// A named set of tax rates (country/market profile). Mutable (deactivate). Rates stored as JSON.
+model FinanceTaxProfile {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  name      String
+  rates     Json // [{ kind, basisPoints, jurisdiction? }] — owned by the aggregate
+  active    Boolean  @default(true)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId, active])
+  @@map("tax_profiles")
+  @@schema("finance")
+}
+
+/// A named set of shipping rates (Integration Sprint, Phase 1 wave 2). Finance owns the money
+/// (mirrors FinanceTaxProfile) — Shipping (services/shipping) stays logistics-only: carrier
+/// integration, shipment lifecycle, labels, tracking; it consumes a calculated charge, never
+/// computes one. Mutable (deactivate). Rates stored as JSON, same shape convention as tax rates.
+model FinanceShippingRateCard {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  name      String
+  rates     Json // [{ method, amountMinor, currency, jurisdiction? }] — owned by the aggregate
+  active    Boolean  @default(true)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId, active])
+  @@map("shipping_rate_cards")
+  @@schema("finance")
+}
+
+/// An accounting period. Mutable status open→closed (fiscal close is the immutability boundary).
+model FinanceFiscalPeriod {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  periodKey String   @map("period_key")
+  startsAt  DateTime @map("starts_at")
+  endsAt    DateTime @map("ends_at")
+  status    String // open | closed (domain-enforced)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, periodKey])
+  @@index([tenantId, status])
+  @@map("fiscal_periods")
+  @@schema("finance")
+}
+
+/// An IMMUTABLE historical FX rate (from→to, effective on a date). Append-only — never changes.
+model FinanceExchangeRate {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id")
+  fromCurrency  String   @map("from_currency")
+  toCurrency    String   @map("to_currency")
+  rateScaled    Int      @map("rate_scaled")
+  scale         Int
+  effectiveDate DateTime @map("effective_date")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId, fromCurrency, toCurrency, effectiveDate])
+  @@map("exchange_rates")
+  @@schema("finance")
+}
+
+/// An IMMUTABLE, effective-dated COGS snapshot. Append-only — historical cost never changes.
+model FinanceCogsSnapshot {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id")
+  productRef    String   @map("product_ref")
+  variantRef    String?  @map("variant_ref")
+  components    Json // [{ kind, amountMinor }] — owned by the aggregate
+  currency      String
+  effectiveFrom DateTime @map("effective_from")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId, productRef, effectiveFrom])
+  @@map("cogs_snapshots")
+  @@schema("finance")
+}
+
+/// A balanced double-entry posting — the book of original entry. IMMUTABLE once posted; a correction
+/// is a new reversing journal. Append-only (no update/delete). Owns its lines.
+model FinanceJournal {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id")
+  reference      String
+  currency       String
+  occurredAt     DateTime @map("occurred_at")
+  fiscalPeriodRef String? @map("fiscal_period_ref")
+  reversalOf     String?  @map("reversal_of")
+  memo           String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  lines FinanceJournalLine[]
+
+  @@index([tenantId, occurredAt])
+  @@index([tenantId, fiscalPeriodRef])
+  @@map("journals")
+  @@schema("finance")
+}
+
+/// One side of a double-entry posting. Owned by the Journal aggregate (same-aggregate FK allowed).
+model FinanceJournalLine {
+  id            String  @id // "<journalId>:<index>" — lines are value objects owned by the journal
+  tenantId      String  @map("tenant_id")
+  journalId     String  @map("journal_id") @db.Uuid
+  accountRef    String  @map("account_ref")
+  direction     String // debit | credit (domain-enforced)
+  amountMinor   Int     @map("amount_minor")
+  costCenterRef String? @map("cost_center_ref")
+  memo          String?
+
+  journal FinanceJournal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, accountRef])
+  @@index([journalId])
+  @@map("journal_lines")
+  @@schema("finance")
+}
+
+/// An IMMUTABLE point-in-time seal of a period's headline figures. Append-only. Signed figures allowed.
+model FinanceFinancialSnapshot {
+  id              String   @id @db.Uuid
+  tenantId        String   @map("tenant_id")
+  periodKey       String   @map("period_key")
+  currency        String
+  revenueMinor    Int      @map("revenue_minor")
+  cogsMinor       Int      @map("cogs_minor")
+  grossProfitMinor Int     @map("gross_profit_minor")
+  expensesMinor   Int      @map("expenses_minor")
+  netProfitMinor  Int      @map("net_profit_minor")
+  takenAt         DateTime @map("taken_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId, periodKey])
+  @@map("financial_snapshots")
+  @@schema("finance")
+}

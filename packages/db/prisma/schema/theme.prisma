@@ -1,0 +1,27 @@
+// `theme` schema — Theme (services/theme).
+// The Theme System of the Experience Platform. Owns APPEARANCE only — brand colors, typography, spacing, radius,
+// shadows and animations. Themes are SEEDED from the frozen `@platform/design` tokens (never duplicated) and
+// support light/dark/custom modes, merchant overrides, an append-only version history (rollback) and a publish
+// lifecycle. `source` (core|marketplace|plugin) is the extension point for the future Theme Marketplace.
+
+model Theme {
+  id               String   @id @db.Uuid
+  tenantId         String   @map("tenant_id")
+  key              String
+  name             String
+  mode             String // light | dark | custom
+  baseThemeRef     String?  @map("base_theme_ref") // merchant override extends a base theme by ref
+  variables        Json     @default("{}") // ThemeVariables { colors, typography, spacing, radius, shadows, animations }
+  publishedVersion Int?     @map("published_version")
+  source           String   @default("core") // core | marketplace | plugin (extension point)
+  status           String // draft | published | archived (domain-enforced)
+  versions         Json     @default("[]") // append-only ThemeVersion[] snapshots (powers rollback)
+  version          Int      @default(0)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status])
+  @@map("themes")
+  @@schema("theme")
+}

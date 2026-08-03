@@ -6,9 +6,10 @@
 model Cart {
   id          String   @id @db.Uuid
   tenantId    String   @map("tenant_id")
-  customerRef String   @map("customer_ref") // bare id into Identity — never an FK
+  customerRef String?  @map("customer_ref") // bare id into Identity — never an FK
+  sessionRef  String?  @map("session_ref") // guest session owner (bare ref); one of customer_ref/session_ref set
   currency    String
-  status      String // active | checked_out | abandoned (domain-enforced)
+  status      String // active | locked | saved | checked_out | abandoned | expired (domain-enforced)
   version     Int      @default(0)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
@@ -27,7 +28,9 @@ model CartItem {
   cartId               String @map("cart_id") @db.Uuid
   productRef           String @map("product_ref") // bare id into Catalog — never an FK
   quantity             Int
-  unitPriceAmountMinor Int    @map("unit_price_amount_minor")
+  unitPriceAmountMinor Int    @map("unit_price_amount_minor") // pricing snapshot (from Pricing)
+  inventorySnapshot    Int?   @map("inventory_snapshot") // available-stock snapshot (from Inventory)
+  metadata             Json?  // free-form line metadata (gift note, personalization)
 
   cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
 

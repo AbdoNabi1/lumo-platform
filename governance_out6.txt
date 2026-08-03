@@ -1,0 +1,34 @@
+﻿node.exe : $ node scripts/governance/run.mjs
+At C:\Program Files\nodejs\pnpm.ps1:16 char:5
++     & "$basedir/node$exe"  "$basedir/node_modules/corepack/dist/pnpm. ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ node scripts/governance/run.mjs:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Lumo governance â€” executable fitness functions
+============================================================
+  PASS   FF-TYPE-02/03/04  type safety (no any / suppressions)
+  PASS   FF-CX-01          complexity budget (max file lines)
+  PASS   knowledge-index   generated artifacts current
+  PASS   FF-DEP-01         dependency freeze (approved baseline)
+  PASS   FF-API-01         public API stability (no removed export or changed signature)
+  PASS   FF-EVT-01         event contract (no removed event types)
+  PASS   FF-ARCH-07        event naming <context>.<aggregate>.<event>
+  PASS   FF-SEC-05         tenant scoping on Prisma models
+  PASS   FF-FR-01          feature registry ownership (frozen)
+  PASS   FF-ENT-01         entitlement enforcement (frozen)
+  PASS   FF-ARCH-09        tracking single ingress (internal delivery + collector)
+  PASS   FF-TRACK-01       no direct vendor tracking (single source of truth)
+  PASS   FF-ARCH-14        CDP boundary (browser/collector/runtime, via barrel)
+  PASS   FF-ARCH-15        CDP boundary (execution runtime, via barrel)
+  PASS   FF-ARCH-16        layer cycle detection (architecture must remain acyclic)
+  PASS   FF-ARCH-17        friend package protection (internal/private/implementation)
+  PASS   barrel-export     public entry src/index.ts
+  PASS   governance-docs   docs/governance present
+  PASS   adr-status        ADR carries a Status
+============================================================
+  FF-API-01 guards 2692 public exports across 76 packages.
+  0 blocking finding(s), 0 warning(s).
+  Architecture/boundary/cycle checks run via `pnpm arch` (dependency-cruiser).
+

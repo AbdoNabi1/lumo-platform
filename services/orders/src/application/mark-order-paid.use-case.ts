@@ -5,6 +5,7 @@ import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import { type DomainError, NotFoundError } from "@platform/utils";
 import type { OrderRepository } from "../domain/order-repository";
+import type { PaymentTruthShadowPort } from "./payment-truth-shadow";
 
 export interface MarkOrderPaidInput {
   readonly orderId: string;
@@ -21,9 +22,17 @@ export interface MarkOrderPaidDeps {
   readonly unitOfWork: TransactionalUnitOfWork<unknown>;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /** Shadow-mode prep only (Sprint A1 Task 4) — optional, unwired by default, no behavior change. */
+  readonly shadow?: PaymentTruthShadowPort;
 }
 
-/** Marks an order paid (e.g. on `payment.captured`), emitting `order.paid`. */
+/**
+ * Marks an order paid (e.g. on `payment.captured`) — the ONE authoritative "payment completed" path
+ * (Sprint A1 — Payment Truth Foundation), used by both the admin backoffice mark-paid action and
+ * `PaymentCapturedConsumer`. Delegates to `Order.completePayment`, which handles the legacy
+ * (`placed` → `paid`, emits `order.paid`) and checkout/saga (→ `payment_received`, emits
+ * `order.transitioned`) lifecycles uniformly.
+ */
 export class MarkOrderPaid implements UseCase<
   MarkOrderPaidInput,
   MarkOrderPaidOutput,
@@ -46,13 +55,14 @@ export class MarkOrderPaid implements UseCase<
       }
 
       try {
-        order.markPaid(input.paymentRef, this.deps.idGenerator.generate(), this.deps.clock.now());
+        order.completePayment(input.paymentRef, this.deps.idGenerator.generate(), this.deps.clock.now());
       } catch (error) {
         if (isDomainError(error)) return err(error);
         throw error;
       }
 
       await this.deps.orders.save(order, tx);
+      this.deps.shadow?.observe({ orderId: order.id.toString(), paymentRef: input.paymentRef, resultingStatus: order.status });
       return ok({ orderId: order.id.toString(), status: order.status });
     });
   }

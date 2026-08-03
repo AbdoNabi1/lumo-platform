@@ -1,0 +1,173 @@
+﻿node.exe : $ turbo run typecheck
+At C:\Program Files\nodejs\pnpm.ps1:16 char:5
++     & "$basedir/node$exe"  "$basedir/node_modules/corepack/dist/pnpm. ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ turbo run typecheck:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+• turbo 2.10.0
+
+   • Packages in scope: @platform/admin, @platform/analytics, @platform/application, @platform/auth, @platform/automation, @platform/cart, @platform/catalog, @platform/checkout, @platform/clickhouse, @platform/clock, @platform/collector, @platform/components, @platform/config, @platform/content, @platform/contracts, @platform/coupons, @platform/customer-360, @platform/db, @platform/design, @platform/domain, @platform/domain-events, @platform/entitlement, @platform/eslint-config, @platform/example, @platform/experience, @platform/experimentation, @platform/expression, @platform/feature-flags, @platform/feature-flags-service, @platform/feature-registry, @platform/finance, @platform/fulfillment, @platform/governance, @platform/grpc, @platform/health, @platform/http, @platform/id, @platform/identity, @platform/inventory, @platform/kafka, @platform/licensing, @platform/localization, @platform/loyalty, @platform/media, @platform/messaging, @platform/notifications, @platform/observability, @platform/orders, @platform/pages, @platform/payments, @platform/platform-console, @platform/prettier-config, @platform/pricing, @platform/promotions, @platform/recommendations, @platform/redis, @platform/registry, @platform/reporting, @platform/repository, @platform/returns, @platform/reviews, @platform/rules, @platform/runtime, @platform/search, @platform/secrets, @platform/security, @platform/seo, @platform/shipping, @platform/storage, @platform/temporal, @platform/tenancy, @platform/theme, @platform/tracking, @platform/tsconfig, @platform/types, @platform/ui, @platform/usage, @platform/utils, @platform/wishlist, storefront
+   • Running typecheck in 80 packages
+   • Remote caching disabled
+
+@platform/governance:typecheck: cache hit, replaying logs 405221a7ddf0cb12
+@platform/governance:typecheck: $ echo "no typecheck: plain .mjs tooling, checked by its own test suite"
+@platform/governance:typecheck: "no typecheck: plain .mjs tooling, checked by its own test suite"
+@platform/utils:typecheck: cache hit, replaying logs 61a3f124075f2a8a
+@platform/utils:typecheck: $ tsc --noEmit
+@platform/ui:typecheck: cache hit, replaying logs 41b9f90338b07dc0
+@platform/ui:typecheck: $ tsc --noEmit
+@platform/design:typecheck: cache hit, replaying logs b934cb3466fe3520
+@platform/design:typecheck: $ tsc --noEmit
+@platform/contracts:typecheck: cache hit, replaying logs 53a5dd07e7e6b018
+@platform/contracts:typecheck: $ tsc --noEmit
+@platform/domain-events:typecheck: cache hit, replaying logs e2c686e39850f32c
+@platform/domain-events:typecheck: $ tsc --noEmit
+@platform/feature-flags:typecheck: cache hit, replaying logs 249d8dd6760aaad1
+@platform/feature-flags:typecheck: $ tsc --noEmit
+@platform/types:typecheck: cache hit, replaying logs 8f5b12653af48b81
+@platform/types:typecheck: $ tsc --noEmit
+@platform/temporal:typecheck: cache hit, replaying logs 2bc7b51d0c09fa71
+@platform/temporal:typecheck: $ tsc --noEmit
+@platform/platform-console:typecheck: cache hit, replaying logs 7afcf603252ad8dc
+@platform/platform-console:typecheck: $ tsc --noEmit
+@platform/repository:typecheck: cache hit, replaying logs 7ca42255cd2af3b6
+@platform/repository:typecheck: $ tsc --noEmit
+@platform/expression:typecheck: cache hit, replaying logs ca3444d0ba3d44f1
+@platform/expression:typecheck: $ tsc --noEmit
+@platform/health:typecheck: cache hit, replaying logs 993e2645a7a13fe2
+@platform/health:typecheck: $ tsc --noEmit
+@platform/grpc:typecheck: cache hit, replaying logs 6d53297124a31c0f
+@platform/grpc:typecheck: $ tsc --noEmit
+@platform/domain:typecheck: cache hit, replaying logs e996d496fe1e9492
+@platform/domain:typecheck: $ tsc --noEmit
+@platform/registry:typecheck: cache hit, replaying logs e94ec48f9e08cfce
+@platform/registry:typecheck: $ tsc --noEmit
+@platform/secrets:typecheck: cache hit, replaying logs 0b0aceac888cebac
+@platform/secrets:typecheck: $ tsc --noEmit
+@platform/application:typecheck: cache hit, replaying logs 1e6de73d38fb9650
+@platform/application:typecheck: $ tsc --noEmit
+@platform/auth:typecheck: cache hit, replaying logs f0e33503c6acd860
+@platform/auth:typecheck: $ tsc --noEmit
+@platform/clock:typecheck: cache hit, replaying logs acc8cfb7244c179c
+@platform/clock:typecheck: $ tsc --noEmit
+@platform/id:typecheck: cache hit, replaying logs 345ebdca605966c4
+@platform/id:typecheck: $ tsc --noEmit
+@platform/entitlement:typecheck: cache hit, replaying logs 4df80f2f342c35e7
+@platform/entitlement:typecheck: $ tsc --noEmit
+@platform/rules:typecheck: cache hit, replaying logs add6d946b1644dfe
+@platform/rules:typecheck: $ tsc --noEmit
+@platform/http:typecheck: cache hit, replaying logs af9f48493e488751
+@platform/http:typecheck: $ tsc --noEmit
+@platform/messaging:typecheck: cache hit, replaying logs 6f7e57d97e5c580d
+@platform/messaging:typecheck: $ tsc --noEmit
+@platform/config:typecheck: cache hit, replaying logs 9b34283410d93499
+@platform/config:typecheck: $ tsc --noEmit
+@platform/example:typecheck: cache hit, replaying logs 20c0f41ccfe7701e
+@platform/example:typecheck: $ tsc --noEmit
+@platform/tracking:typecheck: cache hit, replaying logs 38e4b707d0f96486
+@platform/tracking:typecheck: $ tsc --noEmit
+@platform/kafka:typecheck: cache hit, replaying logs 797af8f90d3bb0f4
+@platform/kafka:typecheck: $ tsc --noEmit
+@platform/usage:typecheck: cache hit, replaying logs 181cceb62f291c04
+@platform/usage:typecheck: $ tsc --noEmit
+@platform/storage:typecheck: cache hit, replaying logs fd47ef850ecc8dbc
+@platform/storage:typecheck: $ tsc --noEmit
+@platform/db:typecheck: cache hit, replaying logs 999f06da79b28f06
+@platform/db:typecheck: $ tsc --noEmit
+@platform/redis:typecheck: cache hit, replaying logs e7496d7cddab0a20
+@platform/redis:typecheck: $ tsc --noEmit
+@platform/observability:typecheck: cache hit, replaying logs 76e6fd1bff09c7e8
+@platform/observability:typecheck: $ tsc --noEmit
+@platform/clickhouse:typecheck: cache hit, replaying logs 99dc4c1d568ac653
+@platform/clickhouse:typecheck: $ tsc --noEmit
+storefront:typecheck: cache hit, replaying logs be62fbf0b8964f1b
+storefront:typecheck: $ tsc --noEmit
+@platform/collector:typecheck: cache hit, replaying logs 6050f8f23334c241
+@platform/collector:typecheck: $ tsc --noEmit
+@platform/components:typecheck: cache hit, replaying logs fca26cdc72b82d15
+@platform/components:typecheck: $ tsc --noEmit
+@platform/wishlist:typecheck: cache hit, replaying logs 05387bafb0f4d64a
+@platform/wishlist:typecheck: $ tsc --noEmit
+@platform/experimentation:typecheck: cache hit, replaying logs 70c28bdd73c17da0
+@platform/experimentation:typecheck: $ tsc --noEmit
+@platform/feature-flags-service:typecheck: cache hit, replaying logs bc47b108e61bd751
+@platform/feature-flags-service:typecheck: $ tsc --noEmit
+@platform/licensing:typecheck: cache hit, replaying logs cb22f6e12089c94b
+@platform/licensing:typecheck: $ tsc --noEmit
+@platform/localization:typecheck: cache hit, replaying logs d3004187fce5546a
+@platform/localization:typecheck: $ tsc --noEmit
+@platform/customer-360:typecheck: cache hit, replaying logs 26548065b7bf45e6
+@platform/customer-360:typecheck: $ tsc --noEmit
+@platform/content:typecheck: cache hit, replaying logs 8a8ef08871e00923
+@platform/content:typecheck: $ tsc --noEmit
+@platform/checkout:typecheck: cache hit, replaying logs a5aa99fb233899cb
+@platform/checkout:typecheck: $ tsc --noEmit
+@platform/orders:typecheck: cache miss, executing c13f87184279b0cc
+@platform/coupons:typecheck: cache hit, replaying logs 74bf5a4262789335
+@platform/coupons:typecheck: $ tsc --noEmit
+@platform/notifications:typecheck: cache hit, replaying logs 5856f55397954afa
+@platform/notifications:typecheck: $ tsc --noEmit
+@platform/fulfillment:typecheck: cache miss, executing 56a13d58ade55b9e
+@platform/theme:typecheck: cache hit, replaying logs 56a2645ead4fded0
+@platform/theme:typecheck: $ tsc --noEmit
+@platform/automation:typecheck: cache hit, replaying logs 547c1576437bf2be
+@platform/automation:typecheck: $ tsc --noEmit
+@platform/reviews:typecheck: cache hit, replaying logs 5ccbfb0011d73f49
+@platform/reviews:typecheck: $ tsc --noEmit
+@platform/search:typecheck: cache hit, replaying logs 7254231a9c4e204a
+@platform/search:typecheck: $ tsc --noEmit
+@platform/tenancy:typecheck: cache hit, replaying logs 460d8cf79bc31c57
+@platform/tenancy:typecheck: $ tsc --noEmit
+@platform/pages:typecheck: cache hit, replaying logs 6c678db58dc642a6
+@platform/pages:typecheck: $ tsc --noEmit
+@platform/shipping:typecheck: cache hit, replaying logs fb070394ac23150d
+@platform/shipping:typecheck: $ tsc --noEmit
+@platform/cart:typecheck: cache hit, replaying logs 357aec469cf0a5fa
+@platform/cart:typecheck: $ tsc --noEmit
+@platform/identity:typecheck: cache hit, replaying logs 0a34b18eb70751c5
+@platform/identity:typecheck: $ tsc --noEmit
+@platform/pricing:typecheck: cache hit, replaying logs 27fb5a7e22c69d7d
+@platform/pricing:typecheck: $ tsc --noEmit
+@platform/promotions:typecheck: cache hit, replaying logs 7bb72edcd9f21673
+@platform/promotions:typecheck: $ tsc --noEmit
+@platform/experience:typecheck: cache hit, replaying logs 5423b4fdba3b7cf6
+@platform/experience:typecheck: $ tsc --noEmit
+@platform/returns:typecheck: cache hit, replaying logs 141d0b11ee03e6ba
+@platform/returns:typecheck: $ tsc --noEmit
+@platform/recommendations:typecheck: cache hit, replaying logs d3941ba7002bfe9f
+@platform/recommendations:typecheck: $ tsc --noEmit
+@platform/inventory:typecheck: cache hit, replaying logs 8d805cee14e9669a
+@platform/inventory:typecheck: $ tsc --noEmit
+@platform/seo:typecheck: cache hit, replaying logs c1b12db1ced2ebe5
+@platform/seo:typecheck: $ tsc --noEmit
+@platform/reporting:typecheck: cache hit, replaying logs 80fdc836390417b3
+@platform/reporting:typecheck: $ tsc --noEmit
+@platform/payments:typecheck: cache hit, replaying logs f18cbdb4ff1d2499
+@platform/payments:typecheck: $ tsc --noEmit
+@platform/feature-registry:typecheck: cache hit, replaying logs 52a1be3551ca5299
+@platform/feature-registry:typecheck: $ tsc --noEmit
+@platform/catalog:typecheck: cache hit, replaying logs 28ffae49ef12e643
+@platform/catalog:typecheck: $ tsc --noEmit
+@platform/security:typecheck: cache hit, replaying logs 7c923e9aa1d71330
+@platform/security:typecheck: $ tsc --noEmit
+@platform/loyalty:typecheck: cache hit, replaying logs 4cb495691acc62f2
+@platform/loyalty:typecheck: $ tsc --noEmit
+@platform/media:typecheck: cache hit, replaying logs 6583e39851dec539
+@platform/media:typecheck: $ tsc --noEmit
+@platform/finance:typecheck: cache miss, executing 8783b6a9423ae575
+@platform/analytics:typecheck: cache hit, replaying logs 1387d2777390625c
+@platform/analytics:typecheck: $ tsc --noEmit
+@platform/admin:typecheck: cache miss, executing d9bfd4c7a6ef0826
+@platform/runtime:typecheck: cache miss, executing 99a0e9f60177e8b8
+@platform/orders:typecheck: $ tsc --noEmit
+@platform/fulfillment:typecheck: $ tsc --noEmit
+@platform/finance:typecheck: $ tsc --noEmit
+@platform/admin:typecheck: $ tsc --noEmit
+@platform/runtime:typecheck: $ tsc --noEmit
+
+ Tasks:    77 successful, 77 total
+Cached:    72 cached, 77 total
+  Time:    33.72s 
+

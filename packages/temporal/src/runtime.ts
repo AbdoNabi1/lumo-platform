@@ -25,7 +25,23 @@ export async function createPurchaseWorker(
     connection,
     taskQueue: PURCHASE_TASK_QUEUE,
     workflowsPath: new URL("./workflows/purchase.workflow.js", import.meta.url).pathname,
-    activities: { ...activities },
+    // A plain `{ ...activities }` spread only copies OWN enumerable properties — a class instance's
+    // methods live on its prototype and would silently vanish, handing Temporal a worker with zero
+    // registered activities. Bind each one explicitly instead.
+    activities: {
+      priceQuote: activities.priceQuote.bind(activities),
+      reserveStock: activities.reserveStock.bind(activities),
+      createPaymentIntent: activities.createPaymentIntent.bind(activities),
+      placeOrder: activities.placeOrder.bind(activities),
+      commitReservation: activities.commitReservation.bind(activities),
+      releaseReservation: activities.releaseReservation.bind(activities),
+      cancelPaymentIntent: activities.cancelPaymentIntent.bind(activities),
+      refundPayment: activities.refundPayment.bind(activities),
+      completeCheckout: activities.completeCheckout.bind(activities),
+      failCheckout: activities.failCheckout.bind(activities),
+      sendConfirmation: activities.sendConfirmation.bind(activities),
+      alertOperator: activities.alertOperator.bind(activities),
+    },
   });
 }
 

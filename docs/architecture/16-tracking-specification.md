@@ -103,7 +103,7 @@ Click IDs (captured + persisted, see [17](17-attribution-specification.md)): `gc
 ```mermaid
 flowchart LR
   EM[Emitter: browser / server SDK] --> BE[Edge beacon - first party]
-  BE --> COL[Tracking collector - Go]
+  BE --> COL[Tracking collector - TypeScript]
   COL --> V{Validate + consent gate}
   V -- ok --> BUS[(Redpanda: tracking.event.captured)]
   V -- invalid --> DLQ[(Dead letter)]

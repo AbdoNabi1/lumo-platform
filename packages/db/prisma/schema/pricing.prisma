@@ -23,14 +23,59 @@ model Price {
   tenantId     String   @map("tenant_id")
   productRef   String   @map("product_ref") // bare id into Catalog — never an FK
   priceListRef String?  @map("price_list_ref") @db.Uuid
-  amountMinor  Int      @map("amount_minor")
-  currency     String
+  amountMinor    Int       @map("amount_minor") // base price
+  currency       String
+  compareAtMinor Int?      @map("compare_at_minor") // "was" price (same currency as base)
+  costMinor      Int?      @map("cost_minor") // merchant unit cost (same currency as base)
+  effectiveFrom  DateTime? @map("effective_from") // start of effective window (future = scheduled)
+  effectiveTo    DateTime? @map("effective_to")
+  taxClassRef    String?   @map("tax_class_ref") @db.Uuid // bare id into pricing.tax_classes
+  status         String    @default("draft") // draft | published (domain-enforced)
+  version        Int       @default(0)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  @@index([tenantId, productRef])
+  @@index([tenantId, priceListRef])
+  @@index([tenantId, status])
+  @@map("prices")
+  @@schema("pricing")
+}
+
+/// A tax-class classification (Sprint 4.4). Pricing owns the CLASS (a named category a price is
+/// assigned); the tax RATE + calculation are Finance's (ADR-0024). `code` is unique per tenant.
+model TaxClass {
+  id        String    @id @db.Uuid
+  tenantId  String    @map("tenant_id")
+  code      String
+  name      String
+  version   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@unique([tenantId, code])
+  @@map("tax_classes")
+  @@schema("pricing")
+}
+
+/// A pricing rule adjusting price DETERMINATION within a price list (Sprint 4.4) — e.g. a discount
+/// policy (`percentage`/`fixed_amount`). Pricing owns list-price determination only; checkout-time
+/// promotions/coupons are NOT here (Checkout/Promotions concern). `price_list_ref` is a bare id.
+model PricingRule {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id")
+  priceListRef String   @map("price_list_ref") @db.Uuid
+  kind         String // percentage | fixed_amount (domain-enforced)
+  value        Int // basis points (percentage) or minor units (fixed_amount)
+  priority     Int      @default(0)
+  active       Boolean  @default(true)
   version      Int      @default(0)
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  @@index([tenantId, productRef])
-  @@index([tenantId, priceListRef])
-  @@map("prices")
+  @@index([tenantId, priceListRef, priority])
+  @@map("pricing_rules")
   @@schema("pricing")
 }

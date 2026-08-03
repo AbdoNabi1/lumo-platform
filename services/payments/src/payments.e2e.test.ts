@@ -28,6 +28,51 @@ async function newIntentId(app: ReturnType<typeof wire>): Promise<string> {
   return (created.body as { paymentIntentId: string }).paymentIntentId;
 }
 
+describe("payments lifecycle (end to end)", () => {
+  it("runs the explicit lifecycle: create → authorize → capture → refund, with canonical events", async () => {
+    const app = wire();
+    const created = await app.payments.create({ orderRef: "order-9", amountMinor: 3500, currency: "USD", paymentMethod: { type: "card", token: "pm_1" } });
+    expect(created.status).toBe(201);
+    const id = (created.body as { paymentIntentId: string }).paymentIntentId;
+
+    // Illegal jump (created → captured) is rejected by the transition table (409).
+    expect((await app.payments.advance({ paymentIntentId: id, to: "captured" })).status).toBe(409);
+
+    expect((await app.payments.advance({ paymentIntentId: id, to: "authorized" })).status).toBe(200);
+    const captured = await app.payments.captureIntent({ paymentIntentId: id, pspToken: "tok_1" });
+    expect((captured.body as { status: string }).status).toBe("captured");
+    const refunded = await app.payments.refundIntent({ paymentIntentId: id, amountMinor: 3500 });
+    expect((refunded.body as { status: string }).status).toBe("refunded");
+
+    await app.drainOutbox();
+    expect(app.deliveredEventTypes).toEqual(
+      expect.arrayContaining([
+        "payments.intent.created",
+        "payments.intent.authorized",
+        "payments.intent.captured",
+        "payments.refund.requested",
+        "payments.refund.completed",
+      ]),
+    );
+  });
+
+  it("processes a webhook once and dedupes replays (idempotent, replay-safe)", async () => {
+    const app = wire();
+    const created = await app.payments.create({ orderRef: "order-w", amountMinor: 1000, currency: "USD" });
+    const id = (created.body as { paymentIntentId: string }).paymentIntentId;
+
+    const first = await app.payments.webhook({ paymentIntentId: id, provider: "stub", webhookEventId: "evt_1", kind: "authorized" });
+    expect((first.body as { processed: boolean; status: string }).processed).toBe(true);
+    expect((first.body as { status: string }).status).toBe("authorized"); // webhook mapped to a validated transition
+
+    const replay = await app.payments.webhook({ paymentIntentId: id, provider: "stub", webhookEventId: "evt_1", kind: "authorized" });
+    expect((replay.body as { processed: boolean }).processed).toBe(false); // duplicate deduped
+
+    await app.drainOutbox();
+    expect(app.deliveredEventTypes).toContain("payments.webhook.received");
+  });
+});
+
 describe("payments (end to end)", () => {
   it("creates, captures, and refunds an intent, publishing the events", async () => {
     const app = wire();

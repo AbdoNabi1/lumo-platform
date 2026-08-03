@@ -1,0 +1,28 @@
+// `components` schema — ComponentDefinition (services/components).
+// The Component Library of the Experience Platform. Owns the RENDERING CONTRACT only: a schema-driven definition
+// per component type (Hero, Carousel, ProductList, …). The schema drives Properties/Validation/Defaults; the
+// contract carries Slots/Events/Responsive/Visibility/Permission rules, Feature-Flag key and Compatible Theme
+// Variables. `source` (core|marketplace|plugin|ai) is the extension point for future component families.
+// Experience owns instances/layout; Theme owns appearance; Catalog owns products (referenced by ref).
+
+model ComponentDefinition {
+  id            String   @id @db.Uuid
+  tenantId      String   @map("tenant_id")
+  key           String
+  name          String
+  category      String // layout|content|commerce|media|form|navigation|marketing|other
+  schema        Json     @default("[]") // PropertyDefinition[] { name, type, required, defaultValue, options }
+  contract      Json     @default("{}") // slots, events, responsive/visibility/permission rules, featureFlagKey, compatibleThemeVariables
+  schemaVersion Int      @default(1) @map("schema_version")
+  source        String   @default("core") // core|marketplace|plugin|ai (extension point)
+  status        String // draft|published|deprecated (domain-enforced)
+  version       Int      @default(0)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status])
+  @@index([tenantId, category])
+  @@map("component_definitions")
+  @@schema("components")
+}

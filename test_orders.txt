@@ -1,0 +1,21 @@
+﻿node.exe : $ vitest run "--run"
+At C:\Program Files\nodejs\pnpm.ps1:16 char:5
++     & "$basedir/node$exe"  "$basedir/node_modules/corepack/dist/pnpm. ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ vitest run "--run":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/orders
+
+ ✓ src/domain/value-objects/value-objects.test.ts (3 tests) 4ms
+ ✓ src/domain/order.test.ts (5 tests) 8ms
+ ↓ src/infrastructure/prisma-order-repository.integration.test.ts (3 tests | 3 skipped)
+ ✓ src/interfaces/payment-captured.consumer.test.ts (4 tests) 11ms
+ ✓ src/orders.e2e.test.ts (6 tests) 21ms
+
+ Test Files  4 passed | 1 skipped (5)
+      Tests  18 passed | 3 skipped (21)
+   Start at  09:51:51
+   Duration  1.18s (transform 1.15s, setup 0ms, collect 2.61s, tests 44ms, environment 2ms, prepare 1.10s)
+

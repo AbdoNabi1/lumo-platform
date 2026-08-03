@@ -52,3 +52,60 @@ model ConsentRecord {
   @@map("consent_records")
   @@schema("identity")
 }
+
+// ----------------------------------------------------------------------------------------------
+// Access identity (Sprint 4.1): platform Users, Organizations, and the Membership graph.
+// Identity owns *who exists, where they belong, and in what role* — NOT permission evaluation
+// (Keto / ADR-0007/0023) nor tenancy (ADR-0008). `tenantId` is a bare tenant REFERENCE; `userId` /
+// `organizationId` on Membership are bare aggregate references (no cross-aggregate FK, D-002).
+// ----------------------------------------------------------------------------------------------
+
+/// A platform/staff user (distinct from Customer). Email is unique per tenant; `deactivated` is terminal.
+model User {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  email     String // stored trimmed + lower-cased (domain `Email` VO)
+  name      String
+  status    String   @default("active") // active | deactivated (domain-enforced)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, email])
+  @@map("users")
+  @@schema("identity")
+}
+
+/// An organization/workspace within a tenant. Slug is unique per tenant; `archived` is terminal.
+model Organization {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  name      String
+  slug      String
+  status    String   @default("active") // active | archived (domain-enforced)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, slug])
+  @@map("organizations")
+  @@schema("identity")
+}
+
+/// The edge placing a User in an Organization with a role NAME (a reference; Keto owns permissions).
+/// At most one membership per (user, organization) within a tenant.
+model Membership {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id")
+  userId         String   @map("user_id") @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  role           String
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, userId, organizationId])
+  @@index([tenantId, organizationId])
+  @@map("memberships")
+  @@schema("identity")
+}

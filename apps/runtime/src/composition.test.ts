@@ -17,7 +17,7 @@ describe("runtime configuration (the ONLY process.env reader)", () => {
   it("parses a valid environment with typed defaults", () => {
     const config = loadRuntimeConfig(validEnv);
     expect(config.TENANT_DEFAULT_ID).toBe("tenant-local");
-    expect(config.RATE_LIMIT_PER_MINUTE).toBe(300);
+    expect(config.AUTH_AUDIENCE).toBe("lumo-admin");
     expect(config.OUTBOX_RETENTION_DAYS).toBe(7);
   });
 
@@ -51,10 +51,10 @@ describe("composition root (lazy clients — graph builds without any Docker run
 
   it("composes the production payment-captured consumer graph (worker slice)", () => {
     const core = buildRuntimeCore(loadRuntimeConfig(validEnv));
-    const runtime = buildPaymentCapturedRuntime(core);
-    expect(runtime.topic).toBe("payments.payment_intent.captured.v1");
-    expect(runtime.consumerGroup).toBe("orders.payment-captured");
-    expect(runtime.isRunning).toBe(false); // built, not started — start() needs the broker
+    const slice = buildPaymentCapturedRuntime(core);
+    expect(slice.runtime.topic).toBe("payments.payment_intent.captured.v1");
+    expect(slice.runtime.consumerGroup).toBe("orders.payment-captured");
+    expect(slice.runtime.isRunning).toBe(false); // built, not started — start() needs the broker
   });
 
   it("registers postgres + redis health checks on the core registry", async () => {

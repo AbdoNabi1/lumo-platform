@@ -1,44 +1,50 @@
-import { createAdminHttpApi } from "@platform/admin";
 import { logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
 import { buildRuntimeCore, type RuntimeCore } from "./composition";
+import { RuntimeMetrics } from "./metrics";
+import { createShutdown } from "./shutdown";
+import { createPlatformRuntime } from "./platform";
+import { httpApiModule } from "./modules/http-api.module";
+import { reportStartupDiagnostics } from "./diagnostics";
+import { startRuntimeTelemetry } from "./telemetry";
+
+/** Bounded shutdown: force exit if graceful disconnect hangs past this window (F4). */
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 /**
- * API entrypoint (Sprint 2.9): the admin surface behind the full production pipeline —
- * JwtVerifier authentication, Keto-backed authorization (fail-closed outside local), Redis rate
- * limiting + idempotency, tenant-first resolution, health/ready/metrics/OpenAPI. gRPC binding
- * joins this process when the first internal caller (saga activities via api-clients, G-18)
- * exists — binding a port with zero callers would be decoration, not composition.
+ * API entrypoint (Sprint 2.9; Phase 4B runtime adoption). Boots through the ONE lifecycle —
+ * `PlatformRuntime.boot()` — which verifies every module (fail-closed) before starting any, then starts
+ * the context-verification modules (Finance, Analytics) + the HTTP API module (JwtVerifier auth,
+ * Keto-backed authz fail-closed outside local, Redis rate limiting + idempotency, tenant-first,
+ * health/ready/metrics/OpenAPI). No legacy boot path remains; the module kernel owns start + shutdown.
  *
- * KNOWN GAP (G-39): `createAdminHttpApi` still composes the Phase-1 IN-MEMORY context slices —
- * the per-context production wiring (Prisma-backed `wireOrders` etc.) is the next composition
- * seam. The transport/auth/redis wiring here is final; the persistence wiring inside the facade
- * is not. Recorded in the gap register — not hidden.
+ * KNOWN GAP (G-39): the admin facade still composes the Phase-1 IN-MEMORY context slices for some
+ * contexts — the per-context production wiring is a later composition seam. Transport/auth/redis wiring
+ * is final; some in-facade persistence is not. Recorded in the gap register — not hidden.
  */
 export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promise<void> {
+  // Start OTel first so instrumentation captures boot + every request (no-op unless enabled by config).
+  const telemetry = startRuntimeTelemetry(config, "api");
   const runtime = core ?? buildRuntimeCore(config);
-  const app = await createAdminHttpApi({
-    serializer: runtime.serializer,
-    idGenerator: runtime.idGenerator,
-    clock: runtime.clock,
-    accessControl: runtime.accessControl,
-    authenticator: runtime.authenticator,
-    rateLimiter: runtime.rateLimiter,
-    idempotencyKeys: runtime.idempotencyKeys,
-    responseCache: runtime.redis.cache,
-    health: runtime.health,
-  });
-  await app.listen({ port: config.PORT, host: "0.0.0.0" });
-  logger.info("api listening", { port: config.PORT, env: config.APP_ENV });
+  const metrics = new RuntimeMetrics();
 
-  const shutdown = async (): Promise<void> => {
-    logger.info("api shutting down");
-    await app.close();
-    await runtime.redis.disconnect();
-    await runtime.prisma.$disconnect();
-  };
-  process.once("SIGINT", () => void shutdown());
-  process.once("SIGTERM", () => void shutdown());
+  const platform = createPlatformRuntime().register(httpApiModule(metrics));
+  const booted = await platform.boot(runtime);
+  reportStartupDiagnostics(runtime, booted);
+
+  const shutdown = createShutdown(
+    "api",
+    [
+      { name: "runtime-modules", run: () => booted.stop() },
+      { name: "redis", run: () => runtime.redis.disconnect() },
+      { name: "prisma", run: () => runtime.prisma.$disconnect() },
+      // Flush telemetry LAST so shutdown spans/metrics are exported before exit.
+      { name: "telemetry", run: () => telemetry.shutdown() },
+    ],
+    SHUTDOWN_TIMEOUT_MS,
+  );
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
 }
 
 if (process.argv[1]?.endsWith("api.ts") || process.argv[1]?.endsWith("api.js")) {

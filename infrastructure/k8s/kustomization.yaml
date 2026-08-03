@@ -1,0 +1,17 @@
+# Aggregates the runtime manifests for `kubectl apply -k infrastructure/k8s` (and dry-run/build).
+# `secret.example.yaml` is intentionally NOT listed — the real `lumo-runtime-secrets` Secret is
+# provisioned out-of-band by the secret manager; no placeholder secret is ever applied.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: lumo-runtime
+resources:
+  - 00-namespace.yaml
+  - 10-config.yaml
+  - 20-deployment-api.yaml
+  - 21-deployment-worker.yaml
+  - 22-deployment-scheduler.yaml
+  - 30-services.yaml
+  - 40-autoscaling.yaml
+  - 50-networkpolicy.yaml
+  - 60-ingress.yaml
+  - 70-debezium.yaml # P2.0.1: production CDC (outbox → Kafka)

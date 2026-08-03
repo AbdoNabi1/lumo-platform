@@ -1,0 +1,30 @@
+// `content` schema — ContentBlock (services/content).
+// The Content Blocks context of the Experience Platform. Owns REUSABLE MODULAR CONTENT only and is decoupled
+// from Catalog/Media — a block body references assets/products by ref (Media owns assets, Catalog owns products).
+// A block is versioned (append-only history → rollback), schedulable, and localizable (localeRef → Localization).
+// `source` is the extension point for future AI / marketplace / plugin authoring; `metadata` is an open bag.
+
+model ContentBlock {
+  id               String    @id @db.Uuid
+  tenantId         String    @map("tenant_id")
+  key              String
+  kind             String // richtext|heading|button|image|video|html|markdown|json|embed|code|custom
+  title            String
+  data             Json      @default("{}") // kind-specific payload (media/products by ref)
+  localeRef        String?   @map("locale_ref") // reference to a Localization locale (no FK across contexts)
+  status           String // draft|review|published|archived (domain-enforced)
+  scheduledAt      DateTime? @map("scheduled_at")
+  publishedVersion Int?      @map("published_version")
+  source           String    @default("manual") // manual|ai|marketplace|plugin|import (extension point)
+  metadata         Json      @default("{}")
+  versions         Json      @default("[]") // append-only ContentVersion[] snapshots (powers rollback)
+  version          Int       @default(0)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status])
+  @@index([tenantId, kind])
+  @@map("content_blocks")
+  @@schema("content")
+}

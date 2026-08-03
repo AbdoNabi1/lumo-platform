@@ -1,8 +1,20 @@
-# Sprint 2.2.5 — Prometheus scrape config. Infrastructure metrics only; application metrics
-# arrive via the OTel Collector's prometheus exporter (:8889) once instrumentation lands.
+# Sprint 2.2.5 — Prometheus scrape config. Infrastructure metrics + the runtime processes'
+# hand-rolled `/metrics` exposition (F5 / G-19); OTel application telemetry (security_*,
+# authentication_latency, …) arrives via the Collector's prometheus exporter (:8889).
+# H-5: recording + alerting rules and Alertmanager routing wired for production readiness.
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+  external_labels:
+    monitor: lumo-platform
+
+rule_files:
+  - /etc/prometheus/rules/*.rules.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
 
 scrape_configs:
   - job_name: prometheus
@@ -11,10 +23,22 @@ scrape_configs:
 
   - job_name: otel-collector
     static_configs:
-      - targets: ["otel-collector:8889"] # application telemetry (future)
+      - targets: ["otel-collector:8889"] # application telemetry (security_*, *_latency histograms)
       - targets: ["otel-collector:8888"] # collector self-metrics
 
   - job_name: redpanda
     metrics_path: /public_metrics
     static_configs:
       - targets: ["redpanda:9644"]
+
+  # H-5: scrape the runtime processes' native `/metrics` (http_*, messaging_*, runtime_*).
+  # In Kubernetes this is done via the pod `prometheus.io/scrape` annotations instead.
+  - job_name: lumo-runtime
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["runtime-api:3080"]
+        labels: { component: api }
+      - targets: ["runtime-worker:3080"]
+        labels: { component: worker }
+      - targets: ["runtime-scheduler:3080"]
+        labels: { component: scheduler }

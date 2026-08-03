@@ -1,0 +1,44 @@
+import type { CreateFulfillment, CreateFulfillmentInput } from "../application/create-fulfillment.use-case";
+import type {
+  AdvanceFulfillment,
+  AdvanceFulfillmentInput,
+  CreateShipment,
+  CreateShipmentInput,
+  FulfillmentRef,
+  RequestReservation,
+} from "../application/fulfillment-lifecycle.use-cases";
+import type { RecordCarrierWebhook, RecordCarrierWebhookInput } from "../application/record-carrier-webhook.use-case";
+import { type ControllerResponse, present } from "./presenter";
+
+export interface FulfillmentControllerDeps {
+  readonly createFulfillment: CreateFulfillment;
+  readonly advanceFulfillment: AdvanceFulfillment;
+  readonly requestReservation: RequestReservation;
+  readonly createShipment: CreateShipment;
+  readonly recordCarrierWebhook: RecordCarrierWebhook;
+}
+
+/** Framework-agnostic interface boundary for fulfillment use-cases (no HTTP server). */
+export class FulfillmentController {
+  private readonly deps: FulfillmentControllerDeps;
+
+  constructor(deps: FulfillmentControllerDeps) {
+    this.deps = deps;
+  }
+
+  async create(input: CreateFulfillmentInput): Promise<ControllerResponse> {
+    return present(await this.deps.createFulfillment.execute(input), 201);
+  }
+  async advance(input: AdvanceFulfillmentInput): Promise<ControllerResponse> {
+    return present(await this.deps.advanceFulfillment.execute(input), 200);
+  }
+  async reserve(input: FulfillmentRef): Promise<ControllerResponse> {
+    return present(await this.deps.requestReservation.execute(input), 200);
+  }
+  async createShipmentAction(input: CreateShipmentInput): Promise<ControllerResponse> {
+    return present(await this.deps.createShipment.execute(input), 200);
+  }
+  async webhook(input: RecordCarrierWebhookInput): Promise<ControllerResponse> {
+    return present(await this.deps.recordCarrierWebhook.execute(input), 200);
+  }
+}

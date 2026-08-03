@@ -1,0 +1,43 @@
+// `tenancy` schema — Tenant + Workspace (services/tenancy).
+// The Tenancy context (ADR-0008 addendum) — upstream of everything, owns tenant identity. `Tenant.id` IS the
+// platform `tenantId` primitive (unchanged); contexts carry it, never model it. A Tenant owns slug/name/status/
+// isolation-tier/white-label branding + a reference to its licensing Subscription (Licensing owns billing).
+// A Workspace is an isolated working environment (production/staging/development) within a tenant.
+
+model Tenant {
+  id              String   @id @db.Uuid
+  tenantId        String   @map("tenant_id")
+  slug            String
+  name            String
+  status          String // active | suspended | cancelled (domain-enforced)
+  isolationTier   String   @map("isolation_tier") // pooled | dedicated_schema | dedicated_db
+  branding        Json     @default("{}")
+  subscriptionRef String?  @map("subscription_ref") // → licensing Subscription (no FK across contexts)
+  version         Int      @default(0)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, status])
+  @@map("tenants")
+  @@schema("tenancy")
+}
+
+model Workspace {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  key       String
+  tenantRef String   @map("tenant_ref")
+  name      String
+  env       String // production | staging | development
+  status    String // active | archived (domain-enforced)
+  config    Json     @default("{}") // WorkspaceConfig — white-label/storefront (theme/branding/domain/locale/currency/timezone/markets)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, tenantRef])
+  @@map("workspaces")
+  @@schema("tenancy")
+}

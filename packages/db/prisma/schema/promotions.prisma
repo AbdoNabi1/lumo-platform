@@ -1,0 +1,28 @@
+// `promotions` schema — Promotion (services/promotions).
+// Promotions owns promotion rules/conditions/rewards, eligibility, scheduling and the promotion lifecycle. It
+// only DETERMINES a discount (evaluate → reward); it never sets a final price/tax (Pricing owns prices, Checkout
+// applies promotions, Orders snapshot results). Rules/eligibility/schedule/campaign are JSONB on the single row.
+
+model Promotion {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id")
+  name        String
+  type        String // automatic | code
+  rules       Json     @default("[]") // PromotionRule[] { conditions[], reward }
+  eligibility Json     @default("{}") // { segments: string[] } ({} / empty ⇒ everyone)
+  schedule    Json     @default("{}") // { startsAt, endsAt? } ({} = unset)
+  campaign    Json     @default("{}") // { campaignRef, name } ({} = unset)
+  priority    Int      @default(0)
+  stackable   Boolean  @default(false)
+  usageLimit  Int?     @map("usage_limit")
+  usageCount  Int      @default(0) @map("usage_count")
+  status      String // draft|scheduled|active|paused|expired|archived (domain-enforced)
+  version     Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId, status])
+  @@index([tenantId, type])
+  @@map("promotions")
+  @@schema("promotions")
+}

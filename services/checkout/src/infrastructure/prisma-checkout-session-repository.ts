@@ -33,7 +33,7 @@ export class PrismaCheckoutSessionRepository implements CheckoutSessionRepositor
     } else {
       const updated = await client.checkoutSession.updateMany({
         where: { id: session.id.toString(), tenantId, version: session.version },
-        data: { state: session.state.value, orderRef: session.orderRef, version: { increment: 1 } },
+        data: { ...CheckoutSessionMapper.toUpdate(session), version: { increment: 1 } },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(

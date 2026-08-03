@@ -1,0 +1,24 @@
+// `loyalty` schema — LoyaltyAccount (services/loyalty).
+// Loyalty owns the points wallet, transaction ledger and reward tier. Points are NOT money — Loyalty captures
+// no payment, and rewards never modify orders (redeeming a reward emits an event only). The append-only ledger
+// is JSONB on the single row; each entry carries an idempotency key. `customer_ref` is a bare id into Identity
+// (never an FK, D-002); one account per customer per tenant.
+
+model LoyaltyAccount {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id")
+  customerRef    String   @map("customer_ref") // bare id into Identity — never an FK
+  balance        Int      @default(0)
+  lifetimeEarned Int      @default(0) @map("lifetime_earned")
+  tier           String // bronze|silver|gold|platinum (derived from lifetime earned)
+  status         String // active|suspended|closed (domain-enforced)
+  transactions   Json     @default("[]") // append-only LoyaltyTransaction[] (idempotency-keyed)
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, customerRef])
+  @@index([tenantId, status])
+  @@map("loyalty_accounts")
+  @@schema("loyalty")
+}

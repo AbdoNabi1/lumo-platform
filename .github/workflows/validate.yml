@@ -1,0 +1,34 @@
+name: Validate
+
+# The quality gate: typecheck, lint, architecture fitness, and tests. Runs on every PR and is
+# reused (workflow_call) by build/release/deploy so nothing ships without passing it. Fail-fast.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: ${{ matrix.gate }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        # Each maps to an existing root script — no pipeline-local logic is duplicated.
+        #   pnpm typecheck | pnpm lint | pnpm arch | pnpm test | pnpm governance | pnpm dup
+        #   (turbo runs any ^build deps first; `governance` = executable fitness functions;
+        #    `dup` = jscpd duplicate-code detection with a ratcheted threshold)
+        gate: [typecheck, lint, arch, test, governance, dup]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: pnpm ${{ matrix.gate }}
+        run: pnpm ${{ matrix.gate }}

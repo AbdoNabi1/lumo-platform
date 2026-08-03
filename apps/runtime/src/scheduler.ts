@@ -1,79 +1,52 @@
-import { logger, type Logger } from "@platform/utils";
+import { logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
 import { buildRuntimeCore, type RuntimeCore } from "./composition";
+import { RuntimeMetrics } from "./metrics";
+import { createShutdown } from "./shutdown";
+import { createPlatformRuntime } from "./platform";
+import { schedulerModule } from "./modules/scheduler.module";
+import { healthServerModule } from "./modules/health-server.module";
+import { reportStartupDiagnostics } from "./diagnostics";
+import { startRuntimeTelemetry } from "./telemetry";
 
-export interface ScheduledJob {
-  readonly name: string;
-  readonly intervalMs: number;
-  run(): Promise<void>;
-}
+/** The job definitions live in the leaf `jobs` module (re-exported for back-compat). */
+export { buildJobs, startJobLoop, type ScheduledJob } from "./jobs";
+
+/** Bounded shutdown: force exit if graceful disconnect hangs past this window (F4). */
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 /**
- * Scheduler entrypoint (Sprint 2.9): a deliberately boring interval-based job runner — jobs are
- * injected, single-flight per job, failures logged and retried next tick (jobs must be
- * idempotent). Cron-expression scheduling and Temporal Schedules replace the interval loop when
- * the runtime host lands (doc 26 §7) — the JOB CONTRACT is what matters and it stays.
- *
- * Jobs today: outbox pruning (the outbox is a queue, not an event store — OutboxStore port
- * contract). Reservation expiry joins when ADR-0013's ledger lands (`expire` appends);
- * DLQ replay tooling joins with the ops sprint. Distributed locking (Redis, Sprint 2.3) guards
- * multi-instance schedulers.
+ * Scheduler entrypoint (Sprint 2.9; Phase 4B runtime adoption). Boots through `PlatformRuntime.boot()`:
+ * verify all modules → start the interval job loop (single-flight per job via the Redis distributed
+ * lock) with a liveness heartbeat probe + the health server. Cron-expression / Temporal Schedules
+ * replace the interval loop when the runtime host lands (doc 26 §7); the JOB CONTRACT stays. The kernel
+ * owns the lifecycle — no legacy boot path remains.
  */
-export function buildJobs(core: RuntimeCore): readonly ScheduledJob[] {
-  return [
-    {
-      name: "outbox-prune",
-      intervalMs: 60 * 60 * 1000,
-      run: async () => {
-        const cutoff = new Date(
-          core.clock.now().getTime() - core.config.OUTBOX_RETENTION_DAYS * 24 * 60 * 60 * 1000,
-        );
-        const result = await core.prisma.outboxEntry.deleteMany({
-          where: { status: "published", createdAt: { lt: cutoff } },
-        });
-        core.logger.info("outbox pruned", { deleted: result.count });
-      },
-    },
-  ];
-}
-
-export function startJobLoop(
-  jobs: readonly ScheduledJob[],
-  log: Logger,
-  lock?: { acquire(key: string, ttlMs: number): Promise<{ release(): Promise<boolean> } | null> },
-): NodeJS.Timeout[] {
-  return jobs.map((job) =>
-    setInterval(() => {
-      void (async () => {
-        const handle = lock
-          ? await lock.acquire(`job:${job.name}`, job.intervalMs)
-          : { release: async () => true };
-        if (handle === null) return; // another instance holds the job
-        try {
-          await job.run();
-        } catch (error) {
-          log.error("scheduled job failed", { job: job.name, error: String(error) });
-        } finally {
-          await handle.release();
-        }
-      })();
-    }, job.intervalMs),
-  );
-}
-
 export async function startScheduler(config: RuntimeConfig, core?: RuntimeCore): Promise<void> {
+  // Start OTel first so scheduler job spans/metrics export (no-op unless enabled by config).
+  const telemetry = startRuntimeTelemetry(config, "scheduler");
   const runtime = core ?? buildRuntimeCore(config);
-  const timers = startJobLoop(buildJobs(runtime), runtime.logger, runtime.distributedLock);
-  logger.info("scheduler started", { jobs: timers.length, env: config.APP_ENV });
+  const metrics = new RuntimeMetrics();
 
-  const shutdown = async (): Promise<void> => {
-    logger.info("scheduler shutting down");
-    for (const timer of timers) clearInterval(timer);
-    await runtime.redis.disconnect();
-    await runtime.prisma.$disconnect();
-  };
-  process.once("SIGINT", () => void shutdown());
-  process.once("SIGTERM", () => void shutdown());
+  const platform = createPlatformRuntime()
+    .register(schedulerModule())
+    .register(healthServerModule(metrics, ["scheduler"]));
+  const booted = await platform.boot(runtime);
+  reportStartupDiagnostics(runtime, booted);
+  logger.info("scheduler started", { env: config.APP_ENV });
+
+  const shutdown = createShutdown(
+    "scheduler",
+    [
+      { name: "runtime-modules", run: () => booted.stop() },
+      { name: "redis", run: () => runtime.redis.disconnect() },
+      { name: "prisma", run: () => runtime.prisma.$disconnect() },
+      { name: "telemetry", run: () => telemetry.shutdown() },
+    ],
+    SHUTDOWN_TIMEOUT_MS,
+  );
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
 }
 
 if (process.argv[1]?.endsWith("scheduler.ts") || process.argv[1]?.endsWith("scheduler.js")) {

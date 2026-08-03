@@ -1,0 +1,46 @@
+// `notifications` schema — Notification (services/notifications).
+// Notifications owns the message delivery lifecycle only. Status is domain-enforced; the composite state
+// (recipient refs, channels, template, variables, retry policy, delivery attempts, history) is stored as JSONB
+// on the single row — read as a unit. It sends NOTHING itself: external delivery happens only through outbound
+// provider ports. `source_ref` is a bare id/topic (never an FK, D-002); the recipient JSONB stores REFERENCES
+// only (no raw contact PII — the provider resolves the real email/phone at send time, ADR-0006). The unique
+// `(tenant, idempotency_key)` makes notification creation idempotent (replay-safe on repeated source events).
+
+model Notification {
+  id             String    @id @db.Uuid
+  tenantId       String    @map("tenant_id")
+  idempotencyKey String    @map("idempotency_key")
+  sourceRef      String    @map("source_ref") // the triggering event/topic (a reference — correlation only)
+  recipient      Json      @default("{}") // { recipientRef, destinationRef? } — references only, no contact PII
+  channels       Json      @default("[]") // ordered channel list — [0] primary, rest fallbacks
+  channelIndex   Int       @default(0) @map("channel_index")
+  template       Json      @default("{}") // { templateKey, locale, subjectTemplate?, bodyTemplate }
+  variables      Json      @default("{}") // template variables for substitution
+  policy         Json      @default("{}") // { maxAttempts, backoffBaseMs, maxBackoffMs, expiresAt? }
+  status         String // created|queued|sent|delivered|failed|retrying|cancelled|expired|dead_letter (domain-enforced)
+  deliveredAt    DateTime? @map("delivered_at")
+  attempts       Json      @default("[]") // append-only DeliveryAttempt[]
+  history        Json      @default("[]") // append-only NotificationEvent[] (delivery history)
+  version        Int       @default(0)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status])
+  @@map("notifications")
+  @@schema("notifications")
+}
+
+/// Provider-callback idempotency ledger (ADR-0005 inbox family): the unique (tenant, provider, callback) makes
+/// provider delivery callbacks replay-safe — a duplicate insert is rejected so the handler no-ops. Never updated.
+model NotificationsProcessedCallback {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id")
+  provider   String
+  callbackId String   @map("callback_id")
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@unique([tenantId, provider, callbackId])
+  @@map("processed_callbacks")
+  @@schema("notifications")
+}

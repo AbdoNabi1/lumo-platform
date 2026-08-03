@@ -1,0 +1,29 @@
+// `reviews` schema — Review (services/reviews).
+// Reviews owns product reviews with their votes, media, moderation history and merchant response. It NEVER
+// modifies products (Catalog owns products) — it references `product_ref`/`customer_ref` only. The
+// verified-purchase flag is decided by Orders and stored as a snapshot. Moderation is replay-safe (each action
+// carries an `actionId`, deduped inside the JSONB moderation log). Composite state is JSONB on the single row.
+
+model Review {
+  id               String   @id @db.Uuid
+  tenantId         String   @map("tenant_id")
+  productRef       String   @map("product_ref") // bare id into Catalog — never an FK
+  customerRef      String   @map("customer_ref") // bare id into Identity — never an FK
+  rating           Int
+  title            String?
+  body             String
+  verifiedPurchase Boolean  @default(false) @map("verified_purchase")
+  media            Json     @default("[]") // ReviewMedia[] (asset refs — no bytes)
+  status           String // pending|published|rejected|flagged|removed (domain-enforced)
+  response         Json     @default("{}") // merchant ReviewResponse ({} = unset)
+  votes            Json     @default("[]") // ReviewVote[] (helpful/unhelpful/abuse — one per customer)
+  moderations      Json     @default("[]") // append-only ReviewModeration[] (replay-safe by actionId)
+  version          Int      @default(0)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId, productRef])
+  @@index([tenantId, status])
+  @@map("reviews")
+  @@schema("reviews")
+}

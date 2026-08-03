@@ -14,6 +14,10 @@ export interface AddItemInput {
   /** Unit-price snapshot (minor units) captured by the caller, e.g. from Pricing. */
   readonly unitPriceAmountMinor: number;
   readonly currency: string;
+  /** Optional available-stock snapshot captured by the caller, e.g. from Inventory. */
+  readonly inventorySnapshot?: number;
+  /** Optional free-form line metadata. */
+  readonly metadata?: Record<string, string>;
 }
 
 export interface AddItemOutput {
@@ -50,12 +54,11 @@ export class AddItem implements UseCase<AddItemInput, AddItemOutput, DomainError
       }
 
       try {
-        cart.addItem(
-          UniqueEntityId.from(this.deps.idGenerator.generate()),
-          productRef.value,
-          quantity.value,
-          unitPrice.value,
-        );
+        cart.addItem(UniqueEntityId.from(this.deps.idGenerator.generate()), productRef.value, quantity.value, {
+          unitPrice: unitPrice.value,
+          ...(input.inventorySnapshot !== undefined ? { inventorySnapshot: input.inventorySnapshot } : {}),
+          ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
+        });
       } catch (error) {
         if (isDomainError(error)) return err(error);
         throw error;

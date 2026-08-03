@@ -1,0 +1,24 @@
+// `feature_flags` schema — FeatureFlag (services/feature-flags).
+// The production source of truth behind the @platform/feature-flags contract. Owns rollout (percentage +
+// per-environment overrides), targeting rules (tenant/user/attribute), the kill switch and an append-only audit
+// history. It owns no experiments (Experimentation owns analysis) and modifies no business entities. Config is
+// JSONB on the single row. `key` is unique per tenant. Per-evaluation decisions are computed at runtime (not stored).
+
+model FeatureFlag {
+  id           String   @id @db.Uuid
+  tenantId     String   @map("tenant_id")
+  key          String
+  description  String   @default("")
+  status       String // active|killed|archived (domain-enforced; killed = kill switch)
+  environments Json     @default("[]") // FeatureEnvironment[] { name, enabled, rolloutPercentage }
+  rules        Json     @default("[]") // FeatureRule[] { kind, attribute?, values[], enabled }
+  changes      Json     @default("[]") // append-only FlagChange[] (audit history)
+  version      Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status])
+  @@map("feature_flags")
+  @@schema("feature_flags")
+}

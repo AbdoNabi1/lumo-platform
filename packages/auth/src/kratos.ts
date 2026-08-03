@@ -12,7 +12,7 @@ import type { Logger } from "@platform/utils";
 /** Minimal fetch shape — injectable so contract tests run without any Ory runtime. */
 export type HttpFetch = (
   url: string,
-  init?: { method?: string; headers?: Record<string, string> },
+  init?: { method?: string; headers?: Record<string, string>; body?: string },
 ) => Promise<{ status: number; json(): Promise<unknown> }>;
 
 export interface KratosOptions {

@@ -1,0 +1,573 @@
+﻿node.exe : $ jscpd
+At C:\Program Files\nodejs\pnpm.ps1:16 char:5
++     & "$basedir/node$exe"  "$basedir/node_modules/corepack/dist/pnpm. ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ jscpd:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Using config from .jscpd.json
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\admin\src\http\feature-flags-routes.ts[39m[22m [11:32 - 21:35] (11 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\admin\src\http\inventory-routes.ts [35:32 - 46:32]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\runtime\src\api.ts[39m[22m [36:10 - 50:31] (15 lines, 122 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\runtime\src\scheduler.ts [39:16 - 52:31]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\runtime\src\api.ts[39m[22m [36:10 - 47:54] (12 lines, 110 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\runtime\src\worker.ts [52:13 - 62:54]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\runtime\src\composition.ts[39m[22m [38:54 - 55:9] (18 lines, 72 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\runtime\src\purchase\purchase-saga-test-fixture.ts [2:74 - 19:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\runtime\src\composition.ts[39m[22m [197:81 - 208:25] (12 lines, 72 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\runtime\src\security\consumer-runtime.ts [28:12 - 39:25]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\runtime\src\composition.ts[39m[22m [228:127 - 249:6] (22 lines, 183 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\apps\runtime\src\purchase\purchase-saga-test-fixture.ts [41:97 - 61:6]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\packages\domain-events\src\json-event-serializer.ts[39m[22m [15:34 - 30:2] (16 lines, 97 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\packages\domain-events\src\testing\in-memory-event-serializer.ts [13:38 - 28:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\packages\domain\src\shared\specification\specification.ts[39m[22m [18:30 - 29:46] (12 lines, 79 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\packages\domain\src\shared\specification\specification.ts [33:29 - 44:46]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\packages\tracking\src\browser\sdk.ts[39m[22m [215:9 - 224:18] (10 lines, 107 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\packages\tracking\src\collector\collector.ts [376:28 - 386:16]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\packages\tracking\src\inspector\record-delivery.ts[39m[22m [105:74 - 115:12] (11 lines, 62 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\packages\tracking\src\inspector\record-delivery.ts [169:60 - 179:12]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 26:24] (26 lines, 96 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\interfaces\presenter.ts [1:1 - 20:81]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 32:2] (32 lines, 148 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\interfaces\presenter.ts [1:1 - 28:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 32:2] (32 lines, 148 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\interfaces\presenter.ts [1:1 - 32:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 32:2] (32 lines, 148 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\interfaces\presenter.ts [1:1 - 28:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\content\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\coupons\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 32:2] (32 lines, 148 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\interfaces\presenter.ts [1:1 - 32:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\experience\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\experimentation\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\feature-flags\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\feature-registry\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 16:18] (16 lines, 75 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\interfaces\presenter.ts [1:1 - 16:18]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\fulfillment\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 32:2] (32 lines, 148 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\identity\src\interfaces\presenter.ts [1:1 - 28:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 32:2] (32 lines, 148 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\interfaces\presenter.ts [1:1 - 28:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\licensing\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\localization\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\loyalty\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 32:2] (32 lines, 148 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\media\src\interfaces\presenter.ts [1:1 - 28:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\notifications\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 32:2] (32 lines, 148 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\orders\src\interfaces\presenter.ts [1:1 - 28:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pages\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 32:2] (32 lines, 148 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\payments\src\interfaces\presenter.ts [1:1 - 28:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 32:2] (32 lines, 148 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pricing\src\interfaces\presenter.ts [1:1 - 28:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\promotions\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\recommendations\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\reporting\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\returns\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\reviews\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\search\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\seo\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\shipping\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\tenancy\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\theme\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\analytics\src\interfaces\presenter.ts[39m[22m [1:1 - 31:97] (31 lines, 145 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\wishlist\src\interfaces\presenter.ts [1:1 - 23:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\coupons\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\experimentation\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\fulfillment\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\loyalty\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\notifications\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\orders\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\promotions\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\recommendations\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\reporting\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\returns\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\reviews\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\search\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\shipping\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\automation\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\wishlist\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\abandon-cart.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\check-out-cart.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\abandon-cart.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\merge-cart.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\abandon-cart.use-case.ts[39m[22m [40:77 - 50:2] (11 lines, 60 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\create-cart.use-case.ts [57:10 - 66:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\abandon-cart.use-case.ts[39m[22m [40:77 - 50:2] (11 lines, 60 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\replace-variant.use-case.ts [61:9 - 70:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\add-item.use-case.ts[39m[22m [1:1 - 10:17] (10 lines, 76 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\replace-variant.use-case.ts [1:1 - 10:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\add-item.use-case.ts[39m[22m [61:10 - 71:2] (11 lines, 70 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\change-item-quantity.use-case.ts [52:71 - 62:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\add-item.use-case.ts[39m[22m [61:10 - 71:2] (11 lines, 70 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\check-out-cart.use-case.ts [41:78 - 51:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\change-item-quantity.use-case.ts[39m[22m [52:65 - 62:2] (11 lines, 72 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\application\remove-item.use-case.ts [42:41 - 52:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\composition.ts[39m[22m [1:1 - 15:9] (15 lines, 64 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\composition.ts [1:1 - 15:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\composition.ts[39m[22m [1:1 - 15:9] (15 lines, 64 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\composition.ts [1:1 - 15:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\composition.ts[39m[22m [1:1 - 15:9] (15 lines, 64 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\payments\src\composition.ts [1:1 - 15:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\composition.ts[39m[22m [1:1 - 15:9] (15 lines, 64 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pricing\src\composition.ts [1:1 - 15:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\composition.ts[39m[22m [127:75 - 144:11] (18 lines, 96 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\composition.ts [259:75 - 276:11]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\composition.ts[39m[22m [127:43 - 144:11] (18 lines, 103 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\composition.ts [186:62 - 203:11]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\composition.ts[39m[22m [127:43 - 144:11] (18 lines, 103 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\payments\src\composition.ts [164:61 - 181:11]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\cart\src\domain\value-objects\quantity.ts[39m[22m [1:1 - 23:4] (23 lines, 122 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\domain\value-objects\quantity.ts [1:1 - 23:4]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\add-product-to-collection.use-case.ts[39m[22m [1:1 - 10:7] (10 lines, 74 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\release-reservation.use-case.ts [1:1 - 10:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\add-product-to-collection.use-case.ts[39m[22m [55:42 - 64:2] (10 lines, 79 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\publish-collection.use-case.ts [42:28 - 51:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\add-product-to-collection.use-case.ts[39m[22m [55:40 - 64:2] (10 lines, 80 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\remove-product-from-collection.use-case.ts [45:49 - 54:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\add-product-to-collection.use-case.ts[39m[22m [55:97 - 64:2] (10 lines, 60 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\reorder-collection-products.use-case.ts [49:9 - 58:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\archive-product.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\detach-media.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\archive-product.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\publish-product.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\archive-product.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\remove-variant.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\archive-product.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\reorder-media.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\archive-product.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\unpublish-product.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\archive-product.use-case.ts[39m[22m [44:24 - 54:2] (11 lines, 80 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\publish-product.use-case.ts [44:24 - 54:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\archive-product.use-case.ts[39m[22m [44:80 - 54:2] (11 lines, 60 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\reorder-media.use-case.ts [44:9 - 53:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\archive-product.use-case.ts[39m[22m [44:80 - 54:2] (11 lines, 60 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\set-product-options.use-case.ts [55:35 - 65:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\archive-product.use-case.ts[39m[22m [44:24 - 54:2] (11 lines, 80 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\unpublish-product.use-case.ts [44:26 - 54:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\move-product-between-collections.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 69 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\transfer-stock.use-case.ts [1:1 - 8:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\publish-collection.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\remove-product-from-collection.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\publish-collection.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\reorder-collection-products.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\publish-collection.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\unpublish-collection.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\publish-collection.use-case.ts[39m[22m [42:27 - 51:2] (10 lines, 80 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\unpublish-collection.use-case.ts [42:29 - 51:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\reorder-media.use-case.ts[39m[22m [41:32 - 53:2] (13 lines, 81 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\application\update-variant.use-case.ts [71:53 - 83:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\composition.ts[39m[22m [256:84 - 266:21] (11 lines, 78 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pricing\src\composition.ts [153:58 - 163:21]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\domain\brand.ts[39m[22m [56:23 - 68:6] (13 lines, 60 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\domain\category.ts [72:26 - 84:6]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\domain\brand.ts[39m[22m [56:23 - 68:6] (13 lines, 60 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\domain\collection.ts [143:28 - 155:6]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\catalog.mappers.ts[39m[22m [170:7 - 178:34] (9 lines, 88 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\catalog.mappers.ts [186:7 - 194:34]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\in-memory-category-repository.ts[39m[22m [50:76 - 58:25] (9 lines, 82 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\in-memory-collection-repository.ts [48:78 - 56:25]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\prisma-catalog-repositories.ts[39m[22m [16:46 - 37:13] (22 lines, 68 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pricing\src\infrastructure\prisma-pricing-registry-repositories.ts [12:37 - 28:13]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\prisma-catalog-repositories.ts[39m[22m [16:46 - 37:13] (22 lines, 68 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pricing\src\infrastructure\prisma-pricing-repositories.ts [12:46 - 28:13]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\prisma-catalog-repositories.ts[39m[22m [124:117 - 134:4] (11 lines, 67 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\prisma-catalog-repositories.ts [150:7 - 160:4]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\prisma-catalog-repositories.ts[39m[22m [244:36 - 257:46] (14 lines, 102 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\prisma-catalog-repositories.ts [342:39 - 355:46]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\prisma-catalog-repositories.ts[39m[22m [244:36 - 253:9] (10 lines, 74 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\prisma-catalog-repositories.ts [449:41 - 458:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\prisma-catalog-repositories.ts[39m[22m [433:117 - 443:4] (11 lines, 67 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\catalog\src\infrastructure\prisma-catalog-repositories.ts [458:7 - 468:4]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\application\checkout-handoff.use-cases.ts[39m[22m [33:21 - 42:2] (10 lines, 88 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\application\checkout-handoff.use-cases.ts [52:23 - 61:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\application\checkout-handoff.use-cases.ts[39m[22m [33:22 - 42:2] (10 lines, 87 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\application\complete-checkout.use-case.ts [51:42 - 61:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\application\complete-checkout.use-case.ts[39m[22m [1:1 - 9:17] (9 lines, 67 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\application\fail-checkout.use-case.ts [1:1 - 9:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\application\complete-checkout.use-case.ts[39m[22m [51:40 - 61:2] (11 lines, 88 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\application\fail-checkout.use-case.ts [45:34 - 55:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\checkout\src\domain\value-objects\checkout-address.ts[39m[22m [28:27 - 41:4] (14 lines, 62 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\identity\src\domain\address.ts [32:69 - 49:4]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\content\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\experience\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\feature-registry\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\licensing\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\localization\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\media\src\media-library.composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pages\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\seo\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\tenancy\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\components\src\composition.ts[39m[22m [1:1 - 14:9] (14 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\theme\src\composition.ts [1:1 - 14:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\content\src\infrastructure\mappers.ts[39m[22m [28:77 - 41:13] (14 lines, 95 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\notifications\src\infrastructure\notification.mapper.ts [37:82 - 50:13]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\content\src\infrastructure\mappers.ts[39m[22m [28:77 - 41:13] (14 lines, 95 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\reporting\src\infrastructure\mappers.ts [39:79 - 52:13]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\content\src\infrastructure\mappers.ts[39m[22m [30:1 - 38:2] (9 lines, 78 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\experience\src\infrastructure\mappers.ts [27:188 - 35:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\content\src\infrastructure\mappers.ts[39m[22m [32:1 - 41:7] (10 lines, 78 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\seo\src\infrastructure\mappers.ts [10:1 - 18:9]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\computed-attribute-projection-worker.ts[39m[22m [42:51 - 58:2] (17 lines, 78 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\profile-projection-worker.ts [44:49 - 60:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\evaluate-all-segments.use-case.ts[39m[22m [116:7 - 125:49] (10 lines, 96 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\evaluate-attribute-graph.use-case.ts [99:7 - 108:49]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\evaluate-computed-attribute.use-case.ts[39m[22m [77:52 - 106:10] (30 lines, 263 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\evaluate-segment.use-case.ts [59:83 - 88:10]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\get-computed-attributes.use-case.ts[39m[22m [52:95 - 67:10] (16 lines, 104 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\get-customer-profile.use-case.ts [62:89 - 77:10]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\get-computed-attributes.use-case.ts[39m[22m [52:95 - 67:10] (16 lines, 104 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\get-customer-segments.use-case.ts [45:91 - 60:10]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\observe-session.use-case.ts[39m[22m [175:5 - 192:55] (18 lines, 128 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\application\resume-session.use-case.ts [93:7 - 110:57]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-attribute-history-store.ts[39m[22m [70:56 - 81:69] (12 lines, 64 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-profile-history-store.ts [66:46 - 77:69]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-attribute-history-store.ts[39m[22m [83:55 - 96:23] (14 lines, 78 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-profile-history-store.ts [79:45 - 92:23]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-segment-history-store.ts[39m[22m [18:22 - 30:28] (13 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-segment-store.ts [18:25 - 30:28]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-segment-history-store.ts[39m[22m [35:57 - 48:26] (14 lines, 111 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-segment-store.ts [33:58 - 46:26]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-session-history-store.ts[39m[22m [16:23 - 28:28] (13 lines, 71 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-session-store.ts [14:20 - 26:28]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-session-history-store.ts[39m[22m [33:54 - 46:26] (14 lines, 107 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\customer-360\src\infrastructure\prisma-session-store.ts [29:51 - 42:26]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\application\expense-budget.commands.ts[39m[22m [9:51 - 20:2] (12 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\application\historical.commands.ts [11:62 - 22:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\application\expense-budget.commands.ts[39m[22m [9:51 - 22:20] (14 lines, 67 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\application\ledger.commands.ts [16:1 - 31:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\application\reference-data.commands.ts[39m[22m [211:89 - 224:17] (14 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\application\reference-data.commands.ts [267:96 - 280:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\infrastructure\in-memory-repositories.ts[39m[22m [2:54 - 29:33] (28 lines, 136 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\infrastructure\prisma-finance-repositories.ts [3:51 - 30:33]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\services\budget-variance-calculator.ts[39m[22m [42:29 - 50:2] (9 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\finance\src\services\cash-flow-projector.ts [61:19 - 69:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\fulfillment\src\application\create-fulfillment.use-case.ts[39m[22m [51:66 - 60:16] (10 lines, 88 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\fulfillment\src\application\fulfillment-lifecycle.use-cases.ts [123:44 - 132:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\fulfillment\src\application\record-carrier-webhook.use-case.ts[39m[22m [37:13 - 54:12] (18 lines, 109 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\shipping\src\application\record-carrier-webhook.use-case.ts [40:14 - 57:12]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\fulfillment\src\domain\value-objects\fulfillment-refs.ts[39m[22m [33:1 - 53:2] (21 lines, 124 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\shipping\src\domain\value-objects\tracking-number.ts [4:1 - 24:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\fulfillment\src\domain\value-objects\shipment-package.ts[39m[22m [1:1 - 38:2] (38 lines, 322 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\shipping\src\domain\value-objects\shipment-package.ts [1:1 - 38:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\fulfillment\src\infrastructure\in-memory-port-adapters.ts[39m[22m [38:34 - 50:2] (13 lines, 74 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\shipping\src\infrastructure\in-memory-port-adapters.ts [61:3 - 73:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\identity\src\composition.ts[39m[22m [123:18 - 137:9] (15 lines, 74 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\identity\src\composition.ts [164:22 - 178:5]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\identity\src\domain\address.ts[39m[22m [19:20 - 32:18] (14 lines, 113 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\orders\src\domain\value-objects\address-snapshot.ts [18:28 - 31:18]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\identity\src\domain\address.ts[39m[22m [32:67 - 50:2] (19 lines, 65 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\orders\src\domain\value-objects\address-snapshot.ts [31:71 - 49:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\identity\src\infrastructure\prisma-customer-repository.ts[39m[22m [62:48 - 71:8] (10 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\identity\src\infrastructure\prisma-customer-repository.ts [74:51 - 83:10]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\adjust-inventory.use-case.ts[39m[22m [53:65 - 64:14] (12 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\commit-reservation.use-case.ts [47:67 - 57:14]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\adjust-inventory.use-case.ts[39m[22m [53:65 - 64:14] (12 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\release-reservation.use-case.ts [47:68 - 58:14]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\commit-reservation.use-case.ts[39m[22m [57:31 - 67:18] (11 lines, 68 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\release-reservation.use-case.ts [58:32 - 69:18]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\commit-reservation.use-case.ts[39m[22m [58:30 - 67:18] (10 lines, 64 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\reserve-stock.use-case.ts [64:26 - 74:18]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\receive-stock.use-case.ts[39m[22m [37:77 - 45:11] (9 lines, 86 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\application\reserve-stock.use-case.ts [39:77 - 46:10]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\composition.ts[39m[22m [84:56 - 112:10] (29 lines, 179 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\composition.ts [169:4 - 199:8]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\composition.ts[39m[22m [117:6 - 131:8] (15 lines, 62 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\inventory\src\composition.ts [154:45 - 169:6]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\licensing\src\application\licensing.use-cases.ts[39m[22m [344:7 - 354:17] (11 lines, 68 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\licensing\src\application\licensing.use-cases.ts [370:7 - 380:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\licensing\src\application\licensing.use-cases.ts[39m[22m [418:7 - 428:17] (11 lines, 82 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\licensing\src\application\licensing.use-cases.ts [444:7 - 454:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\licensing\src\composition.ts[39m[22m [135:51 - 144:21] (10 lines, 70 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\seo\src\composition.ts [97:81 - 106:21]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\licensing\src\infrastructure\in-memory-repositories.ts[39m[22m [1:70 - 9:61] (9 lines, 77 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\licensing\src\infrastructure\prisma-repositories.ts [3:51 - 11:61]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\localization\src\infrastructure\mappers.ts[39m[22m [27:167 - 35:2] (9 lines, 62 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\media\src\infrastructure\library-mappers.ts [41:1 - 49:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\orders\src\application\mark-order-paid.use-case.ts[39m[22m [49:97 - 57:8] (9 lines, 64 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\orders\src\application\order-lifecycle.use-cases.ts [49:10 - 56:8]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\orders\src\application\mark-order-paid.use-case.ts[39m[22m [50:16 - 58:4] (9 lines, 61 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\orders\src\application\order-lifecycle.use-cases.ts [91:16 - 101:7]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\orders\src\application\order-lifecycle.use-cases.ts[39m[22m [49:9 - 57:9] (9 lines, 67 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\orders\src\application\order-lifecycle.use-cases.ts [90:117 - 99:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pages\src\application\pages.use-cases.ts[39m[22m [65:491 - 76:17] (12 lines, 81 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pages\src\application\pages.use-cases.ts [100:434 - 111:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\payments\src\application\capture-payment.use-case.ts[39m[22m [50:35 - 60:2] (11 lines, 88 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\payments\src\application\fail-payment.use-case.ts [45:33 - 55:2]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\payments\src\application\capture-payment.use-case.ts[39m[22m [50:29 - 58:8] (9 lines, 88 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\payments\src\application\payment-lifecycle.use-cases.ts [170:37 - 176:112]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pricing\src\application\change-price.use-case.ts[39m[22m [37:5 - 50:6] (14 lines, 139 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pricing\src\application\create-price.use-case.ts [53:5 - 67:6]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pricing\src\infrastructure\pricing.mappers.ts[39m[22m [65:7 - 73:14] (9 lines, 66 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\pricing\src\infrastructure\pricing.mappers.ts [80:7 - 88:6]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\application\ai-governance.use-cases.ts[39m[22m [57:40 - 66:23] (10 lines, 84 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\application\machine-identity.use-cases.ts [56:43 - 65:23]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\application\credential.use-cases.ts[39m[22m [102:7 - 111:147] (10 lines, 144 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\application\credential.use-cases.ts [190:9 - 199:149]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\application\delegation.use-cases.ts[39m[22m [112:177 - 122:55] (11 lines, 78 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\application\session.use-cases.ts [44:172 - 54:55]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\domain\credential.ts[39m[22m [136:44 - 144:15] (9 lines, 74 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\domain\delegation.ts [70:44 - 77:15]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\domain\credential.ts[39m[22m [136:44 - 144:15] (9 lines, 74 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\domain\role-assignment.ts [71:38 - 78:15]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\domain\credential.ts[39m[22m [182:58 - 192:54] (11 lines, 69 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\domain\mfa-enrollment.ts [109:32 - 119:54]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\domain\delegation.ts[39m[22m [103:32 - 115:54] (13 lines, 100 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\domain\role-assignment.ts [107:41 - 119:54]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\domain\incident.ts[39m[22m [151:85 - 159:54] (9 lines, 63 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\domain\principal.ts [131:27 - 139:54]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\interfaces\relation-sync.consumer.ts[39m[22m [29:51 - 40:29] (12 lines, 71 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\security\src\interfaces\relation-sync.consumer.ts [56:51 - 67:29]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\tenancy\src\application\tenancy.use-cases.ts[39m[22m [152:138 - 163:17] (12 lines, 75 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\tenancy\src\application\tenancy.use-cases.ts [187:41 - 198:17]
+[1mClone found (typescript)[22m
+ - [1m[32m\\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\tenancy\src\application\tenancy.use-cases.ts[39m[22m [152:140 - 161:2] (10 lines, 72 tokens)
+   \\?\C:\Users\abdoh\Claude code\Git\lumo-platform\services\tenancy\src\application\tenancy.use-cases.ts [210:27 - 219:2]
+[90m┌────────────┬────────────────┬─────────────┬──────────────┬──────────────┬──────────────────┬───────────────────┐[39m
+[90m│[39m[31m Format     [39m[90m│[39m[31m Files analyzed [39m[90m│[39m[31m Total lines [39m[90m│[39m[31m Total tokens [39m[90m│[39m[31m Clones found [39m[90m│[39m[31m Duplicated lines [39m[90m│[39m[31m Duplicated tokens [39m[90m│[39m
+[90m├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤[39m
+[90m│[39m typescript [90m│[39m 1507           [90m│[39m 117604      [90m│[39m 748762       [90m│[39m 184          [90m│[39m 2864 (2.44%)     [90m│[39m 17050 (2.28%)     [90m│[39m
+[90m├────────────┼────────────────┼─────────────┼──────────────┼──────────────┼──────────────────┼───────────────────┤[39m
+[90m│[39m [1mTotal:[22m     [90m│[39m 1507           [90m│[39m 117604      [90m│[39m 748762       [90m│[39m 184          [90m│[39m 2864 (2.44%)     [90m│[39m 17050 (2.28%)     [90m│[39m
+[90m└────────────┴────────────────┴─────────────┴──────────────┴──────────────┴──────────────────┴───────────────────┘[39m
+[90mFound 184 clones.[39m
+[90mtime: 251.688ms[39m
+
+[90m💡 Auto-refactor with AI: [1m[39mnpx skills add https://github.com/kucherenko/jscpd --skill dry-refactoring[90m[22m
+[90m🎩 New: Gangsta Agents — discipline your AI coding → gangsta.page[39m
+[90m💖 Support jscpd project → https://opencollective.com/jscpd[39m

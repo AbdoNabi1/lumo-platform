@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { zodToJsonSchema } from "zod-to-json-schema";
@@ -25,12 +25,43 @@ import type { RouteDefinition, TransportResponse } from "./route";
 import { resolveTenant, type TenantResolver } from "./tenant-resolution";
 
 /**
+ * Per-request signals a guard MAY consume for a context-aware authorization decision (zero-trust). Built
+ * by the transport from the verified request and passed to {@link PermissionGuard.ensure}. Every field is
+ * optional and additive: the default `AdminGuard` ignores it (RBAC over principal + permission), while the
+ * P2.0.2 `SecurityPermissionGuard` uses it to feed `EvaluateAccess` (session / device / IP → risk / policy).
+ */
+export interface GuardRequestContext {
+  /** The authenticated session id (OIDC `sid` claim) — a human principal needs a valid Security session. */
+  readonly sessionId?: string;
+  readonly ip?: string;
+  readonly userAgent?: string;
+  /** Opaque device reference from the `x-device-id` header (device-trust signal). */
+  readonly deviceRef?: string;
+  readonly tenantId?: string;
+}
+
+/**
  * Structural twin of `apps/admin`'s `AdminGuard` (the policy-enforcement point, ADR-0007/0009).
  * Declared structurally because packages must never import apps (fitness rule) — the composition
- * root injects the real `AdminGuard`, so there is exactly ONE policy engine.
+ * root injects the real guard, so there is exactly ONE policy engine. The optional `context` is
+ * additive (P2.0.2): existing two-argument guards remain structurally assignable and simply ignore it.
  */
 export interface PermissionGuard {
-  ensure(principal: Principal, permission: Permission): Promise<TransportResponse | null>;
+  ensure(
+    principal: Principal,
+    permission: Permission,
+    context?: GuardRequestContext,
+  ): Promise<TransportResponse | null>;
+}
+
+/**
+ * Optional metrics sink (F5 / G-19). The transport records one datapoint per response and can
+ * append its Prometheus text to `/metrics`. A tiny port so `@platform/http` never depends on a
+ * metrics registry — the composition root injects the implementation.
+ */
+export interface HttpMetricsSink {
+  recordHttp(method: string, status: number, durationMs: number): void;
+  renderHttp(): string;
 }
 
 export interface HttpServerDeps {
@@ -47,6 +78,8 @@ export interface HttpServerDeps {
   readonly responseCache: Cache;
   readonly health: HealthRegistry;
   readonly api: { readonly title: string; readonly description: string };
+  /** Optional metrics sink (F5); when present, requests are counted and appended to `/metrics`. */
+  readonly metrics?: HttpMetricsSink;
 }
 
 interface ReplaySnapshot {
@@ -91,9 +124,11 @@ export function createHttpServer(deps: HttpServerDeps): FastifyInstance {
     void reply.header("x-correlation-id", request.correlationId);
     const traceparent = header(request, "traceparent");
     if (traceparent !== null) void reply.header("traceparent", traceparent);
+    applySecurityHeaders(request, reply);
   });
 
   app.addHook("onResponse", async (request, reply) => {
+    deps.metrics?.recordHttp(request.method, reply.statusCode, reply.elapsedTime);
     deps.logger.info("http request", {
       method: request.method,
       path: request.url,
@@ -148,7 +183,7 @@ export async function registerRoutes(
       schema: {
         summary: route.summary,
         tags: [`v${route.version}`],
-        security: [{ bearerAuth: [] }],
+        security: route.public === true ? [] : [{ bearerAuth: [] }],
         ...(route.schema.body ? { body: zodToJsonSchema(route.schema.body) } : {}),
         ...(route.schema.params ? { params: zodToJsonSchema(route.schema.params) } : {}),
         ...(route.schema.querystring
@@ -165,50 +200,89 @@ export async function registerRoutes(
   }
 }
 
+const PUBLIC_PRINCIPAL: Principal = { id: "public", kind: "customer", roles: [] };
+
 async function executeRoute(
   route: RouteDefinition,
   request: FastifyRequest,
   deps: HttpServerDeps,
 ): Promise<TransportResponse> {
   // 1. Authenticate (Authenticator port; claims-aware adapters — JwtVerifier/Kratos, Sprint
-  //    2.7 — expose verified claims for tenant resolution; null ⇒ 401).
-  const token = bearerToken(request);
-  const authContext: AuthenticatedContext | null =
-    token === null
-      ? null
-      : isClaimsAuthenticator(deps.authenticator)
-        ? await deps.authenticator.verifyWithClaims(token)
-        : await deps.authenticator
-            .verify(token)
-            .then((p) => (p === null ? null : { principal: p, claims: {} }));
-  if (authContext === null) {
-    throw new AuthenticationError();
+  //    2.7 — expose verified claims for tenant resolution; null ⇒ 401). A `public` route (Phase 9
+  //    hardening) accepts anonymous traffic instead — it resolves to a fixed principal rather than
+  //    running the same verification every authenticated route requires.
+  let principal: Principal;
+  let claims: Record<string, unknown>;
+  if (route.public === true) {
+    principal = PUBLIC_PRINCIPAL;
+    claims = {};
+  } else {
+    const token = bearerToken(request);
+    const authContext: AuthenticatedContext | null =
+      token === null
+        ? null
+        : isClaimsAuthenticator(deps.authenticator)
+          ? await deps.authenticator.verifyWithClaims(token)
+          : await deps.authenticator
+              .verify(token)
+              .then((p) => (p === null ? null : { principal: p, claims: {} }));
+    if (authContext === null) {
+      throw new AuthenticationError();
+    }
+    principal = authContext.principal;
+    claims = authContext.claims as Record<string, unknown>;
   }
-  const principal = authContext.principal;
   request.principal = principal;
 
-  // 2. Tenant-resolution-first (ADR-0008): nothing below runs tenant-less.
+  // 2. Tenant-resolution-first (ADR-0008): nothing below runs tenant-less, public routes included
+  //    (a storefront read is still scoped to one merchant's catalog via `x-tenant-id`).
   const tenantId = resolveTenant(deps.tenantResolvers, {
     headers: request.headers as Record<string, string | undefined>,
     hostname: request.hostname,
     principal,
-    claims: authContext.claims,
+    claims,
   });
   if (tenantId === null) {
     throw new AuthorizationError("No tenant resolved for this request");
   }
   request.tenantId = tenantId;
 
-  // 3. Authorize through the single policy engine (AdminGuard injected by the app).
-  const denied = await deps.guard.ensure(principal, route.permission);
-  if (denied !== null) {
-    return denied;
+  // 3. Authorize through the single policy engine (the app injects AdminGuard, or — when zero-trust
+  //    enforcement is enabled, P2.0.2 — SecurityPermissionGuard). Skipped entirely for a `public`
+  //    route: there is no real principal for a policy engine to decide about, and running one
+  //    against the fixed public principal would only ever produce one hardcoded answer that a guard
+  //    implementation could just as easily get wrong (e.g. an AllowAll default silently "deciding"
+  //    a permission that was never actually checked).
+  let sessionId: string | undefined;
+  if (route.public !== true) {
+    sessionId = sessionClaim(claims);
+    const userAgent = request.headers["user-agent"];
+    const deviceHeader = request.headers["x-device-id"];
+    const deviceRef = Array.isArray(deviceHeader) ? deviceHeader[0] : deviceHeader;
+    const guardContext: GuardRequestContext = {
+      ...(sessionId !== undefined ? { sessionId } : {}),
+      ...(request.ip !== undefined ? { ip: request.ip } : {}),
+      ...(userAgent !== undefined ? { userAgent } : {}),
+      ...(deviceRef !== undefined ? { deviceRef } : {}),
+      tenantId,
+    };
+    const denied = await deps.guard.ensure(principal, route.permission, guardContext);
+    if (denied !== null) {
+      return denied;
+    }
   }
 
-  // 4. Rate limit per (tenant, principal) bucket — port throws on infra failure and this
-  //    surface fails CLOSED (admin/API tier; doc 14 §3).
+  // 4. Rate limit. Per (tenant, principal) bucket for authenticated routes — port throws on infra
+  //    failure and this surface fails CLOSED (admin/API tier; doc 14 §3). A `public` route buckets
+  //    per (tenant, caller IP) instead: every anonymous visitor shares the same fixed principal id,
+  //    so a per-principal bucket would let one visitor's traffic throttle every other visitor of the
+  //    same storefront.
+  const rateLimitKey =
+    route.public === true
+      ? `rl:${tenantId}:public:${request.ip}`
+      : `rl:${tenantId}:${principal.id}`;
   const decision = await deps.rateLimiter.consume(
-    `rl:${tenantId}:${principal.id}`,
+    rateLimitKey,
     deps.rateLimit.limit,
     deps.rateLimit.windowMs,
   );
@@ -294,7 +368,10 @@ function registerOperationalEndpoints(
       "# TYPE nodejs_heap_used_bytes gauge",
       `nodejs_heap_used_bytes ${memory.heapUsed}`,
     ];
-    return reply.type("text/plain; version=0.0.4").send(`${lines.join("\n")}\n`);
+    // F5: append the injected HTTP metrics (request counts + durations), when present.
+    const httpMetrics = deps.metrics?.renderHttp();
+    const body = httpMetrics ? `${lines.join("\n")}\n${httpMetrics}\n` : `${lines.join("\n")}\n`;
+    return reply.type("text/plain; version=0.0.4").send(body);
   });
 }
 
@@ -325,6 +402,20 @@ function parseWith<T>(
   return result.data as T;
 }
 
+/**
+ * The verified session id, under either name the platform's two authenticators produce: `sid` (the OIDC
+ * claim `JwtVerifier` passes through from the token) or `session_id` (what `KratosSessionAuthenticator`
+ * derives from a whoami response). Reading only `sid` silently yielded `undefined` under the Kratos
+ * authenticator, which fails every human closed once zero-trust enforcement is on.
+ */
+function sessionClaim(claims: Record<string, unknown>): string | undefined {
+  for (const key of ["sid", "session_id"]) {
+    const value = claims[key];
+    if (typeof value === "string" && value.length > 0) return value;
+  }
+  return undefined;
+}
+
 function isClaimsAuthenticator(a: Authenticator): a is ClaimsAuthenticator {
   return (
     "verifyWithClaims" in a && typeof (a as ClaimsAuthenticator).verifyWithClaims === "function"
@@ -336,6 +427,24 @@ function bearerToken(request: FastifyRequest): string | null {
   if (value === null || !value.toLowerCase().startsWith("bearer ")) return null;
   const token = value.slice(7).trim();
   return token.length > 0 ? token : null;
+}
+
+/**
+ * Baseline security-headers layer (Phase 9 hardening — this transport shipped with none). Applied
+ * to every response. `Content-Security-Policy` is scoped to the pure-JSON `/api/v*` surface only —
+ * completely safe there, since a JSON response never executes a script or loads a resource, so a
+ * strict `default-src 'none'` cannot break anything — and deliberately left unset for `/docs`
+ * (Swagger UI needs its own inline scripts/styles) and `/admin` (the frozen HTML prototype), so
+ * this can never be the thing that silently breaks either.
+ */
+function applySecurityHeaders(request: FastifyRequest, reply: FastifyReply): void {
+  void reply.header("x-content-type-options", "nosniff");
+  void reply.header("x-frame-options", "DENY");
+  void reply.header("referrer-policy", "no-referrer");
+  void reply.header("strict-transport-security", "max-age=31536000; includeSubDomains");
+  if (request.url.startsWith("/api/v")) {
+    void reply.header("content-security-policy", "default-src 'none'; frame-ancestors 'none'");
+  }
 }
 
 function header(request: FastifyRequest, name: string): string | null {

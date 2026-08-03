@@ -28,6 +28,60 @@ const sampleOrder = {
   shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
 };
 
+const checkoutSnapshot = {
+  checkoutRef: "checkout-1",
+  customerRef: "customer-1",
+  currency: "USD",
+  items: [{ productRef: "product-1", name: "Toy Wagon", unitPriceMinor: 1500, quantity: 2 }],
+  shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+  billingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+  totals: { subtotalMinor: 3000, taxMinor: 300, shippingMinor: 500, discountMinor: 0, grandTotalMinor: 3800 },
+};
+
+describe("orders lifecycle (from checkout snapshot)", () => {
+  it("creates from checkout, then advances through the validated lifecycle emitting canonical events", async () => {
+    const app = wire();
+
+    const created = await app.orders.createFromCheckout(checkoutSnapshot);
+    expect(created.status).toBe(201);
+    const orderId = (created.body as { orderId: string; grandTotalMinor: number }).orderId;
+    expect((created.body as { grandTotalMinor: number }).grandTotalMinor).toBe(3800); // from the totals snapshot
+
+    expect((await app.orders.advance({ orderId, to: "confirmed" })).status).toBe(200);
+    expect((await app.orders.requestPayment({ orderId })).status).toBe(200); // → payment_requested (via Payments port)
+    expect((await app.orders.advance({ orderId, to: "payment_received", paymentRef: "pay-x" })).status).toBe(200);
+    expect((await app.orders.requestFulfillment({ orderId })).status).toBe(200); // → fulfillment_requested (Inventory + Shipping ports)
+    expect((await app.orders.advance({ orderId, to: "fulfilled" })).status).toBe(200);
+    expect((await app.orders.advance({ orderId, to: "delivered" })).status).toBe(200);
+    const closed = await app.orders.advance({ orderId, to: "closed" });
+    expect((closed.body as { status: string }).status).toBe("closed");
+
+    // An illegal transition is rejected by the aggregate's transition table (409).
+    expect((await app.orders.advance({ orderId, to: "confirmed" })).status).toBe(409);
+
+    await app.drainOutbox();
+    expect(app.deliveredEventTypes).toEqual(
+      expect.arrayContaining([
+        "orders.order.created",
+        "orders.order.confirmed",
+        "orders.order.payment_requested",
+        "orders.order.payment_received",
+        "orders.order.fulfillment_requested",
+        "orders.order.fulfilled",
+        "orders.order.delivered",
+        "orders.order.closed",
+      ]),
+    );
+  });
+
+  it("rejects an invalid transition from created (409)", async () => {
+    const app = wire();
+    const created = await app.orders.createFromCheckout(checkoutSnapshot);
+    const orderId = (created.body as { orderId: string }).orderId;
+    expect((await app.orders.advance({ orderId, to: "delivered" })).status).toBe(409);
+  });
+});
+
 describe("orders (end to end)", () => {
   it("places, pays, and refunds an order, publishing the lifecycle events", async () => {
     const app = wire();

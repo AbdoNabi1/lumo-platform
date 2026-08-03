@@ -1,0 +1,205 @@
+import type { HealthReport } from "@platform/health";
+import type { MessagingMetrics } from "@platform/kafka";
+
+/**
+ * Lightweight, dependency-free runtime metrics (F5 / G-19). Hand-rolled Prometheus text — no
+ * SDK, no OTel, no `prom-client`. Metrics are isolated here and at the composition/entrypoint
+ * layer; no application, domain, or business code is touched. Two consumption shapes:
+ *  - `MessagingMetrics` (implemented) — passed to the Kafka consumer runtime (Worker);
+ *  - `HttpMetricsSink` (structural) — the additive-optional port the HTTP transport calls;
+ * plus process metrics, dependency-up gauges (from the last readiness report) and a liveness gauge.
+ */
+
+type Labels = Readonly<Record<string, string>>;
+
+function labelKey(labels: Labels): string {
+  const keys = Object.keys(labels).sort();
+  return keys.map((k) => `${k}=${JSON.stringify(labels[k])}`).join(",");
+}
+
+function renderMetric(
+  name: string,
+  type: "counter" | "gauge",
+  help: string,
+  series: ReadonlyMap<string, number>,
+): string {
+  const lines = [`# HELP ${name} ${help}`, `# TYPE ${name} ${type}`];
+  if (series.size === 0) {
+    lines.push(`${name} 0`);
+  } else {
+    for (const [key, value] of series) {
+      lines.push(key.length > 0 ? `${name}{${key}} ${value}` : `${name} ${value}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+class Metric {
+  readonly series = new Map<string, number>();
+  add(labels: Labels, delta: number): void {
+    const key = labelKey(labels);
+    this.series.set(key, (this.series.get(key) ?? 0) + delta);
+  }
+  set(labels: Labels, value: number): void {
+    this.series.set(labelKey(labels), value);
+  }
+}
+
+export class RuntimeMetrics implements MessagingMetrics {
+  private readonly startedAt = Date.now();
+
+  // Messaging (Worker) — counters + processing-duration accumulator.
+  private readonly msgProcessed = new Metric();
+  private readonly msgFailed = new Metric();
+  private readonly msgRetried = new Metric();
+  private readonly msgDeadLettered = new Metric();
+  private readonly msgDuplicate = new Metric();
+  private readonly msgDurationSum = new Metric();
+
+  // HTTP (API) — request counter + duration accumulator.
+  private readonly httpRequests = new Metric();
+  private readonly httpDurationSum = new Metric();
+
+  // Dependency health gauges (from the last readiness report) + liveness.
+  private readonly dependencyUp = new Metric();
+  private readonly ready = new Metric();
+
+  // ---- MessagingMetrics (called by KafkaConsumerRuntime) ----
+  processed(topic: string, consumerGroup: string, durationMs: number): void {
+    const l = { topic, group: consumerGroup };
+    this.msgProcessed.add(l, 1);
+    this.msgDurationSum.add(l, durationMs);
+  }
+  failed(topic: string, consumerGroup: string): void {
+    this.msgFailed.add({ topic, group: consumerGroup }, 1);
+  }
+  retried(topic: string, consumerGroup: string): void {
+    this.msgRetried.add({ topic, group: consumerGroup }, 1);
+  }
+  deadLettered(topic: string, consumerGroup: string): void {
+    this.msgDeadLettered.add({ topic, group: consumerGroup }, 1);
+  }
+  duplicate(topic: string, consumerGroup: string): void {
+    this.msgDuplicate.add({ topic, group: consumerGroup }, 1);
+  }
+
+  // ---- HttpMetricsSink (called by @platform/http onResponse) ----
+  recordHttp(method: string, status: number, durationMs: number): void {
+    const l = { method, status: String(status) };
+    this.httpRequests.add(l, 1);
+    this.httpDurationSum.add(l, durationMs);
+  }
+
+  /** Reflect the last readiness report as `runtime_dependency_up` gauges + `runtime_ready`. */
+  updateHealth(report: HealthReport): void {
+    for (const c of report.components) {
+      this.dependencyUp.set({ name: c.name }, c.status === "healthy" ? 1 : 0);
+    }
+    this.ready.set({}, report.status === "unhealthy" ? 0 : 1);
+  }
+
+  private processMetrics(): string {
+    const mem = process.memoryUsage();
+    return [
+      renderMetric(
+        "process_uptime_seconds",
+        "gauge",
+        "Process uptime in seconds.",
+        new Map([["", (Date.now() - this.startedAt) / 1000]]),
+      ),
+      renderMetric(
+        "process_resident_memory_bytes",
+        "gauge",
+        "Resident memory size in bytes.",
+        new Map([["", mem.rss]]),
+      ),
+      renderMetric(
+        "nodejs_heap_used_bytes",
+        "gauge",
+        "V8 heap used in bytes.",
+        new Map([["", mem.heapUsed]]),
+      ),
+      renderMetric(
+        "nodejs_heap_total_bytes",
+        "gauge",
+        "V8 heap total in bytes.",
+        new Map([["", mem.heapTotal]]),
+      ),
+      renderMetric("runtime_up", "gauge", "1 while the process is serving.", new Map([["", 1]])),
+    ].join("\n");
+  }
+
+  /** HTTP-only metrics (appended to the API's existing process `/metrics`). */
+  renderHttp(): string {
+    return [
+      renderMetric(
+        "http_requests_total",
+        "counter",
+        "HTTP requests handled, by method and status.",
+        this.httpRequests.series,
+      ),
+      renderMetric(
+        "http_request_duration_ms_sum",
+        "counter",
+        "Cumulative HTTP handling time in ms, by method and status.",
+        this.httpDurationSum.series,
+      ),
+    ].join("\n");
+  }
+
+  /** Full exposition (Worker/Scheduler `/metrics`): process + dependency + messaging (+ http). */
+  render(): string {
+    const blocks = [
+      this.processMetrics(),
+      renderMetric(
+        "runtime_ready",
+        "gauge",
+        "1 when the last readiness report was healthy/degraded, 0 when unhealthy.",
+        this.ready.series,
+      ),
+      renderMetric(
+        "runtime_dependency_up",
+        "gauge",
+        "1 when a dependency was healthy at the last readiness check, else 0.",
+        this.dependencyUp.series,
+      ),
+      renderMetric(
+        "messaging_messages_processed_total",
+        "counter",
+        "Messages processed, by topic and consumer group.",
+        this.msgProcessed.series,
+      ),
+      renderMetric(
+        "messaging_messages_failed_total",
+        "counter",
+        "Message handler failures, by topic and consumer group.",
+        this.msgFailed.series,
+      ),
+      renderMetric(
+        "messaging_messages_retried_total",
+        "counter",
+        "Messages scheduled for retry, by topic and consumer group.",
+        this.msgRetried.series,
+      ),
+      renderMetric(
+        "messaging_messages_dead_lettered_total",
+        "counter",
+        "Messages dead-lettered, by topic and consumer group.",
+        this.msgDeadLettered.series,
+      ),
+      renderMetric(
+        "messaging_messages_duplicate_total",
+        "counter",
+        "Duplicate messages skipped by the inbox, by topic and consumer group.",
+        this.msgDuplicate.series,
+      ),
+      renderMetric(
+        "messaging_process_duration_ms_sum",
+        "counter",
+        "Cumulative message processing time in ms, by topic and consumer group.",
+        this.msgDurationSum.series,
+      ),
+    ];
+    return `${blocks.join("\n")}\n`;
+  }
+}

@@ -9,10 +9,10 @@ export interface OrdersAdminControllerDeps {
 }
 
 /**
- * Wires the frozen **Orders** admin screen to the Orders context. Pure delegation — the screen's
- * `refund` action maps to `RefundOrder`, plus place/markPaid. Every action authorizes the acting
- * principal first (RBAC seam, ADR-0007; permissive until real RBAC lands). (Fulfillment + returns
- * are later growth-module concerns, not built.)
+ * Wires the **Orders** admin screen to the Orders context — the legacy place/markPaid/refund path plus the
+ * full checkout-driven lifecycle (Sprint 4.7): create-from-checkout, generic validated transitions, and the
+ * payment/fulfillment requests (via Orders' outbound ports). Pure delegation; every action authorizes the
+ * acting principal first (RBAC seam, ADR-0007). Orders owns the lifecycle only — no capture/reserve/pricing.
  */
 export class OrdersAdminController {
   private readonly orders: OrderController;
@@ -21,6 +21,42 @@ export class OrdersAdminController {
   constructor(deps: OrdersAdminControllerDeps) {
     this.orders = deps.orders;
     this.guard = deps.guard;
+  }
+
+  async createFromCheckout(
+    principal: Principal,
+    input: Parameters<OrderController["createFromCheckout"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "orders:create");
+    if (denied) return denied;
+    return this.orders.createFromCheckout(input);
+  }
+
+  async advanceOrder(
+    principal: Principal,
+    input: Parameters<OrderController["advance"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "orders:transition");
+    if (denied) return denied;
+    return this.orders.advance(input);
+  }
+
+  async requestPayment(
+    principal: Principal,
+    input: Parameters<OrderController["requestPayment"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "orders:request_payment");
+    if (denied) return denied;
+    return this.orders.requestPayment(input);
+  }
+
+  async requestFulfillment(
+    principal: Principal,
+    input: Parameters<OrderController["requestFulfillment"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "orders:request_fulfillment");
+    if (denied) return denied;
+    return this.orders.requestFulfillment(input);
   }
 
   async placeOrder(

@@ -1,0 +1,27 @@
+// `experiment` schema — Experiment (services/experimentation).
+// Experimentation owns A/B & multivariate experiments, variants, audiences, per-variant results and winner
+// detection — **analysis only**. Feature Flags own the rollout (referenced via `feature_flag_ref`); the goal
+// metric is a ref into the semantic analytics catalog. It owns no feature flags and modifies no business
+// entities. Variants/audience/results are JSONB on the single row. `key` is unique per tenant.
+
+model Experiment {
+  id             String   @id @db.Uuid
+  tenantId       String   @map("tenant_id")
+  key            String
+  type           String // ab | multivariate
+  goalRef        String   @map("goal_ref") // semantic metric ref — never an FK
+  featureFlagRef String?  @map("feature_flag_ref") // rollout owned by Feature Flags — never an FK
+  variants       Json     @default("[]") // Variant[] { key, allocation, isControl }
+  audience       Json     @default("{}") // { segments[], trafficPercentage }
+  status         String // draft|running|paused|completed|archived (domain-enforced)
+  winnerVariant  String?  @map("winner_variant")
+  results        Json     @default("[]") // ExperimentResult[] { variantKey, exposures, conversions } (one per variant)
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status])
+  @@map("experiments")
+  @@schema("experiment")
+}

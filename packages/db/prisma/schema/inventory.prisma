@@ -43,3 +43,21 @@ model Reservation {
   @@map("reservations")
   @@schema("inventory")
 }
+
+/// The warehouse (stock-location) registry behind `InventoryItem.warehouse_id` (Sprint 4.3). Inventory
+/// owns the location's existence + code + active flag; it owns no stock itself (that is InventoryItem).
+/// `code` is unique per tenant (ADR-0008). `version` supports optimistic locking (ADR-0003).
+model Warehouse {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  code      String
+  name      String
+  active    Boolean  @default(true)
+  version   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, code])
+  @@map("warehouses")
+  @@schema("inventory")
+}

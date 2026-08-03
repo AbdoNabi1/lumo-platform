@@ -10,6 +10,8 @@ export interface ChangePriceInput {
   readonly priceId: string;
   readonly amountMinor: number;
   readonly currency: string;
+  readonly compareAtMinor?: number;
+  readonly costMinor?: number;
 }
 
 export interface ChangePriceOutput {
@@ -34,6 +36,18 @@ export class ChangePrice implements UseCase<ChangePriceInput, ChangePriceOutput,
   async execute(input: ChangePriceInput): Promise<Result<ChangePriceOutput, DomainError>> {
     const amount = Money.create(input.amountMinor, input.currency);
     if (!amount.ok) return err(amount.error);
+    let compareAt: Money | undefined;
+    if (input.compareAtMinor !== undefined) {
+      const r = Money.create(input.compareAtMinor, input.currency);
+      if (!r.ok) return err(r.error);
+      compareAt = r.value;
+    }
+    let cost: Money | undefined;
+    if (input.costMinor !== undefined) {
+      const r = Money.create(input.costMinor, input.currency);
+      if (!r.ok) return err(r.error);
+      cost = r.value;
+    }
 
     return this.deps.unitOfWork.run<Result<ChangePriceOutput, DomainError>>(async (tx) => {
       const price = await this.deps.prices.findById(input.priceId, tx);
@@ -41,7 +55,13 @@ export class ChangePrice implements UseCase<ChangePriceInput, ChangePriceOutput,
         return err(new NotFoundError("Price not found"));
       }
 
-      price.change(amount.value, this.deps.idGenerator.generate(), this.deps.clock.now());
+      const changed = price.change(
+        amount.value,
+        { ...(compareAt ? { compareAt } : {}), ...(cost ? { cost } : {}) },
+        this.deps.idGenerator.generate(),
+        this.deps.clock.now(),
+      );
+      if (!changed.ok) return err(changed.error);
       await this.deps.prices.save(price, tx);
       return ok({ id: price.id.toString() });
     });

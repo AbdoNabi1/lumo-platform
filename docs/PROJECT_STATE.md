@@ -1,10 +1,128 @@
 # PROJECT_STATE
 
-> Current state only — kept short. Updated at the end of every sprint. As of **2026-06-29**.
+> Current state only — kept short. Updated at the end of every sprint. As of **2026-07-22**.
 
 ## Current sprint
 
-**None active** — **Phase 1 COMPLETE** (9 of 9 business contexts + admin wiring). Last completed: **Sprint 1.6 — Admin wiring** (`apps/admin`; validated, uncommitted). This is the final Phase-1 sprint. Awaiting approval to begin **Phase 2** (see "Before Phase 2" below).
+**Phase 9 — Operational Hardening & Production Readiness (COMPLETE).** Extends Phase 8.1 (below) —
+ten workstreams, gap-only, no bounded context rebuilt, no duplication. Full write-up:
+[SPRINT_9_OPERATIONAL_HARDENING_REPORT.md](implementation/SPRINT_9_OPERATIONAL_HARDENING_REPORT.md).
+
+- **Customer-360 now has durable Prisma persistence** (`services/customer-360/src/composition.ts`
+  branches on `deps.prisma`, mirroring `wireIdentity`/`wireFinance`) — closing the Phase 8.1 finding
+  that it was in-memory only. New migration `20260722010000_customer_360_durable_storage` (13
+  tables, never migrated before despite existing since Phase 6.1). Two new contract-test suites.
+- **Analytics/Tracking gained HTTP read exposure** — Analytics' semantic-layer catalog
+  (`GET /analytics/{metrics,dimensions}`, catalog-only — query execution still needs ClickHouse/CDC,
+  not built) and Tracking's Event Inspector (`GET /tracking/events` and `GET /tracking/events/:eventId`,
+  reusing the existing `PrismaEventRecordStore` read port unused since M6.2).
+- **A genuine public storefront API now exists** — `GET /public/{products,categories,collections,
+  prices,inventory}`, unauthenticated (new `RouteDefinition.public` flag in `@platform/http`, same
+  pipeline, not a parallel one). The storefront no longer authenticates as an admin principal; its
+  hardcoded Hydra client secret is gone.
+- **Security hardening:** response security headers (nosniff/frame-options/referrer-policy/HSTS +
+  CSP scoped to the JSON API) where none existed before; `wireAdmin` now fails loudly instead of
+  silently defaulting to `AllowAllAccessControl`/`InMemoryAuditTrail` outside `appEnv: "local"`.
+- **Docker Compose fixes:** `runtime-api`/`runtime-scheduler` reach the `messaging` network they
+  were configured for; `grafana` now waits on health, not just container start; a hardcoded personal
+  email/password in `pgadmin`'s config replaced with a local-only placeholder.
+- **CDC G-42 documentation reconciled** — the connector config already has the fix; a stale/
+  contradictory "resolved" claim in `SPRINT_3_0B_REPORT.md` is now corrected, and G-42 was added to
+  the master gap register (it was never there).
+- **A real production-readiness bug fixed:** `HealthRegistry` probes had no timeout — a hung JWKS/
+  Keto check could wedge `/readyz` forever. Now bounded to 5s.
+- Background-processing audit found no asymmetry (all four Kafka consumer modules already share one
+  reliability envelope; the scheduler's lock is already real) — no changes needed there.
+- All gates green: typecheck 77/77, test 77/77, governance 0 blocking (2573 exports guarded),
+  arch 0 violations (1514 modules), dup 2.36% (under the 3.2% ratchet). `docker compose config`
+  validated for both files. **Still no Docker daemon in this environment** — live-infra validation,
+  the uncommitted working tree, and G-39 (production composition for most other contexts) are
+  unchanged. **Production readiness: ≈80%** (up from Phase 8.1's ≈72%) — see the sprint report §13
+  for the full reasoning on why this isn't 90%+ yet (the live-infra gap alone accounts for the rest).
+
+---
+
+**Phase 8.1 — Platform Completion & End-to-End Readiness (COMPLETE).** Extends Phase 8 (below) —
+gap-only, no bounded context rebuilt. Full write-up:
+[SPRINT_8_1_PLATFORM_COMPLETION_REPORT.md](implementation/SPRINT_8_1_PLATFORM_COMPLETION_REPORT.md).
+
+- `pnpm dev` now boots **all three Runtime processes** (API + Worker + Scheduler, via new
+  `apps/runtime/scripts/dev-all.mjs`) alongside the Storefront — not just the API as in Phase 8.
+- New read/list HTTP routes: Pricing (`GET /prices`), Inventory (`GET /inventory`), Catalog's
+  Category/Collection sub-aggregates (`GET /categories`, `GET /collections`), Feature Flags
+  (`GET /feature-flags`, new repository `list()`), Feature Registry (5 routes over its existing
+  read use-cases, previously unwired), Customer-360 (4 routes — a **new** `interfaces/` layer over
+  its existing read use-cases, previously unwired), and Security (**15** routes over its existing,
+  previously-unwired `SecurityConsoleReadModels`). `POST /platform/kpis` corrected to `GET`.
+- Storefront (`apps/storefront`) now also renders Categories, Collections, and per-product stock
+  (`runtime-api.ts` gained `getCategories`/`getCollections`/`getPrices`/`getInventory`).
+- New offline smoke suites: `apps/admin/src/http/smoke.e2e.test.ts` (health/JWT/admin-UI/every new
+  read route) and `apps/runtime/src/platform.smoke.test.ts` (api/worker/scheduler module-registration
+  graphs, zero I/O).
+- All gates green: typecheck 77/77, test 77/77, `pnpm arch` 0 violations (1509 modules), `pnpm
+  governance` 0 findings, `pnpm dup` 1.95% (166 clones, under threshold). `docker compose config`
+  validated offline (daemon still unavailable in this environment — same constraint since 2.2.5).
+- **Known gaps carried forward** (see the sprint report §15 for full reasoning): Customer-360 has
+  no Prisma persistence (in-memory only — seeded/written data doesn't survive a process restart, so
+  seed data wasn't added for it); Analytics/Tracking still have no HTTP read exposure (needs a
+  dedicated design pass, not a gap-fill); Security/Feature-Registry read models are live but have no
+  admin UI screen; live-infra validation, the uncommitted working tree, and CDC's G-42 are unchanged.
+
+---
+
+**Phase 8 — Runtime, APIs & First Runnable Platform.** Everything below "Commerce Sprint 1 — Catalog
+Core" in this file was accurate as of 2026-07-10 but the working tree kept moving without this file
+being updated — by the time Phase 8 started, the tree already contained ~39 bounded-context
+services/packages wired into one Runtime API (`apps/runtime`) and a 34-context Admin facade
+(`apps/admin`), all still **uncommitted** on top of the same git baseline (see "Repository state"
+below). Phase 8 does not add business domains — it makes the existing surface runnable end-to-end:
+
+- `apps/runtime` and `apps/storefront` both gained a `dev` script, so root `pnpm dev` (turbo) now
+  boots the Runtime API (`:3080`, watch mode via `tsx watch`) alongside the Storefront (`:3000`,
+  `next dev`) — previously `pnpm dev` only started the storefront.
+- `docker-compose.runtime.yml` (an existing but undocumented overlay containerizing
+  `runtime-api`/`runtime-worker`/`runtime-scheduler` against the base infra stack) is now surfaced via
+  root scripts `pnpm dev:up` / `pnpm dev:down`, and documented in `README.md` / `docs/development/SETUP.md`.
+- New `scripts/dev/mint-local-token.mjs` (`pnpm dev:token`) mints a real bearer JWT from the local Ory
+  Hydra instance (client_credentials grant against the actual JWKS issuer the runtime's `JwtVerifier`
+  verifies against — **no auth bypass was added**, per D-048c). Authorization (Keto) already had a
+  permissive local-only escape hatch in `apps/runtime/src/composition.ts`; this was not changed.
+- The frozen admin UI prototype (`apps/admin/prototype/admin-dashboard.frozen.html` — byte-for-byte
+  unchanged, never edited) is now served at `GET /admin` on the Runtime API, unauthenticated, alongside
+  `/healthz`/`/docs` (`apps/admin/src/http/server.ts`).
+- `packages/db/prisma/seed.ts` (previously an empty stub) now seeds a minimal demo dataset — one
+  tenant (`tenant-local`), a brand, a category, 3 products with variants, a collection, a customer, a
+  price list + published prices, and a warehouse with stock — via the existing composition roots
+  (`wireCatalog`/`wireIdentity`/`wirePricing`/`wireInventory`), not raw Prisma inserts.
+- Discovered mid-sprint: `apps/admin` had **zero read/list HTTP routes for Catalog** (every context is
+  write/command-only at the transport layer, even though several repository ports like
+  `ProductRepository.list()` already support reads). Added a minimal read-only `ListProducts` query
+  (`services/catalog`) + `GET /products` admin route + wired the Storefront's landing page to fetch it
+  server-side (with a graceful fallback when the API/infra isn't reachable) — see
+  `docs/implementation/SPRINT_8_RUNTIME_PLATFORM_REPORT.md` for the full write-up, including which
+  other contexts still have the same read-side gap (out of scope for this sprint).
+- Fixed `README.md` (had an unresolved git merge-conflict marker and described a stale Sprint-0.1 state).
+
+**Known limitations after Phase 8** (superseded by Phase 8.1 above for the Worker/Scheduler/read-side
+items — kept here for history): `pnpm dev` started the Runtime API and Storefront only; most non-Catalog
+contexts had no HTTP read side. **Still true after Phase 8.1**: none of this has been validated against
+a live Docker stack in this environment (no Docker host here — same constraint every sprint since 2.2.5
+has recorded).
+
+## Repository state (read this before trusting the sprint table below)
+
+Git history is frozen at an early baseline (`f1336a5`, tagged `sprint-3.0C-baseline`) plus a handful of
+infra-debugging commits (Redpanda/CDC fixes, latest `08de48a`). **Every sprint after 1.2 — the entire
+row set below from 1.3 onward, plus everything through Phase 7.0 (Commerce Core) and Phase 8 — exists
+only in this uncommitted working tree.** This file's sprint table under-reports reality below (it
+mirrors what was true when it was last hand-updated on 2026-07-10); the authoritative list of what has
+actually been built is the working tree itself plus the individual `docs/implementation/SPRINT_*_REPORT.md`
+/ `docs/implementation/*_REPORT.md` files, one (or more) per sprint. Committing this tree is tracked as
+future work, not done as part of Phase 8 (out of scope — Phase 8 is runtime wiring only).
+
+## Sprint history before 2026-07-10 (hand-maintained; see note above for what's missing after this)
+
+**Last hand-updated entry: Commerce Sprint 1 — Catalog Core** (`services/catalog`, `apps/admin`, `packages/db`). Extends the Product aggregate (publishing workflow: draft → scheduled/published → archived; variant matrix via `ProductOption` + `VariantSelection`; SEO; brand + category refs), adds the **Brand** aggregate and **Category** hierarchy (parent ref + acyclic move), 10 new tenant-aware, PII-free, outbox-driven domain events, Prisma persistence (additive `catalog` schema migration `20260710000000_catalog_sprint1`), and admin-only HTTP routes. **Additive only** — no Foundation/infrastructure/ADR changes. Validation: catalog typecheck green + 37 unit/app/e2e tests pass (5 Postgres integration tests gated on `DATABASE_URL_TEST`); admin typecheck green + 10 tests; `@platform/db` typecheck green; `pnpm arch` 0 violations / 0 cycles (481 modules). Gated by environment: `pnpm lint` (eslint native crash), integration suite + migration apply (no Docker/Postgres host), `pnpm test`/`typecheck` via turbo (native spawn fails — run per-package `tsc`/`vitest` instead). Uncommitted.
 
 ## Completed sprints
 
@@ -45,25 +163,50 @@
 
 > **0.4 post-review hardening (2026-06-29):** review findings M1–M5 + L1 resolved — added `@platform/contracts` (outbound port interfaces) and `@platform/clock`; `@platform/id` now emits UUIDv7; value objects deep-frozen; `UniqueEntityId` rejects empty/blank; `AggregateRoot.pullDomainEvents()` added. All gates green (domain 28, id 3, clock 1). See [SPRINT_0_4_REPORT.md](implementation/SPRINT_0_4_REPORT.md) §10.
 
-## Next: Phase 2 (not started)
+## Next (post Phase 9)
 
-**Phase 1 is complete** (all 9 business contexts + admin wiring; every gate green). Phase 2 is **not authorized yet**. Before Phase 2 can begin, the following Phase-1 exit gaps — deliberately deferred because there is **no Docker host / real infrastructure** in this environment — must be addressed (each is a prerequisite, not new product scope):
+Phase 9 closed item 6 below in full (Customer-360 persistence + Analytics/Tracking read exposure) and
+clarified item 5's CDC half (config fix confirmed present; live outcome still unverified — see the
+Phase 9 report §6). Real remaining gaps, as of Phase 9 (full reasoning in
+[SPRINT_9_OPERATIONAL_HARDENING_REPORT.md](implementation/SPRINT_9_OPERATIONAL_HARDENING_REPORT.md)):
 
-1. **Commit the uncommitted Phase-1 work** — Sprints 1.3, 1.4 (Step-0 refactor + contexts), 1.5, and 1.6 are all implemented-but-uncommitted on top of HEAD `a5cfabe`. Commit + push them (in order) so `origin/main` reflects Phase 1.
-2. **Real persistence** — replace the in-memory repositories with Prisma + per-context Postgres schemas (outbox row written in the same DB transaction); Redis for the live cart; S3/MinIO for media.
-3. **Broker wiring** — Redpanda publisher/consumer + Debezium CDC + Apicurio + a production `EventSerializer` (Avro/Protobuf); live-broker integration tests.
-4. **The purchase-saga orchestration** — Checkout drives Pricing → Inventory → Payments → Orders with compensation on `payment.failed`, via **Temporal** + generated **gRPC** sync clients (`@platform/api-clients`).
-5. **Transport + admin cross-cutting** — an HTTP/GraphQL + gRPC transport (so the frozen admin UI and storefront call the contexts/`apps/admin` facades); the admin baseline (tracking, audit-on-mutation `audit.entry.recorded`, RBAC/ReBAC via Ory/Keto, feature-flag gating, bulk-action jobs).
-6. **Phase-1 exit criteria** ([roadmap §51](implementation/IMPLEMENTATION_ROADMAP.md)) verified end-to-end on real infra: a real order placed + paid (test PSP), stock reserved/decremented atomically, immutable order events, working refunds, admin screens rendering 1:1 on real data, contract tests green.
-
-All six require a Docker-capable host (or cloud infra) that is unavailable here.
-
-> **Deferred to the broker-wiring sprint:** Redpanda publisher/consumer adapters, Debezium connectors, Apicurio + Avro/Protobuf `EventSerializer`, Prisma adapters for the outbox/processed/DLQ stores, live-broker integration tests (need a Docker host).
+1. **Commit the working tree.** Nothing since the `sprint-3.0C-baseline` tag has been committed —
+   everything from Sprint 1.3 through Phase 9 sits uncommitted. Still the single biggest risk to this
+   codebase (one bad `git clean`/disk failure loses all of it). Not attempted in Phase 9 (out of scope,
+   per the brief).
+2. **Live-infra validation.** Still nothing here has been run against a live Docker stack in this
+   environment (Docker CLI present, daemon not running, confirmed again in Phase 9 via `docker ps`) —
+   `docker compose config` validates offline (both files, including the Phase 9 network/healthcheck
+   fixes); `up`, the seed script, the minted-token flow, the CDC pipeline, and every read route are
+   still verified only by typecheck/unit/e2e-with-fakes.
+3. ~~**HTTP read-sides.**~~ Phase 8.1 added 15 routes; Phase 9 added Analytics' catalog (4 routes,
+   deliberately not query execution — needs ClickHouse/CDC), Tracking's Event Inspector (2 routes), and
+   a genuinely public storefront surface (5 routes) — see the Phase 9 report §2-3. Remaining gap: Orders,
+   Cart, Checkout, Payments, Fulfillment, Shipping, Returns, Notifications, Promotions/Coupons/Loyalty/
+   Wishlist, Reviews/Search/Recommendations, Reporting/Experimentation/Automation, and the Experience
+   Platform contexts (Content/Localization/Media/SEO/Components/Theme/Experience/Pages) are still
+   write/command-only.
+4. ~~**Worker/Scheduler startup.**~~ Closed in Phase 8.1 — no longer a gap.
+5. **The purchase-saga / Temporal worker** and **broker (Redpanda/Debezium/Apicurio) live wiring**
+   remain built-but-never-executed against real infra. CDC's G-42 (EventRouter/converter mismatch):
+   Phase 9 confirmed the connector config already has the documented fix, but this was never re-verified
+   live, and a prior sprint's "resolved... proven end-to-end" claim is now flagged as unconfirmed rather
+   than trusted at face value (Phase 9 report §6). The saga/broker live-wiring gap itself is unchanged.
+6. ~~**Customer-360 has no durable persistence; Analytics/Tracking have no HTTP read exposure.**~~ Both
+   closed in Phase 9 — see the Phase 9 report §1-2. Security/Feature-Registry read models are still live
+   with no admin UI screen and no write-side exposure (unchanged — UI work, out of scope; the admin
+   dashboard prototype is frozen).
 
 ## Pending work
 
-- Sprint 0.2 live infrastructure validation on a Docker-capable host.
-- Broker/deploy wiring (Redpanda/Debezium/Apicurio, Prisma outbox stores, GitOps/k8s) — the deploy half of the Phase-0 exit criteria; needs a Docker host.
+- Live infrastructure validation on a Docker-capable host (carried forward from every prior sprint —
+  Docker CLI present as of Phase 8.1, daemon still unavailable, reconfirmed in Phase 9).
+- Committing the uncommitted tree (see "Repository state" above).
+- HTTP read-sides for the contexts listed in item 3 above (Phase 8.1 + Phase 9 closed the
+  highest-value ones).
+- Analytics query execution against a real read store (needs ClickHouse/CDC — Phase 9 finding).
+- G-39: production-context composition (Prisma-backed `wireX`) for the ~35 contexts still on the
+  admin facade's in-memory slices (Identity/Finance/Customer-360 are the exceptions).
 
 ## Future planned sprints (Phase 0 → Phase 1)
 

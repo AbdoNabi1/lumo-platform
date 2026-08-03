@@ -7,3 +7,18 @@ export { OrdersAdminController } from "./interfaces/orders.admin-controller";
 export { CustomersAdminController } from "./interfaces/customers.admin-controller";
 export { PricingAdminController } from "./interfaces/pricing.admin-controller";
 export { createAdminHttpApi, type AdminHttpDeps } from "./http/server";
+/**
+ * Real cross-context port adapters (Integration Sprint) — the infrastructure home for these classes.
+ * Exported so other composition roots in the SAME monorepo (e.g. `apps/runtime`'s worker, which wires
+ * the purchase saga) can reuse them rather than re-implementing the same adapters a second time.
+ */
+export {
+  RealInventoryValidationPort,
+  RealOrdersNotificationPort,
+  RealPricingValidationPort,
+  RealPromotionsPort,
+  RealPromotionValidationPort,
+  RealShippingCalculationPort,
+  RealShippingRequestPort,
+  RealTaxCalculationPort,
+} from "./infrastructure/cross-context-ports";

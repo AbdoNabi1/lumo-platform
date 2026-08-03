@@ -1,6 +1,9 @@
 import type { DomainEvent } from "@platform/domain";
 import type { IntegrationEventDescriptor, IntegrationEventTranslator } from "@platform/messaging";
 import { PriceChanged } from "../domain/events/price-changed.event";
+import { PricePublished } from "../domain/events/price-published.event";
+import { PricingRuleCreated } from "../domain/events/pricing-rule-created.event";
+import { TaxClassCreated } from "../domain/events/tax-class-created.event";
 
 /** Maps Pricing domain events to integration events. */
 export class PricingEventTranslator implements IntegrationEventTranslator {
@@ -13,6 +16,42 @@ export class PricingEventTranslator implements IntegrationEventTranslator {
         payload: event.data,
       };
     }
+    if (event instanceof PricePublished) {
+      return {
+        type: "pricing.price.published",
+        eventVersion: 1,
+        aggregateType: "price",
+        payload: event.data,
+      };
+    }
+    if (event instanceof TaxClassCreated) {
+      return {
+        type: "pricing.tax_class.created",
+        eventVersion: 1,
+        aggregateType: "tax_class",
+        payload: event.data,
+      };
+    }
+    if (event instanceof PricingRuleCreated) {
+      return {
+        type: "pricing.pricing_rule.created",
+        eventVersion: 1,
+        aggregateType: "pricing_rule",
+        payload: event.data,
+      };
+    }
     return undefined;
   }
 }
+
+/**
+ * The canonical integration events Pricing publishes (runtime-verified by `pricingModule`). Every type
+ * is `<context>.<aggregate>.<event>`. Pricing publishes price-determination + publication facts only —
+ * no cart/checkout totals, no stock, no inventory.
+ */
+export const PRICING_PUBLISHED_EVENTS = [
+  "pricing.price.changed",
+  "pricing.price.published",
+  "pricing.tax_class.created",
+  "pricing.pricing_rule.created",
+] as const;

@@ -76,4 +76,84 @@ describe("inventory (end to end)", () => {
     });
     expect(response.status).toBe(422);
   });
+
+  it("commits a reservation — stock leaves (on-hand and reserved both drop)", async () => {
+    const app = wire();
+    await app.inventory.receive({ productId: "prod-c", warehouseId: "wh-1", quantity: 10 });
+    const reserved = await app.inventory.reserve({
+      productId: "prod-c",
+      warehouseId: "wh-1",
+      quantity: 4,
+      reference: "order-c",
+    });
+    const reservationId = (reserved.body as { reservationId: string }).reservationId;
+
+    const committed = await app.inventory.commit({
+      productId: "prod-c",
+      warehouseId: "wh-1",
+      reservationId,
+    });
+    expect(committed.status).toBe(200);
+    expect(committed.body).toEqual({ onHand: 6, available: 6 });
+
+    // Committing the same reservation again fails — it was consumed.
+    expect(
+      (await app.inventory.commit({ productId: "prod-c", warehouseId: "wh-1", reservationId }))
+        .status,
+    ).toBe(409);
+  });
+
+  it("transfers available stock between warehouses in one transaction", async () => {
+    const app = wire();
+    await app.inventory.receive({ productId: "prod-t", warehouseId: "wh-a", quantity: 10 });
+    await app.inventory.receive({ productId: "prod-t", warehouseId: "wh-b", quantity: 2 });
+
+    const transfer = await app.inventory.transfer({
+      productId: "prod-t",
+      fromWarehouseId: "wh-a",
+      toWarehouseId: "wh-b",
+      quantity: 3,
+    });
+    expect(transfer.status).toBe(200);
+    expect(transfer.body).toEqual({ fromAvailable: 7, toAvailable: 5 });
+
+    // Same-warehouse transfer is rejected at the boundary (422); over-available is a rule error (409).
+    expect(
+      (
+        await app.inventory.transfer({
+          productId: "prod-t",
+          fromWarehouseId: "wh-a",
+          toWarehouseId: "wh-a",
+          quantity: 1,
+        })
+      ).status,
+    ).toBe(422);
+    expect(
+      (
+        await app.inventory.transfer({
+          productId: "prod-t",
+          fromWarehouseId: "wh-a",
+          toWarehouseId: "wh-b",
+          quantity: 999,
+        })
+      ).status,
+    ).toBe(409);
+  });
+
+  it("manages the warehouse registry (register, dedupe, deactivate), emitting warehouse events", async () => {
+    const app = wire();
+    const registered = await app.warehouses.register({ code: "MAIN", name: "Main DC" });
+    expect(registered.status).toBe(201);
+    const warehouseId = (registered.body as { warehouseId: string }).warehouseId;
+
+    expect((await app.warehouses.register({ code: "main", name: "Dup" })).status).toBe(409);
+    expect((await app.warehouses.register({ code: "bad code", name: "X" })).status).toBe(422);
+
+    expect((await app.warehouses.deactivate({ warehouseId })).status).toBe(200);
+    expect((await app.warehouses.deactivate({ warehouseId })).status).toBe(409);
+
+    await app.drainOutbox();
+    expect(app.deliveredEventTypes).toContain("inventory.warehouse.registered");
+    expect(app.deliveredEventTypes).toContain("inventory.warehouse.deactivated");
+  });
 });

@@ -1,0 +1,23 @@
+// `wishlist` schema — Wishlist (services/wishlist).
+// Wishlist owns a customer's saved products (favorites / save-for-later). It stores product REFERENCES only —
+// it never owns product data (Catalog does) and never modifies the cart directly (move-to-cart is a Cart port
+// call + an event). Items are JSONB on the single row. `customer_ref` is a bare id into Identity (never an FK).
+
+model Wishlist {
+  id          String   @id @db.Uuid
+  tenantId    String   @map("tenant_id")
+  customerRef String   @map("customer_ref") // bare id into Identity — never an FK
+  name        String
+  shared      Boolean  @default(false)
+  shareToken  String?  @map("share_token")
+  status      String // active|archived (domain-enforced)
+  items       Json     @default("[]") // WishlistItem[] { productRef, variantRef?, note?, addedAt } — refs only
+  version     Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId, customerRef])
+  @@index([tenantId, status])
+  @@map("wishlists")
+  @@schema("wishlist")
+}

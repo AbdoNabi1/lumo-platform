@@ -1,6 +1,13 @@
 import { DomainEvent, type DomainEventProps } from "@platform/domain";
 
-export type InventoryAdjustmentReason = "received" | "adjusted" | "reserved" | "released";
+export type InventoryAdjustmentReason =
+  | "received"
+  | "adjusted"
+  | "reserved"
+  | "released"
+  | "committed"
+  | "transferred_out"
+  | "transferred_in";
 
 export interface InventoryAdjustedData {
   readonly productId: string;

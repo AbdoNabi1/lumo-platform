@@ -1,0 +1,10 @@
+﻿src/composition.ts(303,5): error TS2322: Type 'RealShippingRequestPort' is not assignable to type 'ShippingProviderPort'.
+  Property 'createShipment' is private in type 'RealShippingRequestPort' but not in type 'ShippingProviderPort'.
+src/infrastructure/cross-context-ports.ts(220,32): error TS2300: Duplicate identifier 'createShipment'.
+src/infrastructure/cross-context-ports.ts(226,9): error TS2300: Duplicate identifier 'createShipment'.
+src/infrastructure/cross-context-ports.ts(226,9): error TS2416: Property 'createShipment' in type 'RealShippingRequestPort' is not assignable to the same property in base type 'ShippingProviderPort'.
+  Type 'CreateShipment' is not assignable to type '(input: { readonly orderRef: string; readonly fulfillmentRef: string; readonly destination: ShipmentDestination; readonly packages: readonly FulfillmentPackageRef[]; readonly idempotencyKey: string; }) => Promise<...>'.
+    Type 'CreateShipment' provides no match for the signature '(input: { readonly orderRef: string; readonly fulfillmentRef: string; readonly destination: ShipmentDestination; readonly packages: readonly FulfillmentPackageRef[]; readonly idempotencyKey: string; }): Promise<...>'.
+undefined
+C:\Users\abdoh\Claude code\Git\lumo-platform\apps\admin:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 2: tsc --noEmit -p .

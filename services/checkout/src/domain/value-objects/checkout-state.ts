@@ -1,6 +1,10 @@
 import { ValueObject } from "@platform/domain";
 
-export type CheckoutStateValue = "started" | "completed" | "failed";
+/**
+ * `started` accepts edits (addresses, selections, snapshots, recalculation); `locked` freezes the
+ * session while payment is in flight; `completed`/`failed` are terminal; `expired` is a TTL breach.
+ */
+export type CheckoutStateValue = "started" | "locked" | "completed" | "failed" | "expired";
 
 interface CheckoutStateProps {
   readonly value: CheckoutStateValue;
@@ -12,12 +16,20 @@ export class CheckoutState extends ValueObject<CheckoutStateProps> {
     return new CheckoutState({ value: "started" });
   }
 
+  static locked(): CheckoutState {
+    return new CheckoutState({ value: "locked" });
+  }
+
   static completed(): CheckoutState {
     return new CheckoutState({ value: "completed" });
   }
 
   static failed(): CheckoutState {
     return new CheckoutState({ value: "failed" });
+  }
+
+  static expired(): CheckoutState {
+    return new CheckoutState({ value: "expired" });
   }
 
   /** Rehydrates a persisted state value (infrastructure trusts stored data; G-12). */
@@ -31,5 +43,9 @@ export class CheckoutState extends ValueObject<CheckoutStateProps> {
 
   get isStarted(): boolean {
     return this.props.value === "started";
+  }
+
+  get isLocked(): boolean {
+    return this.props.value === "locked";
   }
 }

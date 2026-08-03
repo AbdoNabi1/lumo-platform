@@ -1,0 +1,39 @@
+# Ory Hydra — OAuth2/OIDC server (Identity Platform Phase). This is the REAL JWKS issuer the
+# runtime's JwtVerifier (D-048c) verifies against — no placeholder, no bypass. Access tokens are
+# RS256 JWTs (strategies.access_token=jwt) signed by keys Hydra auto-generates and publishes at
+# /.well-known/jwks.json. In-memory DSN keeps the verified PostgreSQL untouched (dev-only; clients
+# and signing keys are ephemeral across restarts — production uses a dedicated Hydra database).
+dsn: memory
+
+# JWT access tokens so the token is verifiable against the JWKS endpoint (opaque is Hydra's
+# default and would NOT be JWKS-verifiable).
+strategies:
+  access_token: jwt
+
+urls:
+  self:
+    issuer: http://localhost:4444/
+  # login/consent URLs are only exercised by the authorization_code (browser) flow, which needs
+  # the Kratos-backed login-consent app (out of scope this step). client_credentials never hits them.
+  login: http://localhost:3000/login
+  consent: http://localhost:3000/consent
+
+oidc:
+  subject_identifiers:
+    supported_types:
+      - public
+
+ttl:
+  access_token: 15m
+
+serve:
+  public:
+    port: 4444
+  admin:
+    port: 4445
+  cookies:
+    same_site_mode: Lax
+
+log:
+  level: warn
+  format: json

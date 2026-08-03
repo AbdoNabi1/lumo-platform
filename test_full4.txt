@@ -1,0 +1,1555 @@
+﻿node.exe : $ turbo run test
+At C:\Program Files\nodejs\pnpm.ps1:16 char:5
++     & "$basedir/node$exe"  "$basedir/node_modules/corepack/dist/pnpm. ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ turbo run test:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+• turbo 2.10.0
+
+   • Packages in scope: @platform/admin, @platform/analytics, @platform/application, @platform/auth, @platform/automation, @platform/cart, @platform/catalog, @platform/checkout, @platform/clickhouse, @platform/clock, @platform/collector, @platform/components, @platform/config, @platform/content, @platform/contracts, @platform/coupons, @platform/customer-360, @platform/db, @platform/design, @platform/domain, @platform/domain-events, @platform/entitlement, @platform/eslint-config, @platform/example, @platform/experience, @platform/experimentation, @platform/expression, @platform/feature-flags, @platform/feature-flags-service, @platform/feature-registry, @platform/finance, @platform/fulfillment, @platform/governance, @platform/grpc, @platform/health, @platform/http, @platform/id, @platform/identity, @platform/inventory, @platform/kafka, @platform/licensing, @platform/localization, @platform/loyalty, @platform/media, @platform/messaging, @platform/notifications, @platform/observability, @platform/orders, @platform/pages, @platform/payments, @platform/platform-console, @platform/prettier-config, @platform/pricing, @platform/promotions, @platform/recommendations, @platform/redis, @platform/registry, @platform/reporting, @platform/repository, @platform/returns, @platform/reviews, @platform/rules, @platform/runtime, @platform/search, @platform/secrets, @platform/security, @platform/seo, @platform/shipping, @platform/storage, @platform/temporal, @platform/tenancy, @platform/theme, @platform/tracking, @platform/tsconfig, @platform/types, @platform/ui, @platform/usage, @platform/utils, @platform/wishlist, storefront
+   • Running test in 80 packages
+   • Remote caching disabled
+
+@platform/governance:test: cache bypass, force executing 4f0765bfd3c49ae3
+@platform/utils:test: cache hit, replaying logs 15cb36cc5437c94f
+@platform/domain-events:test: cache hit, replaying logs f747c95b31a4145d
+@platform/types:test: cache hit, replaying logs a58d84993fac0751
+@platform/design:test: cache hit, replaying logs 54a4b555f36be531
+@platform/types:test: $ vitest run
+@platform/utils:test: $ vitest run
+@platform/types:test: 
+@platform/types:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/types
+@platform/design:test: $ echo "no tests yet"
+@platform/design:test: "no tests yet"
+@platform/utils:test: 
+@platform/utils:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/abdoh/Claude code/Git/lumo-platform/packages/utils[39m
+@platform/utils:test: 
+@platform/utils:test:  [32m✓[39m src/logger.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+@platform/utils:test:  [32m✓[39m src/domain-errors.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+@platform/ui:test: cache hit, replaying logs 68d6bed275caba3a
+@platform/types:test: 
+@platform/types:test:  ✓ src/result.test.ts (5 tests) 10ms
+@platform/types:test: 
+@platform/utils:test: 
+@platform/utils:test: [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@platform/utils:test: [2m      Tests [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+@platform/domain-events:test: $ vitest run
+@platform/domain-events:test: 
+@platform/domain-events:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/abdoh/Claude code/Git/lumo-platform/packages/domain-events[39m
+@platform/domain-events:test: 
+@platform/types:test:  Test Files  1 passed (1)
+@platform/types:test:       Tests  5 passed (5)
+@platform/utils:test: [2m   Start at [22m 21:56:36
+@platform/utils:test: [2m   Duration [22m 2.13s[2m (transform 262ms, setup 0ms, collect 320ms, tests 23ms, environment 1ms, prepare 690ms)[22m
+@platform/utils:test: 
+@platform/ui:test: $ echo "no tests yet"
+@platform/ui:test: "no tests yet"
+@platform/types:test:    Start at  09:32:23
+@platform/types:test:    Duration  3.22s (transform 326ms, setup 0ms, collect 332ms, tests 10ms, environment 0ms, prepare 549ms)
+@platform/types:test: 
+@platform/domain-events:test:  [32m✓[39m src/topic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+@platform/domain-events:test:  [32m✓[39m src/testing/in-memory-event-serializer.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+@platform/domain-events:test: 
+@platform/domain-events:test: [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@platform/domain-events:test: [2m      Tests [22m [1m[32m6 passed[39m[22m[90m (6)[39m
+@platform/domain-events:test: [2m   Start at [22m 21:56:34
+@platform/domain-events:test: [2m   Duration [22m 2.01s[2m (transform 1.01s, setup 0ms, collect 1.04s, tests 16ms, environment 1ms, prepare 1.13s)[22m
+@platform/domain-events:test: 
+@platform/feature-flags:test: cache hit, replaying logs db01132fee2db3b2
+@platform/feature-flags:test: $ vitest run
+@platform/feature-flags:test: 
+@platform/feature-flags:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/abdoh/Claude code/Git/lumo-platform/packages/feature-flags[39m
+@platform/feature-flags:test: 
+@platform/feature-flags:test:  [32m✓[39m src/in-memory-feature-flags.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+@platform/feature-flags:test: 
+@platform/feature-flags:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@platform/feature-flags:test: [2m      Tests [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+@platform/feature-flags:test: [2m   Start at [22m 21:56:36
+@platform/feature-flags:test: [2m   Duration [22m 2.10s[2m (transform 111ms, setup 0ms, collect 114ms, tests 7ms, environment 0ms, prepare 282ms)[22m
+@platform/feature-flags:test: 
+@platform/platform-console:test: cache hit, replaying logs 30a92ae44ce33255
+@platform/platform-console:test: $ vitest run
+@platform/platform-console:test: 
+@platform/platform-console:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/abdoh/Claude code/Git/lumo-platform/services/platform-console[39m
+@platform/platform-console:test: 
+@platform/platform-console:test:  [32m✓[39m src/platform-console.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+@platform/platform-console:test: 
+@platform/platform-console:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@platform/platform-console:test: [2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@platform/platform-console:test: [2m   Start at [22m 21:56:34
+@platform/platform-console:test: [2m   Duration [22m 1.97s[2m (transform 277ms, setup 0ms, collect 296ms, tests 7ms, environment 0ms, prepare 513ms)[22m
+@platform/platform-console:test: 
+@platform/contracts:test: cache hit, replaying logs fa6b34baac75b563
+@platform/contracts:test: $ echo "no tests yet"
+@platform/contracts:test: "no tests yet"
+@platform/temporal:test: cache hit, replaying logs de281aeb90612fe2
+@platform/temporal:test: $ vitest run
+@platform/temporal:test: 
+@platform/temporal:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/temporal
+@platform/temporal:test: 
+@platform/temporal:test:  ✓ src/saga/purchase-saga.test.ts (7 tests) 40ms
+@platform/temporal:test: 
+@platform/temporal:test:  Test Files  1 passed (1)
+@platform/temporal:test:       Tests  7 passed (7)
+@platform/temporal:test:    Start at  10:30:38
+@platform/temporal:test:    Duration  4.98s (transform 2.25s, setup 0ms, collect 2.17s, tests 40ms, environment 0ms, prepare 1.69s)
+@platform/temporal:test: 
+@platform/secrets:test: cache hit, replaying logs 82ca6dada468511f
+@platform/health:test: cache hit, replaying logs 7fb54b552420142c
+@platform/secrets:test: $ vitest run
+@platform/secrets:test: 
+@platform/secrets:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/abdoh/Claude code/Git/lumo-platform/packages/secrets[39m
+@platform/grpc:test: cache hit, replaying logs 64404e547cfd4b58
+@platform/secrets:test: 
+@platform/secrets:test:  [32m✓[39m src/chained-provider.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+@platform/secrets:test:  [32m✓[39m src/envelope.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1282[2mms[22m[39m
+@platform/secrets:test:    [33m[2m✓[22m[39m EnvelopeCipher[2m > [22mstill opens old envelopes after the alias is rotated to a new KEK version [33m592[2mms[22m[39m
+@platform/secrets:test: 
+@platform/secrets:test: [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@platform/secrets:test: [2m      Tests [22m [1m[32m11 passed[39m[22m[90m (11)[39m
+@platform/secrets:test: [2m   Start at [22m 06:27:54
+@platform/secrets:test: [2m   Duration [22m 3.29s[2m (transform 564ms, setup 0ms, collect 611ms, tests 1.29s, environment 1ms, prepare 936ms)[22m
+@platform/secrets:test: 
+@platform/health:test: $ vitest run
+@platform/health:test: 
+@platform/health:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/health
+@platform/health:test: 
+@platform/health:test:  ✓ src/registry.test.ts (6 tests) 17ms
+@platform/health:test: 
+@platform/health:test:  Test Files  1 passed (1)
+@platform/health:test:       Tests  6 passed (6)
+@platform/health:test:    Start at  22:02:03
+@platform/health:test:    Duration  7.68s (transform 5.84s, setup 0ms, collect 5.83s, tests 17ms, environment 0ms, prepare 426ms)
+@platform/health:test: 
+@platform/grpc:test: $ vitest run
+@platform/grpc:test: 
+@platform/grpc:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/abdoh/Claude code/Git/lumo-platform/packages/grpc[39m
+@platform/grpc:test: 
+@platform/grpc:test:  [32m✓[39m src/index.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 45[2mms[22m[39m
+@platform/grpc:test: 
+@platform/grpc:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@platform/grpc:test: [2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@platform/grpc:test: [2m   Start at [22m 21:56:39
+@platform/grpc:test: [2m   Duration [22m 2.74s[2m (transform 265ms, setup 0ms, collect 734ms, tests 45ms, environment 0ms, prepare 419ms)[22m
+@platform/grpc:test: 
+@platform/id:test: cache hit, replaying logs fdd4d27c6608f7af
+@platform/id:test: $ vitest run
+@platform/id:test: 
+@platform/id:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/abdoh/Claude code/Git/lumo-platform/packages/id[39m
+@platform/id:test: 
+@platform/id:test:  [32m✓[39m src/crypto-id-generator.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+@platform/id:test: 
+@platform/id:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@platform/id:test: [2m      Tests [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+@platform/id:test: [2m   Start at [22m 21:56:42
+@platform/id:test: [2m   Duration [22m 1.54s[2m (transform 243ms, setup 0ms, collect 249ms, tests 11ms, environment 0ms, prepare 439ms)[22m
+@platform/id:test: 
+@platform/auth:test: cache hit, replaying logs 69dd720fb48e8031
+@platform/auth:test: $ vitest run
+@platform/auth:test: 
+@platform/auth:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/abdoh/Claude code/Git/lumo-platform/packages/auth[39m
+@platform/auth:test: 
+@platform/auth:test:  [2m[90m↓[39m[22m src/keto-relationships.integration.test.ts [2m([22m[2m1 test[22m[2m | [22m[33m1 skipped[39m[2m)[22m
+@platform/auth:test:  [32m✓[39m src/keto-relationships.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+@platform/auth:test:  [32m✓[39m src/ory.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+@platform/auth:test:  [32m✓[39m src/jwt-verifier.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1494[2mms[22m[39m
+@platform/auth:test:    [33m[2m✓[22m[39m JwtVerifier[2m > [22mrejects tokens signed by a different key (signature verification) [33m504[2mms[22m[39m
+@platform/auth:test:    [33m[2m✓[22m[39m JwtVerifier[2m > [22mdefaults unknown kinds to customer and rejects sub-less tokens [33m365[2mms[22m[39m
+@platform/auth:test: 
+@platform/auth:test: [2m Test Files [22m [1m[32m3 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (4)[39m
+@platform/auth:test: [2m      Tests [22m [1m[32m18 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (19)[39m
+@platform/auth:test: [2m   Start at [22m 06:27:54
+@platform/auth:test: [2m   Duration [22m 5.67s[2m (transform 5.74s, setup 0ms, collect 6.14s, tests 1.52s, environment 1ms, prepare 1.35s)[22m
+@platform/auth:test: 
+@platform/clock:test: cache hit, replaying logs e22cb15893b7ee2f
+@platform/clock:test: $ vitest run
+@platform/clock:test: 
+@platform/clock:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mC:/Users/abdoh/Claude code/Git/lumo-platform/packages/clock[39m
+@platform/clock:test: 
+@platform/clock:test:  [32m✓[39m src/system-clock.test.ts [2m([22m[2m1 test[22m[2m)[22m[90m 5[2mms[22m[39m
+@platform/clock:test: 
+@platform/clock:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@platform/clock:test: [2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@platform/clock:test: [2m   Start at [22m 21:56:42
+@platform/clock:test: [2m   Duration [22m 1.81s[2m (transform 177ms, setup 0ms, collect 181ms, tests 5ms, environment 0ms, prepare 647ms)[22m
+@platform/clock:test: 
+@platform/repository:test: cache hit, replaying logs 6d65900247001ad3
+@platform/repository:test: $ echo "no tests yet"
+@platform/repository:test: "no tests yet"
+@platform/application:test: cache hit, replaying logs 666ff6b3fdcba09e
+@platform/application:test: $ vitest run
+@platform/application:test: 
+@platform/application:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/application
+@platform/application:test: 
+@platform/application:test:  ✓ src/middleware/pipeline.test.ts (2 tests) 7ms
+@platform/application:test:  ✓ src/cqrs/query-bus.test.ts (2 tests) 8ms
+@platform/application:test:  ✓ src/di/container.test.ts (4 tests) 8ms
+@platform/application:test:  ✓ src/cqrs/command-bus.test.ts (4 tests) 10ms
+@platform/application:test: 
+@platform/application:test:  Test Files  4 passed (4)
+@platform/application:test:       Tests  12 passed (12)
+@platform/application:test:    Start at  09:32:23
+@platform/application:test:    Duration  7.27s (transform 16.05s, setup 0ms, collect 17.70s, tests 33ms, environment 2ms, prepare 2.01s)
+@platform/application:test: 
+@platform/domain:test: cache hit, replaying logs a41c9774f18b6c9e
+@platform/domain:test: $ vitest run
+@platform/domain:test: 
+@platform/domain:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/domain
+@platform/domain:test: 
+@platform/domain:test:  ✓ src/shared/specification/specification.test.ts (4 tests) 8ms
+@platform/domain:test:  ✓ src/shared/value-object/value-object.test.ts (5 tests) 10ms
+@platform/domain:test:  ✓ src/shared/errors/errors.test.ts (1 test) 6ms
+@platform/domain:test:  ✓ src/shared/guards/guard.test.ts (4 tests) 10ms
+@platform/domain:test:  ✓ src/shared/aggregate/aggregate-root.test.ts (4 tests) 10ms
+@platform/domain:test:  ✓ src/shared/events/domain-events.test.ts (3 tests) 13ms
+@platform/domain:test:  ✓ src/shared/entity/entity.test.ts (3 tests) 7ms
+@platform/domain:test:  ✓ src/shared/value-object/unique-entity-id.test.ts (4 tests) 8ms
+@platform/domain:test:  ✓ src/shared/value-objects/value-objects.test.ts (5 tests) 12ms
+@platform/domain:test: 
+@platform/domain:test:  Test Files  9 passed (9)
+@platform/domain:test:       Tests  33 passed (33)
+@platform/domain:test:    Start at  09:32:20
+@platform/domain:test:    Duration  5.70s (transform 16.52s, setup 0ms, collect 20.19s, tests 82ms, environment 3ms, prepare 8.40s)
+@platform/domain:test: 
+@platform/registry:test: cache hit, replaying logs e10f7b08eda54fea
+@platform/registry:test: $ vitest run
+@platform/registry:test: 
+@platform/registry:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/registry
+@platform/registry:test: 
+@platform/registry:test:  ✓ src/registry.test.ts (6 tests) 16ms
+@platform/registry:test:  ✓ src/registry-discovery.test.ts (4 tests) 44ms
+@platform/registry:test: 
+@platform/registry:test:  Test Files  2 passed (2)
+@platform/registry:test:       Tests  10 passed (10)
+@platform/registry:test:    Start at  09:32:19
+@platform/registry:test:    Duration  6.82s (transform 4.77s, setup 0ms, collect 7.99s, tests 60ms, environment 1ms, prepare 1.36s)
+@platform/registry:test: 
+@platform/expression:test: cache hit, replaying logs 3099540ca1ef055a
+@platform/entitlement:test: cache hit, replaying logs aabb2fb4613882c7
+@platform/expression:test: $ vitest run
+@platform/expression:test: 
+@platform/expression:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/expression
+@platform/expression:test: 
+@platform/expression:test:  ✓ src/expression.test.ts (24 tests) 23ms
+@platform/expression:test: 
+@platform/expression:test:  Test Files  1 passed (1)
+@platform/expression:test:       Tests  24 passed (24)
+@platform/expression:test:    Start at  09:32:19
+@platform/expression:test:    Duration  3.29s (transform 981ms, setup 0ms, collect 990ms, tests 23ms, environment 1ms, prepare 580ms)
+@platform/expression:test: 
+@platform/entitlement:test: $ vitest run
+@platform/entitlement:test: 
+@platform/entitlement:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/entitlement
+@platform/entitlement:test: 
+@platform/entitlement:test:  ✓ src/entitlement-guard.test.ts (5 tests) 12ms
+@platform/entitlement:test:  ✓ src/enforcement.test.ts (22 tests) 44ms
+@platform/entitlement:test:  ✓ src/hardening.test.ts (12 tests) 45ms
+@platform/entitlement:test: 
+@platform/entitlement:test:  Test Files  3 passed (3)
+@platform/entitlement:test:       Tests  39 passed (39)
+@platform/entitlement:test:    Start at  09:32:20
+@platform/entitlement:test:    Duration  9.21s (transform 16.34s, setup 0ms, collect 18.64s, tests 100ms, environment 1ms, prepare 2.64s)
+@platform/entitlement:test: 
+@platform/http:test: cache hit, replaying logs 0e1640b75cbde501
+@platform/http:test: $ vitest run
+@platform/http:test: 
+@platform/http:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/http
+@platform/http:test: 
+@platform/http:test:  ✓ src/tenant-resolution.test.ts (3 tests) 6ms
+@platform/http:test:  ✓ src/server.test.ts (18 tests) 1659ms
+@platform/http:test: 
+@platform/http:test:  Test Files  2 passed (2)
+@platform/http:test:       Tests  21 passed (21)
+@platform/http:test:    Start at  22:02:04
+@platform/http:test:    Duration  9.93s (transform 5.62s, setup 0ms, collect 6.33s, tests 1.67s, environment 2ms, prepare 1.16s)
+@platform/http:test: 
+@platform/config:test: cache hit, replaying logs e5006e366129ab34
+@platform/config:test: $ vitest run
+@platform/config:test: 
+@platform/config:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/config
+@platform/config:test: 
+@platform/config:test:  ✓ src/server/config.test.ts (5 tests) 15ms
+@platform/config:test: 
+@platform/config:test:  Test Files  1 passed (1)
+@platform/config:test:       Tests  5 passed (5)
+@platform/config:test:    Start at  22:02:04
+@platform/config:test:    Duration  7.66s (transform 5.09s, setup 0ms, collect 5.16s, tests 15ms, environment 0ms, prepare 379ms)
+@platform/config:test: 
+@platform/rules:test: cache hit, replaying logs b2582cf9e00b6687
+@platform/rules:test: $ vitest run
+@platform/rules:test: 
+@platform/rules:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/rules
+@platform/rules:test: 
+@platform/rules:test:  ✓ src/rules.test.ts (12 tests) 20ms
+@platform/rules:test: 
+@platform/rules:test:  Test Files  1 passed (1)
+@platform/rules:test:       Tests  12 passed (12)
+@platform/rules:test:    Start at  09:32:21
+@platform/rules:test:    Duration  7.53s (transform 4.38s, setup 0ms, collect 4.11s, tests 20ms, environment 0ms, prepare 1.97s)
+@platform/rules:test: 
+@platform/messaging:test: cache hit, replaying logs 297d9706ad38802a
+@platform/messaging:test: $ vitest run
+@platform/messaging:test: 
+@platform/messaging:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/messaging
+@platform/messaging:test: 
+@platform/messaging:test:  ✓ src/publisher/in-memory-publisher.test.ts (2 tests) 7ms
+@platform/messaging:test:  ✓ src/retry/retry-policy.test.ts (3 tests) 10ms
+@platform/messaging:test:  ✓ src/dlq/in-memory-dead-letter-store.test.ts (1 test) 7ms
+@platform/messaging:test:  ✓ src/outbox/outbox-relay.test.ts (2 tests) 12ms
+@platform/messaging:test:  ✓ src/idempotency/in-memory-processed-event-store.test.ts (1 test) 5ms
+@platform/messaging:test:  ✓ src/consumer/event-consumer.test.ts (4 tests) 14ms
+@platform/messaging:test:  ✓ src/outbox/outbox-writer.test.ts (3 tests) 13ms
+@platform/messaging:test: 
+@platform/messaging:test:  Test Files  7 passed (7)
+@platform/messaging:test:       Tests  16 passed (16)
+@platform/messaging:test:    Start at  09:32:26
+@platform/messaging:test:    Duration  5.01s (transform 3.76s, setup 0ms, collect 4.14s, tests 69ms, environment 3ms, prepare 3.95s)
+@platform/messaging:test: 
+@platform/redis:test: cache hit, replaying logs dc44807de69d620b
+@platform/clickhouse:test: cache hit, replaying logs 0d7c53f03ef39857
+@platform/clickhouse:test: $ echo "no tests yet"
+@platform/clickhouse:test: "no tests yet"
+@platform/redis:test: $ vitest run
+@platform/redis:test: 
+@platform/redis:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/redis
+@platform/redis:test: 
+@platform/redis:test:  ✓ src/serialization.test.ts (2 tests) 7ms
+@platform/redis:test:  ↓ src/redis-adapters.integration.test.ts (4 tests | 4 skipped)
+@platform/redis:test: 
+@platform/redis:test:  Test Files  1 passed | 1 skipped (2)
+@platform/redis:test:       Tests  2 passed | 4 skipped (6)
+@platform/redis:test:    Start at  22:02:02
+@platform/redis:test:    Duration  3.82s (transform 1.71s, setup 0ms, collect 2.12s, tests 7ms, environment 1ms, prepare 662ms)
+@platform/redis:test: 
+@platform/storage:test: cache hit, replaying logs 769de9df60cfd176
+@platform/storage:test: $ vitest run
+@platform/storage:test: 
+@platform/storage:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/storage
+@platform/storage:test: 
+@platform/storage:test:  ✓ src/keys.test.ts (5 tests) 9ms
+@platform/storage:test:  ↓ src/s3-object-storage.integration.test.ts (3 tests | 3 skipped)
+@platform/storage:test:  ✓ src/upload-policy.test.ts (4 tests) 9ms
+@platform/storage:test: 
+@platform/storage:test:  Test Files  2 passed | 1 skipped (3)
+@platform/storage:test:       Tests  9 passed | 3 skipped (12)
+@platform/storage:test:    Start at  22:02:07
+@platform/storage:test:    Duration  4.08s (transform 2.68s, setup 0ms, collect 3.42s, tests 17ms, environment 1ms, prepare 1.68s)
+@platform/storage:test: 
+@platform/observability:test: cache hit, replaying logs 626ea422accd74b5
+@platform/observability:test: $ echo "no tests yet"
+@platform/observability:test: "no tests yet"
+@platform/db:test: cache hit, replaying logs 765911947e819930
+@platform/db:test: $ echo "no tests yet"
+@platform/db:test: "no tests yet"
+@platform/example:test: cache hit, replaying logs 425336dc2c04b78a
+@platform/kafka:test: cache hit, replaying logs e18e2e3fc2014395
+@platform/kafka:test: $ vitest run
+@platform/kafka:test: 
+@platform/kafka:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/kafka
+@platform/kafka:test: 
+@platform/kafka:test:  ✓ src/retry-schedule.test.ts (5 tests) 11ms
+@platform/kafka:test:  ↓ src/kafka-runtime.integration.test.ts (1 test | 1 skipped)
+@platform/kafka:test: 
+@platform/kafka:test:  Test Files  1 passed | 1 skipped (2)
+@platform/kafka:test:       Tests  5 passed | 1 skipped (6)
+@platform/kafka:test:    Start at  22:02:05
+@platform/kafka:test:    Duration  7.91s (transform 9.75s, setup 0ms, collect 10.28s, tests 11ms, environment 6ms, prepare 1.25s)
+@platform/kafka:test: 
+@platform/example:test: $ vitest run
+@platform/example:test: 
+@platform/example:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/example
+@platform/example:test: 
+@platform/example:test:  ✓ src/application/register-example.use-case.test.ts (1 test) 6ms
+@platform/example:test:  ✓ src/domain/example-aggregate.test.ts (1 test) 8ms
+@platform/example:test:  ✓ src/example.e2e.test.ts (2 tests) 15ms
+@platform/example:test: 
+@platform/example:test:  Test Files  3 passed (3)
+@platform/example:test:       Tests  4 passed (4)
+@platform/example:test:    Start at  09:32:34
+@platform/example:test:    Duration  12.18s (transform 18.71s, setup 0ms, collect 30.86s, tests 29ms, environment 1ms, prepare 1.42s)
+@platform/example:test: 
+@platform/usage:test: cache hit, replaying logs 9b7ecc9313a5c767
+@platform/usage:test: $ vitest run
+@platform/usage:test: 
+@platform/usage:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/usage
+@platform/usage:test: 
+@platform/usage:test:  ✓ src/usage-registry.test.ts (6 tests) 15ms
+@platform/usage:test:  ✓ src/usage.test.ts (4 tests) 9ms
+@platform/usage:test: 
+@platform/usage:test:  Test Files  2 passed (2)
+@platform/usage:test:       Tests  10 passed (10)
+@platform/usage:test:    Start at  09:32:33
+@platform/usage:test:    Duration  8.99s (transform 12.10s, setup 0ms, collect 12.75s, tests 25ms, environment 1ms, prepare 1.99s)
+@platform/usage:test: 
+@platform/analytics:test: cache hit, replaying logs 17ccbe4d9441b389
+@platform/tracking:test: cache hit, replaying logs ef3d6573c9d34872
+@platform/analytics:test: $ vitest run
+@platform/analytics:test: 
+@platform/analytics:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/analytics
+@platform/analytics:test: 
+@platform/analytics:test:  ✓ src/architecture.test.ts (1 test) 8ms
+@platform/analytics:test:  ↓ src/infrastructure/clickhouse-analytics-read-store.integration.test.ts (1 test | 1 skipped)
+@platform/analytics:test:  ✓ src/engine/engine.test.ts (11 tests) 17ms
+@platform/analytics:test:  ✓ src/finance/semantic-engine.e2e.test.ts (5 tests) 19ms
+@platform/analytics:test: 
+@platform/analytics:test:  Test Files  3 passed | 1 skipped (4)
+@platform/analytics:test:       Tests  17 passed | 1 skipped (18)
+@platform/analytics:test:    Start at  22:02:07
+@platform/analytics:test:    Duration  6.91s (transform 10.59s, setup 0ms, collect 12.85s, tests 44ms, environment 1ms, prepare 3.45s)
+@platform/analytics:test: 
+@platform/tracking:test: $ vitest run
+@platform/tracking:test: 
+@platform/tracking:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/packages/tracking
+@platform/tracking:test: 
+@platform/tracking:test:  ✓ src/pipeline/m3-stages.test.ts (41 tests) 47ms
+@platform/tracking:test:  ✓ src/replay/m5-replay.test.ts (58 tests) 54ms
+@platform/tracking:test:  ✓ src/collector/collector.test.ts (23 tests) 28ms
+@platform/tracking:test:  ✓ src/runtime/m6-runtime.test.ts (23 tests) 46ms
+@platform/tracking:test:  ✓ src/delivery/delivery.test.ts (61 tests) 221ms
+@platform/tracking:test:  ✓ src/inspector/integrity.test.ts (23 tests) 60ms
+@platform/tracking:test:  ✓ src/execution/explanation.test.ts (16 tests) 28ms
+@platform/tracking:test:  ✓ src/definitions/definitions.test.ts (24 tests) 28ms
+@platform/tracking:test:  ✓ src/definitions/resolution.test.ts (26 tests) 25ms
+@platform/tracking:test:  ✓ src/execution/trace.test.ts (21 tests) 55ms
+@platform/tracking:test:  ✓ src/definitions/registry-graph.test.ts (15 tests) 61ms
+@platform/tracking:test:  ✓ src/execution/planner.test.ts (22 tests) 59ms
+@platform/tracking:test:  ✓ src/execution/executor.test.ts (15 tests) 81ms
+@platform/tracking:test:  ✓ src/browser/sdk.test.ts (53 tests) 264ms
+@platform/tracking:test:  ✓ src/browser/install.test.ts (30 tests) 253ms
+@platform/tracking:test:  ✓ src/pipeline/pipeline.test.ts (27 tests) 28ms
+@platform/tracking:test:  ✓ src/envelope/tracking-schema.test.ts (20 tests) 22ms
+@platform/tracking:test:  ✓ src/intelligence/event-diff.test.ts (15 tests) 24ms
+@platform/tracking:test:  ✓ src/definitions/transformation-metadata.test.ts (20 tests) 18ms
+@platform/tracking:test:  ✓ src/runtime/receive-and-deliver-internal.test.ts (4 tests) 8ms
+@platform/tracking:test:  ✓ src/browser/diagnostics.test.ts (7 tests) 10ms
+@platform/tracking:test: 
+@platform/tracking:test:  Test Files  21 passed (21)
+@platform/tracking:test:       Tests  544 passed (544)
+@platform/tracking:test:    Start at  09:32:35
+@platform/tracking:test:    Duration  15.90s (transform 79.68s, setup 0ms, collect 117.11s, tests 1.42s, environment 12ms, prepare 12.75s)
+@platform/tracking:test: 
+storefront:test: cache hit, replaying logs 5d29602aca409937
+storefront:test: $ echo "no tests yet"
+storefront:test: "no tests yet"
+@platform/content:test: cache hit, replaying logs cf30f7109b8efe3a
+@platform/experimentation:test: cache hit, replaying logs f71161da832d1925
+@platform/experimentation:test: $ vitest run
+@platform/experimentation:test: 
+@platform/experimentation:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/experimentation
+@platform/experimentation:test: 
+@platform/experimentation:test:  ✓ src/domain/experiment.test.ts (4 tests) 29ms
+@platform/experimentation:test:  ✓ src/experimentation.e2e.test.ts (2 tests) 27ms
+@platform/experimentation:test: 
+@platform/experimentation:test:  Test Files  2 passed (2)
+@platform/experimentation:test:       Tests  6 passed (6)
+@platform/experimentation:test:    Start at  15:15:09
+@platform/experimentation:test:    Duration  7.66s (transform 8.58s, setup 0ms, collect 11.34s, tests 57ms, environment 1ms, prepare 1.30s)
+@platform/experimentation:test: 
+@platform/pricing:test: cache hit, replaying logs e2fb424f4f4e46a3
+@platform/content:test: $ vitest run
+@platform/pricing:test: $ vitest run
+@platform/pricing:test: 
+@platform/pricing:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/pricing
+@platform/pricing:test: 
+@platform/pricing:test:  ✓ src/domain/value-objects/value-objects.test.ts (1 test) 19ms
+@platform/pricing:test:  ✓ src/domain/price.test.ts (6 tests) 35ms
+@platform/pricing:test:  ✓ src/infrastructure/repository-list.test.ts (1 test) 47ms
+@platform/pricing:test:  ✓ src/pricing.e2e.test.ts (6 tests) 48ms
+@platform/pricing:test: 
+@platform/pricing:test:  Test Files  4 passed (4)
+@platform/pricing:test:       Tests  14 passed (14)
+@platform/pricing:test:    Start at  15:15:24
+@platform/pricing:test:    Duration  8.93s (transform 11.81s, setup 0ms, collect 22.33s, tests 149ms, environment 2ms, prepare 2.49s)
+@platform/pricing:test: 
+@platform/content:test: 
+@platform/content:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/content
+@platform/content:test: 
+@platform/content:test:  ✓ src/domain/content.test.ts (7 tests) 24ms
+@platform/content:test:  ✓ src/content.e2e.test.ts (2 tests) 21ms
+@platform/content:test: 
+@platform/content:test:  Test Files  2 passed (2)
+@platform/content:test:       Tests  9 passed (9)
+@platform/content:test:    Start at  15:15:45
+@platform/content:test:    Duration  8.08s (transform 11.17s, setup 0ms, collect 13.05s, tests 45ms, environment 1ms, prepare 1.32s)
+@platform/content:test: 
+@platform/notifications:test: cache hit, replaying logs 6c879625db5c6710
+@platform/notifications:test: $ vitest run
+@platform/notifications:test: 
+@platform/notifications:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/notifications
+@platform/notifications:test: 
+@platform/notifications:test:  ✓ src/domain/notification.test.ts (6 tests) 54ms
+@platform/notifications:test:  ✓ src/notifications.e2e.test.ts (4 tests) 76ms
+@platform/notifications:test: 
+@platform/notifications:test:  Test Files  2 passed (2)
+@platform/notifications:test:       Tests  10 passed (10)
+@platform/notifications:test:    Start at  15:15:22
+@platform/notifications:test:    Duration  9.02s (transform 10.34s, setup 0ms, collect 13.62s, tests 130ms, environment 1ms, prepare 806ms)
+@platform/notifications:test: 
+@platform/media:test: cache hit, replaying logs d4d97104014282cf
+@platform/media:test: $ vitest run
+@platform/media:test: 
+@platform/media:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/media
+@platform/media:test: 
+@platform/media:test:  ✓ src/domain/asset.test.ts (1 test) 13ms
+@platform/media:test:  ✓ src/domain/media-library.test.ts (3 tests) 28ms
+@platform/media:test:  ✓ src/media.e2e.test.ts (2 tests) 30ms
+@platform/media:test:  ✓ src/media-library.e2e.test.ts (2 tests) 44ms
+@platform/media:test: 
+@platform/media:test:  Test Files  4 passed (4)
+@platform/media:test:       Tests  8 passed (8)
+@platform/media:test:    Start at  15:15:21
+@platform/media:test:    Duration  9.51s (transform 14.09s, setup 0ms, collect 25.83s, tests 115ms, environment 1ms, prepare 3.25s)
+@platform/media:test: 
+@platform/reporting:test: cache hit, replaying logs 299ed04049165c02
+@platform/reporting:test: $ vitest run
+@platform/reporting:test: 
+@platform/reporting:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/reporting
+@platform/reporting:test: 
+@platform/reporting:test:  ✓ src/domain/reporting.test.ts (4 tests) 29ms
+@platform/reporting:test:  ✓ src/reporting.e2e.test.ts (2 tests) 29ms
+@platform/reporting:test: 
+@platform/reporting:test:  Test Files  2 passed (2)
+@platform/reporting:test:       Tests  6 passed (6)
+@platform/reporting:test:    Start at  15:15:21
+@platform/reporting:test:    Duration  9.35s (transform 10.29s, setup 0ms, collect 13.11s, tests 59ms, environment 1ms, prepare 1.93s)
+@platform/reporting:test: 
+@platform/loyalty:test: cache hit, replaying logs 94269a9d06715b1c
+@platform/search:test: cache hit, replaying logs 1a19210bb3ff3ba4
+@platform/loyalty:test: $ vitest run
+@platform/loyalty:test: 
+@platform/search:test: $ vitest run
+@platform/loyalty:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/loyalty
+@platform/loyalty:test: 
+@platform/loyalty:test:  ✓ src/domain/loyalty-account.test.ts (5 tests) 24ms
+@platform/search:test: 
+@platform/search:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/search
+@platform/loyalty:test:  ✓ src/loyalty.e2e.test.ts (4 tests) 37ms
+@platform/search:test: 
+@platform/loyalty:test: 
+@platform/loyalty:test:  Test Files  2 passed (2)
+@platform/loyalty:test:       Tests  9 passed (9)
+@platform/search:test:  ✓ src/domain/search-index.test.ts (4 tests) 15ms
+@platform/search:test:  ✓ src/search.e2e.test.ts (3 tests) 24ms
+@platform/loyalty:test:    Start at  15:14:53
+@platform/loyalty:test:    Duration  11.70s (transform 13.09s, setup 0ms, collect 15.40s, tests 61ms, environment 1ms, prepare 3.44s)
+@platform/loyalty:test: 
+@platform/search:test: 
+@platform/search:test:  Test Files  2 passed (2)
+@platform/search:test:       Tests  7 passed (7)
+@platform/search:test:    Start at  15:14:54
+@platform/search:test:    Duration  10.96s (transform 12.26s, setup 0ms, collect 14.73s, tests 39ms, environment 1ms, prepare 1.73s)
+@platform/search:test: 
+@platform/catalog:test: cache hit, replaying logs 9b066b2867c50ded
+@platform/recommendations:test: cache hit, replaying logs 73890e5ea006f1b5
+@platform/catalog:test: $ vitest run
+@platform/catalog:test: 
+@platform/catalog:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/catalog
+@platform/catalog:test: 
+@platform/catalog:test:  ✓ src/domain/value-objects/value-objects.test.ts (2 tests) 16ms
+@platform/catalog:test:  ✓ src/domain/brand.test.ts (2 tests) 10ms
+@platform/catalog:test:  ✓ src/domain/category.test.ts (5 tests) 19ms
+@platform/catalog:test:  ✓ src/domain/collection.test.ts (5 tests) 49ms
+@platform/catalog:test:  ✓ src/domain/product.test.ts (17 tests) 76ms
+@platform/catalog:test:  ↓ src/infrastructure/prisma-catalog-repositories.integration.test.ts (7 tests | 7 skipped)
+@platform/catalog:test:  ✓ src/application/application.test.ts (22 tests) 385ms
+@platform/catalog:test:  ✓ src/catalog.e2e.test.ts (7 tests) 85ms
+@platform/catalog:test: 
+@platform/catalog:test:  Test Files  7 passed | 1 skipped (8)
+@platform/catalog:test:       Tests  60 passed | 7 skipped (67)
+@platform/catalog:test:    Start at  15:15:24
+@platform/catalog:test:    Duration  17.01s (transform 35.39s, setup 0ms, collect 67.90s, tests 640ms, environment 4ms, prepare 3.82s)
+@platform/catalog:test: 
+@platform/recommendations:test: $ vitest run
+@platform/recommendations:test: 
+@platform/recommendations:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/recommendations
+@platform/recommendations:test: 
+@platform/recommendations:test:  ✓ src/domain/recommendation-model.test.ts (4 tests) 14ms
+@platform/recommendations:test:  ✓ src/recommendations.e2e.test.ts (3 tests) 25ms
+@platform/recommendations:test: 
+@platform/recommendations:test:  Test Files  2 passed (2)
+@platform/recommendations:test:       Tests  7 passed (7)
+@platform/recommendations:test:    Start at  15:15:11
+@platform/recommendations:test:    Duration  6.24s (transform 5.46s, setup 0ms, collect 7.77s, tests 39ms, environment 1ms, prepare 1.39s)
+@platform/recommendations:test: 
+@platform/payments:test: cache hit, replaying logs a79c1c55e536df54
+@platform/payments:test: $ vitest run
+@platform/payments:test: 
+@platform/payments:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/payments
+@platform/payments:test: 
+@platform/payments:test:  ✓ src/domain/value-objects/value-objects.test.ts (2 tests) 12ms
+@platform/payments:test:  ✓ src/domain/payment-intent.test.ts (6 tests) 24ms
+@platform/payments:test:  ✓ src/payments.e2e.test.ts (7 tests) 76ms
+@platform/payments:test: 
+@platform/payments:test:  Test Files  3 passed (3)
+@platform/payments:test:       Tests  15 passed (15)
+@platform/payments:test:    Start at  15:15:39
+@platform/payments:test:    Duration  5.84s (transform 5.26s, setup 0ms, collect 8.71s, tests 111ms, environment 1ms, prepare 1.61s)
+@platform/payments:test: 
+@platform/identity:test: cache hit, replaying logs 08dc32efb4c43027
+@platform/identity:test: $ vitest run
+@platform/identity:test: 
+@platform/identity:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/identity
+@platform/identity:test: 
+@platform/identity:test:  ✓ src/domain/value-objects/value-objects.test.ts (2 tests) 18ms
+@platform/identity:test:  ✓ src/domain/customer.test.ts (3 tests) 23ms
+@platform/identity:test:  ✓ src/domain/access.test.ts (11 tests) 84ms
+@platform/identity:test:  ↓ src/infrastructure/prisma-access-repositories.integration.test.ts (3 tests | 3 skipped)
+@platform/identity:test:  ✓ src/access-flow.e2e.test.ts (4 tests) 55ms
+@platform/identity:test:  ✓ src/identity.e2e.test.ts (5 tests) 65ms
+@platform/identity:test: 
+@platform/identity:test:  Test Files  5 passed | 1 skipped (6)
+@platform/identity:test:       Tests  25 passed | 3 skipped (28)
+@platform/identity:test:    Start at  15:15:38
+@platform/identity:test:    Duration  6.76s (transform 8.53s, setup 0ms, collect 20.63s, tests 244ms, environment 2ms, prepare 6.31s)
+@platform/returns:test: cache hit, replaying logs d992539593a7f45e
+@platform/identity:test: 
+@platform/returns:test: $ vitest run
+@platform/returns:test: 
+@platform/returns:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/returns
+@platform/returns:test: 
+@platform/returns:test:  ✓ src/domain/return-request.test.ts (5 tests) 33ms
+@platform/returns:test:  ✓ src/returns.e2e.test.ts (4 tests) 47ms
+@platform/returns:test: 
+@platform/returns:test:  Test Files  2 passed (2)
+@platform/returns:test:       Tests  9 passed (9)
+@platform/returns:test:    Start at  15:15:08
+@platform/returns:test:    Duration  9.08s (transform 9.34s, setup 0ms, collect 13.06s, tests 79ms, environment 1ms, prepare 1.50s)
+@platform/returns:test: 
+@platform/components:test: cache hit, replaying logs 2ef039ecfb7b8141
+@platform/components:test: $ vitest run
+@platform/components:test: 
+@platform/components:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/components
+@platform/components:test: 
+@platform/components:test:  ✓ src/domain/components.test.ts (5 tests) 40ms
+@platform/components:test:  ✓ src/components.e2e.test.ts (2 tests) 34ms
+@platform/components:test: 
+@platform/components:test:  Test Files  2 passed (2)
+@platform/components:test:       Tests  7 passed (7)
+@platform/components:test:    Start at  15:15:39
+@platform/components:test:    Duration  6.28s (transform 5.74s, setup 0ms, collect 7.60s, tests 74ms, environment 1ms, prepare 1.65s)
+@platform/components:test: 
+@platform/coupons:test: cache hit, replaying logs 162172345f467bd6
+@platform/security:test: cache hit, replaying logs 7f3d075e405d1410
+@platform/coupons:test: $ vitest run
+@platform/coupons:test: 
+@platform/coupons:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/coupons
+@platform/coupons:test: 
+@platform/coupons:test:  ✓ src/domain/coupon.test.ts (3 tests) 11ms
+@platform/coupons:test:  ✓ src/coupons.e2e.test.ts (4 tests) 31ms
+@platform/security:test: $ vitest run
+@platform/security:test: 
+@platform/security:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/security
+@platform/coupons:test: 
+@platform/coupons:test:  Test Files  2 passed (2)
+@platform/coupons:test:       Tests  7 passed (7)
+@platform/coupons:test:    Start at  15:15:38
+@platform/coupons:test:    Duration  5.84s (transform 5.63s, setup 0ms, collect 6.95s, tests 42ms, environment 1ms, prepare 1.77s)
+@platform/security:test: 
+@platform/security:test:  ✓ src/interfaces/sync-consumers.test.ts (7 tests) 32ms
+@platform/coupons:test: 
+@platform/security:test:  ✓ src/infrastructure/identity-projection.test.ts (4 tests) 12ms
+@platform/security:test:  ✓ src/domain/authorization.test.ts (4 tests) 12ms
+@platform/security:test:  ✓ src/domain/aggregates.test.ts (7 tests) 14ms
+@platform/security:test:  ✓ src/infrastructure/prisma-mappers.test.ts (5 tests) 27ms
+@platform/security:test:  ↓ src/infrastructure/prisma-repositories.integration.test.ts (4 tests | 4 skipped)
+@platform/security:test:  ✓ src/domain/zero-trust.test.ts (5 tests) 11ms
+@platform/security:test:  ✓ src/infrastructure/consent-projection.test.ts (4 tests) 8ms
+@platform/security:test:  ✓ src/domain/relationship.test.ts (5 tests) 11ms
+@platform/security:test:  ✓ src/providers-h3.e2e.test.ts (2 tests) 21ms
+@platform/security:test:  ↓ src/infrastructure/prisma-identity-projection.integration.test.ts (1 test | 1 skipped)
+@platform/security:test:  ✓ src/authn.e2e.test.ts (1 test) 112ms
+@platform/security:test:  ✓ src/identity-h2.e2e.test.ts (3 tests) 86ms
+@platform/security:test:  ✓ src/identity-resolution.e2e.test.ts (2 tests) 148ms
+@platform/security:test:  ✓ src/incident-e.e2e.test.ts (1 test) 184ms
+@platform/security:test:  ✓ src/policy-d.e2e.test.ts (1 test) 195ms
+@platform/security:test:  ✓ src/authz-c.e2e.test.ts (1 test) 287ms
+@platform/security:test:  ✓ src/security.e2e.test.ts (1 test) 289ms
+@platform/security:test:  ✓ src/session-f.e2e.test.ts (1 test) 415ms
+@platform/security:test:    ✓ session intelligence / console explorers / AI governance (end to end) > surfaces session intelligence, the remaining explorers, and governs AI identities 413ms
+@platform/security:test:  ✓ src/domain/audit-chain.test.ts (4 tests) 11ms
+@platform/security:test:  ✓ src/domain/compliance-engine.test.ts (3 tests) 8ms
+@platform/security:test:  ✓ src/domain/mfa-engine.test.ts (6 tests) 7ms
+@platform/security:test:  ✓ src/domain/ai-governance-profile.test.ts (6 tests) 9ms
+@platform/security:test:  ↓ src/infrastructure/prisma-consent-projection.integration.test.ts (1 test | 1 skipped)
+@platform/security:test:  ✓ src/domain/policy-expression.test.ts (3 tests) 8ms
+@platform/security:test:  ✓ src/domain/incident.test.ts (3 tests) 13ms
+@platform/security:test:  ✓ src/domain/credential-rotation.test.ts (3 tests) 10ms
+@platform/security:test:  ✓ src/domain/device.test.ts (3 tests) 8ms
+@platform/security:test:  ✓ src/domain/risk-engine.test.ts (4 tests) 9ms
+@platform/security:test:  ✓ src/application/resolution.use-cases.test.ts (3 tests) 21ms
+@platform/security:test:  ✓ src/domain/threat-intel.test.ts (2 tests) 7ms
+@platform/security:test:  ✓ src/domain/abac.test.ts (3 tests) 9ms
+@platform/security:test: 
+@platform/security:test:  Test Files  29 passed | 3 skipped (32)
+@platform/security:test:       Tests  97 passed | 6 skipped (103)
+@platform/security:test:    Start at  15:15:36
+@platform/security:test:    Duration  17.16s (transform 37.04s, setup 0ms, collect 129.34s, tests 1.98s, environment 12ms, prepare 13.57s)
+@platform/security:test: 
+@platform/experience:test: cache hit, replaying logs b20e6ea731f2028d
+@platform/cart:test: cache hit, replaying logs 794f0aa25665874e
+@platform/experience:test: $ vitest run
+@platform/experience:test: 
+@platform/experience:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/experience
+@platform/experience:test: 
+@platform/experience:test:  ✓ src/domain/experience.test.ts (5 tests) 23ms
+@platform/experience:test:  ✓ src/experience.e2e.test.ts (2 tests) 45ms
+@platform/experience:test: 
+@platform/experience:test:  Test Files  2 passed (2)
+@platform/experience:test:       Tests  7 passed (7)
+@platform/experience:test:    Start at  15:14:59
+@platform/experience:test:    Duration  6.30s (transform 6.12s, setup 0ms, collect 7.75s, tests 68ms, environment 1ms, prepare 1.92s)
+@platform/experience:test: 
+@platform/cart:test: $ vitest run
+@platform/cart:test: 
+@platform/cart:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/cart
+@platform/cart:test: 
+@platform/cart:test:  ✓ src/domain/value-objects/value-objects.test.ts (1 test) 9ms
+@platform/cart:test:  ✓ src/domain/cart.test.ts (8 tests) 115ms
+@platform/cart:test:  ✓ src/infrastructure/cached-cart-repository.test.ts (5 tests) 30ms
+@platform/cart:test:  ✓ src/cart.e2e.test.ts (8 tests) 46ms
+@platform/cart:test: 
+@platform/cart:test:  Test Files  4 passed (4)
+@platform/cart:test:       Tests  22 passed (22)
+@platform/cart:test:    Start at  15:15:13
+@platform/cart:test:    Duration  5.81s (transform 6.34s, setup 0ms, collect 11.25s, tests 201ms, environment 2ms, prepare 3.79s)
+@platform/cart:test: 
+@platform/localization:test: cache hit, replaying logs 1e877ea366b4c2fd
+@platform/localization:test: $ vitest run
+@platform/localization:test: 
+@platform/localization:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/localization
+@platform/localization:test: 
+@platform/localization:test:  ✓ src/domain/localization.test.ts (4 tests) 17ms
+@platform/localization:test:  ✓ src/localization.e2e.test.ts (2 tests) 41ms
+@platform/localization:test: 
+@platform/localization:test:  Test Files  2 passed (2)
+@platform/localization:test:       Tests  6 passed (6)
+@platform/localization:test:    Start at  15:15:21
+@platform/localization:test:    Duration  9.95s (transform 12.45s, setup 0ms, collect 14.49s, tests 58ms, environment 1ms, prepare 2.55s)
+@platform/localization:test: 
+@platform/reviews:test: cache hit, replaying logs e78720f376e3c441
+@platform/reviews:test: $ vitest run
+@platform/reviews:test: 
+@platform/reviews:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/reviews
+@platform/reviews:test: 
+@platform/reviews:test:  ✓ src/domain/review.test.ts (5 tests) 33ms
+@platform/reviews:test:  ✓ src/reviews.e2e.test.ts (3 tests) 35ms
+@platform/reviews:test: 
+@platform/reviews:test:  Test Files  2 passed (2)
+@platform/reviews:test:       Tests  8 passed (8)
+@platform/reviews:test:    Start at  15:14:56
+@platform/reviews:test:    Duration  8.24s (transform 8.97s, setup 0ms, collect 11.34s, tests 68ms, environment 1ms, prepare 869ms)
+@platform/reviews:test: 
+@platform/tenancy:test: cache hit, replaying logs cd9ea31bce2d67f9
+@platform/inventory:test: cache hit, replaying logs b321eb8a04c3645c
+@platform/inventory:test: $ vitest run
+@platform/inventory:test: 
+@platform/tenancy:test: $ vitest run
+@platform/tenancy:test: 
+@platform/tenancy:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/tenancy
+@platform/inventory:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/inventory
+@platform/inventory:test: 
+@platform/tenancy:test: 
+@platform/tenancy:test:  ✓ src/domain/tenancy.test.ts (5 tests) 37ms
+@platform/inventory:test:  ✓ src/domain/value-objects/value-objects.test.ts (5 tests) 14ms
+@platform/inventory:test:  ✓ src/domain/inventory-item.test.ts (4 tests) 12ms
+@platform/tenancy:test:  ✓ src/tenancy.e2e.test.ts (2 tests) 19ms
+@platform/inventory:test:  ✓ src/infrastructure/repository-list.test.ts (1 test) 41ms
+@platform/inventory:test:  ✓ src/inventory.e2e.test.ts (7 tests) 37ms
+@platform/tenancy:test: 
+@platform/tenancy:test:  Test Files  2 passed (2)
+@platform/inventory:test: 
+@platform/inventory:test:  Test Files  4 passed (4)
+@platform/tenancy:test:       Tests  7 passed (7)
+@platform/tenancy:test:    Start at  15:15:11
+@platform/inventory:test:       Tests  17 passed (17)
+@platform/inventory:test:    Start at  15:14:59
+@platform/tenancy:test:    Duration  6.45s (transform 7.16s, setup 0ms, collect 8.34s, tests 56ms, environment 1ms, prepare 981ms)
+@platform/tenancy:test: 
+@platform/inventory:test:    Duration  6.78s (transform 7.36s, setup 0ms, collect 14.81s, tests 104ms, environment 1ms, prepare 2.57s)
+@platform/inventory:test: 
+@platform/shipping:test: cache hit, replaying logs c2d60dd1de4eb615
+@platform/fulfillment:test: cache hit, replaying logs 0cbe6849010d0b66
+@platform/shipping:test: $ vitest run
+@platform/shipping:test: 
+@platform/shipping:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/shipping
+@platform/shipping:test: 
+@platform/shipping:test:  ✓ src/domain/shipment.test.ts (6 tests) 20ms
+@platform/shipping:test:  ✓ src/shipping.e2e.test.ts (5 tests) 45ms
+@platform/shipping:test: 
+@platform/shipping:test:  Test Files  2 passed (2)
+@platform/shipping:test:       Tests  11 passed (11)
+@platform/shipping:test:    Start at  15:15:36
+@platform/shipping:test:    Duration  7.82s (transform 9.15s, setup 0ms, collect 11.40s, tests 65ms, environment 1ms, prepare 1.36s)
+@platform/shipping:test: 
+@platform/fulfillment:test: $ vitest run
+@platform/fulfillment:test: 
+@platform/fulfillment:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/fulfillment
+@platform/fulfillment:test: 
+@platform/fulfillment:test:  ✓ src/domain/fulfillment-order.test.ts (4 tests) 60ms
+@platform/fulfillment:test:  ✓ src/interfaces/order-payment-received.consumer.test.ts (2 tests) 14ms
+@platform/fulfillment:test:  ✓ src/fulfillment.e2e.test.ts (3 tests) 34ms
+@platform/fulfillment:test: 
+@platform/fulfillment:test:  Test Files  3 passed (3)
+@platform/fulfillment:test:       Tests  9 passed (9)
+@platform/fulfillment:test:    Start at  15:15:13
+@platform/fulfillment:test:    Duration  5.19s (transform 5.15s, setup 0ms, collect 8.37s, tests 108ms, environment 1ms, prepare 2.20s)
+@platform/fulfillment:test: 
+@platform/seo:test: cache hit, replaying logs f1ba9016548e4924
+@platform/seo:test: $ vitest run
+@platform/seo:test: 
+@platform/seo:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/seo
+@platform/seo:test: 
+@platform/seo:test:  ✓ src/domain/seo.test.ts (3 tests) 12ms
+@platform/seo:test:  ✓ src/seo.e2e.test.ts (2 tests) 30ms
+@platform/seo:test: 
+@platform/seo:test:  Test Files  2 passed (2)
+@platform/seo:test:       Tests  5 passed (5)
+@platform/seo:test:    Start at  15:15:09
+@platform/seo:test:    Duration  7.44s (transform 8.40s, setup 0ms, collect 10.65s, tests 41ms, environment 1ms, prepare 1.20s)
+@platform/seo:test: 
+@platform/feature-flags-service:test: cache hit, replaying logs 8f4b4a26da9149dd
+@platform/feature-flags-service:test: $ vitest run
+@platform/feature-flags-service:test: 
+@platform/feature-flags-service:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/feature-flags
+@platform/feature-flags-service:test: 
+@platform/feature-flags-service:test:  ✓ src/domain/feature-flag.test.ts (5 tests) 20ms
+@platform/feature-flags-service:test:  ✓ src/feature-flags.e2e.test.ts (3 tests) 29ms
+@platform/feature-flags-service:test: 
+@platform/feature-flags-service:test:  Test Files  2 passed (2)
+@platform/feature-flags-service:test:       Tests  8 passed (8)
+@platform/feature-flags-service:test:    Start at  15:15:24
+@platform/feature-flags-service:test:    Duration  7.81s (transform 9.27s, setup 0ms, collect 11.05s, tests 50ms, environment 1ms, prepare 2.26s)
+@platform/feature-flags-service:test: 
+@platform/wishlist:test: cache hit, replaying logs cb376a4ef20ab73d
+@platform/feature-registry:test: cache hit, replaying logs d1c678ca184baf64
+@platform/wishlist:test: $ vitest run
+@platform/wishlist:test: 
+@platform/wishlist:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/wishlist
+@platform/wishlist:test: 
+@platform/wishlist:test:  ✓ src/domain/wishlist.test.ts (4 tests) 42ms
+@platform/wishlist:test:  ✓ src/wishlist.e2e.test.ts (3 tests) 29ms
+@platform/wishlist:test: 
+@platform/wishlist:test:  Test Files  2 passed (2)
+@platform/wishlist:test:       Tests  7 passed (7)
+@platform/wishlist:test:    Start at  15:15:10
+@platform/feature-registry:test: $ vitest run
+@platform/feature-registry:test: 
+@platform/wishlist:test:    Duration  6.41s (transform 5.37s, setup 0ms, collect 7.71s, tests 72ms, environment 1ms, prepare 2.30s)
+@platform/wishlist:test: 
+@platform/feature-registry:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/feature-registry
+@platform/feature-registry:test: 
+@platform/feature-registry:test:  ✓ src/domain/capability-graph.test.ts (6 tests) 16ms
+@platform/feature-registry:test:  ✓ src/domain/feature-registry.test.ts (8 tests) 61ms
+@platform/feature-registry:test:  ✓ src/domain/feature-registry-validator.test.ts (6 tests) 72ms
+@platform/feature-registry:test:  ✓ src/feature-registry.e2e.test.ts (8 tests) 41ms
+@platform/feature-registry:test: 
+@platform/feature-registry:test:  Test Files  4 passed (4)
+@platform/feature-registry:test:       Tests  28 passed (28)
+@platform/feature-registry:test:    Start at  15:14:53
+@platform/feature-registry:test:    Duration  11.41s (transform 12.76s, setup 0ms, collect 21.91s, tests 190ms, environment 1ms, prepare 4.07s)
+@platform/feature-registry:test: 
+@platform/customer-360:test: cache hit, replaying logs 5010fb20560e687f
+@platform/promotions:test: cache hit, replaying logs b8644bf61aeff3f8
+@platform/customer-360:test: $ vitest run
+@platform/customer-360:test: 
+@platform/customer-360:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/customer-360
+@platform/customer-360:test: 
+@platform/customer-360:test:  ✓ src/domain/customer-profile.test.ts (13 tests) 36ms
+@platform/customer-360:test:  ✓ src/domain/customer-profile.property.test.ts (5 tests) 242ms
+@platform/customer-360:test:  ✓ src/application/evaluate-computed-attribute.use-case.test.ts (5 tests) 21ms
+@platform/customer-360:test:  ✓ src/application/evaluate-segment.use-case.test.ts (4 tests) 14ms
+@platform/customer-360:test:  ✓ src/domain/computed-attribute.property.test.ts (4 tests) 150ms
+@platform/customer-360:test: stdout | src/application/recalculate-computed-attributes.stress.test.ts > RecalculateComputedAttributes — incremental-vs-full stress (Task 2) > layered DAG of 10: changing one interior attribute recomputes strictly fewer than the full registry
+@platform/customer-360:test: [Task 2] layered DAG size=10 changed=1 -> evaluated=1 skipped=9 elapsedMs=0.191
+@platform/customer-360:test: 
+@platform/customer-360:test: stdout | src/application/recalculate-computed-attributes.stress.test.ts > RecalculateComputedAttributes — incremental-vs-full stress (Task 2) > layered DAG of 100: changing one interior attribute recomputes strictly fewer than the full registry
+@platform/customer-360:test: [Task 2] layered DAG size=100 changed=1 -> evaluated=5 skipped=95 elapsedMs=0.655
+@platform/customer-360:test: 
+@platform/customer-360:test: stdout | src/application/recalculate-computed-attributes.stress.test.ts > RecalculateComputedAttributes — incremental-vs-full stress (Task 2) > layered DAG of 1000: changing one interior attribute recomputes strictly fewer than the full registry
+@platform/customer-360:test: [Task 2] layered DAG size=1000 changed=1 -> evaluated=8 skipped=992 elapsedMs=7.551
+@platform/customer-360:test: 
+@platform/customer-360:test: stdout | src/application/recalculate-computed-attributes.stress.test.ts > RecalculateComputedAttributes — incremental-vs-full stress (Task 2) > layered DAG of 5000: changing one interior attribute recomputes strictly fewer than the full registry
+@platform/customer-360:test: [Task 2] layered DAG size=5000 changed=1 -> evaluated=2 skipped=4998 elapsedMs=41.499
+@platform/customer-360:test: 
+@platform/customer-360:test:  ✓ src/application/recalculate-computed-attributes.stress.test.ts (10 tests) 334ms
+@platform/customer-360:test:  ✓ src/application/rebuild-computed-attributes.use-case.test.ts (3 tests) 17ms
+@platform/customer-360:test:  ✓ src/application/rebuild-computed-attributes.replay-safety.test.ts (1 test) 24ms
+@platform/customer-360:test:  ✓ src/application/evaluate-attribute-graph.use-case.test.ts (3 tests) 19ms
+@platform/customer-360:test:  ✓ src/application/update-computed-attribute-projection.concurrency.test.ts (4 tests) 29ms
+@platform/customer-360:test:  ✓ src/application/evaluate-all-segments.use-case.test.ts (5 tests) 28ms
+@platform/customer-360:test:  ↓ src/infrastructure/prisma-segment-stores.integration.test.ts (22 tests | 22 skipped)
+@platform/customer-360:test:  ✓ src/application/rebuild-segment-membership.replay-safety.test.ts (1 test) 28ms
+@platform/customer-360:test:  ✓ src/application/update-segment-membership-projection.use-case.test.ts (6 tests) 18ms
+@platform/customer-360:test:  ✓ src/application/get-customer-profile.use-case.test.ts (5 tests) 10ms
+@platform/customer-360:test:  ✓ src/domain/attribute-dependency.test.ts (12 tests) 14ms
+@platform/customer-360:test:  ↓ src/infrastructure/prisma-attribute-stores.integration.test.ts (10 tests | 10 skipped)
+@platform/customer-360:test:  ✓ src/application/update-segment-membership-projection.concurrency.test.ts (3 tests) 18ms
+@platform/customer-360:test:  ✓ src/application/recalculate-memberships.use-case.test.ts (4 tests) 14ms
+@platform/customer-360:test:  ✓ src/domain/segment-membership.property.test.ts (4 tests) 136ms
+@platform/customer-360:test:  ✓ src/application/recalculate-computed-attributes.use-case.test.ts (5 tests) 16ms
+@platform/customer-360:test:  ✓ src/application/segment-dependency-edges.stress.test.ts (5 tests) 92ms
+@platform/customer-360:test:  ✓ src/domain/segment-membership.test.ts (7 tests) 11ms
+@platform/customer-360:test:  ✓ src/application/get-computed-attributes.use-case.test.ts (4 tests) 9ms
+@platform/customer-360:test:  ✓ src/application/update-profile-projection.use-case.test.ts (5 tests) 16ms
+@platform/customer-360:test:  ✓ src/application/rebuild-profile-projection.use-case.test.ts (4 tests) 14ms
+@platform/customer-360:test:  ✓ src/domain/attribute-dependency.stress.test.ts (15 tests) 2359ms
+@platform/customer-360:test:    ✓ attribute-dependency — large-graph correctness (Task 1) > orders a 5000-node layered DAG correctly and deterministically 381ms
+@platform/customer-360:test:    ✓ attribute-dependency — large-graph correctness (Task 1) > orders a 10000-node chain correctly and deterministically 324ms
+@platform/customer-360:test:    ✓ attribute-dependency — large-graph correctness (Task 1) > orders a 10000-node layered DAG correctly and deterministically 675ms
+@platform/customer-360:test:    ✓ attribute-dependency — large-graph correctness (Task 1) > a scoped topological order (full order filtered to a dependentsOf closure) still respects every edge, at 10000 nodes 549ms
+@platform/customer-360:test:  ✓ src/application/rebuild-segment-membership.use-case.test.ts (3 tests) 16ms
+@platform/promotions:test: $ vitest run
+@platform/promotions:test: 
+@platform/promotions:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/promotions
+@platform/customer-360:test:  ✓ src/application/segment-membership-worker.test.ts (3 tests) 11ms
+@platform/customer-360:test:  ✓ src/domain/session-views.test.ts (11 tests) 38ms
+@platform/promotions:test: 
+@platform/promotions:test:  ✓ src/domain/promotion.test.ts (5 tests) 30ms
+@platform/customer-360:test:  ✓ src/application/delete-segment.use-case.test.ts (4 tests) 24ms
+@platform/customer-360:test:  ✓ src/application/update-computed-attribute-projection.use-case.test.ts (4 tests) 15ms
+@platform/promotions:test:  ✓ src/promotions.e2e.test.ts (3 tests) 21ms
+@platform/promotions:test: 
+@platform/customer-360:test:  ↓ src/infrastructure/prisma-session-stores.integration.test.ts (8 tests | 8 skipped)
+@platform/customer-360:test:  ↓ src/infrastructure/prisma-identity-stores.integration.test.ts (10 tests | 10 skipped)
+@platform/promotions:test:  Test Files  2 passed (2)
+@platform/promotions:test:       Tests  8 passed (8)
+@platform/customer-360:test:  ✓ src/domain/computed-attribute-views.test.ts (4 tests) 8ms
+@platform/customer-360:test:  ↓ src/infrastructure/prisma-profile-stores.integration.test.ts (6 tests | 6 skipped)
+@platform/promotions:test:    Start at  15:15:35
+@platform/promotions:test:    Duration  8.68s (transform 11.83s, setup 0ms, collect 13.78s, tests 51ms, environment 1ms, prepare 748ms)
+@platform/customer-360:test:  ✓ src/application/get-customer-segments.use-case.test.ts (4 tests) 11ms
+@platform/customer-360:test:  ✓ src/application/segment-projection-worker.test.ts (3 tests) 12ms
+@platform/customer-360:test:  ✓ src/application/profile-projection-worker.test.ts (3 tests) 11ms
+@platform/promotions:test: 
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-profile-history-store.test.ts (3 tests) 13ms
+@platform/customer-360:test:  ✓ src/domain/customer-session.property.test.ts (3 tests) 251ms
+@platform/customer-360:test:  ✓ src/application/computed-attribute-projection-worker.test.ts (3 tests) 11ms
+@platform/customer-360:test:  ✓ src/domain/computed-attribute.test.ts (6 tests) 20ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-segment-history-store.test.ts (3 tests) 13ms
+@platform/customer-360:test:  ✓ src/application/split-identity.use-case.test.ts (5 tests) 16ms
+@platform/customer-360:test:  ✓ src/domain/segment-views.test.ts (4 tests) 6ms
+@platform/customer-360:test:  ✓ src/application/update-segment.use-case.test.ts (3 tests) 17ms
+@platform/customer-360:test:  ✓ src/application/create-segment.use-case.test.ts (3 tests) 14ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-segment-definition-registry.test.ts (12 tests) 20ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-attribute-history-store.test.ts (3 tests) 13ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-attribute-store.test.ts (8 tests) 13ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-journey-store.test.ts (3 tests) 13ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-session-history-store.test.ts (3 tests) 15ms
+@platform/customer-360:test:  ✓ src/ports/identity-resolution.test.ts (4 tests) 9ms
+@platform/customer-360:test:  ✓ src/domain/customer-session.test.ts (7 tests) 9ms
+@platform/customer-360:test:  ✓ src/application/get-segment-members.use-case.test.ts (2 tests) 6ms
+@platform/customer-360:test: stdout | src/application/computed-attributes-lifecycle.test.ts > Computed Attributes — evaluation lifecycle timing (Task 9) > measures cold, warm, incremental, full-recompute, and full-rebuild against a 200-node registry
+@platform/customer-360:test: [Task 9] registry size=200 | cold=38.027ms | warm=0.237ms | incremental(1 changed, 5 recomputed)=3.200ms | full-recompute(200 recomputed)=9.799ms | full-rebuild(cache-only, no rule eval)=0.758ms
+@platform/customer-360:test: 
+@platform/customer-360:test:  ✓ src/application/computed-attributes-lifecycle.test.ts (1 test) 245ms
+@platform/customer-360:test:  ✓ src/architecture.test.ts (2 tests) 51ms
+@platform/customer-360:test:  ✓ src/customer-360.e2e.test.ts (36 tests) 612ms
+@platform/customer-360:test:  ✓ src/domain/segment-history.test.ts (2 tests) 8ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-segment-store.test.ts (10 tests) 14ms
+@platform/customer-360:test:  ✓ src/domain/attribute-snapshot.test.ts (1 test) 8ms
+@platform/customer-360:test:  ✓ src/domain/customer-segment.test.ts (2 tests) 6ms
+@platform/customer-360:test:  ✓ src/domain/session-window.test.ts (6 tests) 9ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-attribute-definition-registry.test.ts (2 tests) 10ms
+@platform/customer-360:test:  ✓ src/domain/profile-snapshot.test.ts (1 test) 8ms
+@platform/customer-360:test:  ✓ src/domain/session-snapshot.test.ts (2 tests) 8ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-identity-decision-store.test.ts (5 tests) 14ms
+@platform/customer-360:test: stdout | src/application/computed-attributes-memory.test.ts > Computed Attributes — memory profile (Task 8) > heap growth for a single full recompute of a fresh identifier scales quadratically with registry size (O(N^2) full-snapshot-per-change, not a leak — see file header)
+@platform/customer-360:test: [Task 8] full-recompute heap-vs-size (gcAvailable=false): N=100 delta=3.24MB time=203.1ms | N=500 delta=8.31MB time=134.0ms | N=1000 delta=29.93MB time=233.8ms | N=2000 delta=39.87MB time=936.9ms
+@platform/customer-360:test: 
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-identity-graph-store.test.ts (3 tests) 9ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-profile-store.test.ts (4 tests) 11ms
+@platform/customer-360:test:  ✓ src/infrastructure/in-memory-session-store.test.ts (6 tests) 9ms
+@platform/customer-360:test: stdout | src/application/computed-attributes-memory.test.ts > Computed Attributes — memory profile (Task 8) > does not grow heap unboundedly across 20 repeated NO-OP full recomputes of an already-settled 300-node identifier (leak smoke test, isolated from the O(N^2) full-registry-write cost above)
+@platform/customer-360:test: [Task 8] 20 repeated no-op recomputes, 300 nodes: heap before=118.18MB after=148.39MB samples=[139.67, 108.52, 128.56, 148.35]MB gcAvailable=false
+@platform/customer-360:test: 
+@platform/customer-360:test:  ✓ src/application/computed-attributes-memory.test.ts (2 tests) 2067ms
+@platform/customer-360:test:    ✓ Computed Attributes — memory profile (Task 8) > heap growth for a single full recompute of a fresh identifier scales quadratically with registry size (O(N^2) full-snapshot-per-change, not a leak — see file header) 1728ms
+@platform/customer-360:test: 
+@platform/customer-360:test:  Test Files  67 passed | 5 skipped (72)
+@platform/customer-360:test:       Tests  336 passed | 56 skipped (392)
+@platform/customer-360:test:    Start at  15:15:48
+@platform/customer-360:test:    Duration  18.05s (transform 45.24s, setup 0ms, collect 104.15s, tests 7.36s, environment 27ms, prepare 26.87s)
+@platform/customer-360:test: 
+@platform/checkout:test: cache hit, replaying logs 8d010801fab380d7
+@platform/checkout:test: $ vitest run
+@platform/checkout:test: 
+@platform/checkout:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/checkout
+@platform/checkout:test: 
+@platform/checkout:test:  ✓ src/domain/value-objects/value-objects.test.ts (1 test) 12ms
+@platform/checkout:test:  ✓ src/domain/checkout-session.test.ts (8 tests) 34ms
+@platform/checkout:test:  ✓ src/checkout.e2e.test.ts (6 tests) 55ms
+@platform/checkout:test: 
+@platform/checkout:test:  Test Files  3 passed (3)
+@platform/checkout:test:       Tests  15 passed (15)
+@platform/checkout:test:    Start at  15:15:13
+@platform/checkout:test:    Duration  5.33s (transform 4.91s, setup 0ms, collect 7.98s, tests 101ms, environment 1ms, prepare 2.72s)
+@platform/checkout:test: 
+@platform/finance:test: cache hit, replaying logs 84f79c1cb2c8f1b9
+@platform/finance:test: $ vitest run
+@platform/finance:test: 
+@platform/finance:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/finance
+@platform/finance:test: 
+@platform/finance:test:  ✓ src/domain/value-objects/value-objects.test.ts (17 tests) 65ms
+@platform/finance:test:  ✓ src/domain/aggregates.test.ts (16 tests) 94ms
+@platform/finance:test:  ✓ src/events/events.test.ts (9 tests) 19ms
+@platform/finance:test:  ✓ src/services/services-calc.test.ts (18 tests) 83ms
+@platform/finance:test:  ✓ src/services/services-ledger.test.ts (12 tests) 29ms
+@platform/finance:test:  ✓ src/infrastructure/finance.mappers.test.ts (10 tests) 74ms
+@platform/finance:test:  ✓ src/read-models/pagination.test.ts (7 tests) 53ms
+@platform/finance:test:  ✓ src/read-models/read-models.test.ts (10 tests) 24ms
+@platform/finance:test:  ↓ src/infrastructure/prisma-finance-repositories.integration.test.ts (3 tests | 3 skipped)
+@platform/finance:test:  ✓ src/read-models/projection.test.ts (5 tests) 52ms
+@platform/finance:test:  ✓ src/application/application.test.ts (10 tests) 183ms
+@platform/finance:test:  ↓ src/read-models/clickhouse-read-model-store.integration.test.ts (2 tests | 2 skipped)
+@platform/finance:test:  ✓ src/interfaces/finance.controller.test.ts (9 tests) 142ms
+@platform/finance:test:  ✓ src/interfaces/order-payment-received.consumer.test.ts (3 tests) 219ms
+@platform/finance:test:  ✓ src/domain/journal.test.ts (6 tests) 24ms
+@platform/finance:test: 
+@platform/finance:test:  Test Files  13 passed | 2 skipped (15)
+@platform/finance:test:       Tests  132 passed | 5 skipped (137)
+@platform/finance:test:    Start at  15:15:27
+@platform/finance:test:    Duration  14.77s (transform 61.07s, setup 0ms, collect 103.08s, tests 1.06s, environment 6ms, prepare 8.57s)
+@platform/finance:test: 
+@platform/theme:test: cache hit, replaying logs 7fd3b69b1759c9b6
+@platform/theme:test: $ vitest run
+@platform/theme:test: 
+@platform/theme:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/theme
+@platform/theme:test: 
+@platform/theme:test:  ✓ src/domain/theme.test.ts (4 tests) 17ms
+@platform/theme:test:  ✓ src/theme.e2e.test.ts (2 tests) 24ms
+@platform/theme:test: 
+@platform/theme:test:  Test Files  2 passed (2)
+@platform/theme:test:       Tests  6 passed (6)
+@platform/theme:test:    Start at  15:14:54
+@platform/theme:test:    Duration  10.98s (transform 11.30s, setup 0ms, collect 14.11s, tests 41ms, environment 2ms, prepare 2.55s)
+@platform/theme:test: 
+@platform/pages:test: cache hit, replaying logs 8031ee123be9065a
+@platform/pages:test: $ vitest run
+@platform/pages:test: 
+@platform/pages:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/pages
+@platform/pages:test: 
+@platform/pages:test:  ✓ src/domain/pages.test.ts (4 tests) 31ms
+@platform/pages:test:  ✓ src/pages.e2e.test.ts (2 tests) 25ms
+@platform/pages:test: 
+@platform/pages:test:  Test Files  2 passed (2)
+@platform/pages:test:       Tests  6 passed (6)
+@platform/pages:test:    Start at  15:14:53
+@platform/pages:test:    Duration  11.05s (transform 12.78s, setup 0ms, collect 16.03s, tests 56ms, environment 1ms, prepare 3.55s)
+@platform/pages:test: 
+@platform/orders:test: cache hit, replaying logs 4670d9e92c9b8578
+@platform/orders:test: $ vitest run
+@platform/orders:test: 
+@platform/orders:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/orders
+@platform/orders:test: 
+@platform/orders:test:  ✓ src/domain/value-objects/value-objects.test.ts (3 tests) 10ms
+@platform/orders:test:  ✓ src/domain/order.test.ts (5 tests) 27ms
+@platform/orders:test:  ✓ src/interfaces/payment-captured.consumer.test.ts (4 tests) 44ms
+@platform/orders:test:  ↓ src/infrastructure/prisma-order-repository.integration.test.ts (3 tests | 3 skipped)
+@platform/orders:test:  ✓ src/application/get-order.use-case.test.ts (2 tests) 33ms
+@platform/orders:test:  ✓ src/orders.e2e.test.ts (6 tests) 77ms
+@platform/orders:test: 
+@platform/orders:test:  Test Files  5 passed | 1 skipped (6)
+@platform/orders:test:       Tests  20 passed | 3 skipped (23)
+@platform/orders:test:    Start at  15:15:27
+@platform/orders:test:    Duration  5.92s (transform 12.87s, setup 0ms, collect 24.46s, tests 191ms, environment 2ms, prepare 3.80s)
+@platform/orders:test: 
+@platform/automation:test: cache hit, replaying logs 381a4f8d192a3d2e
+@platform/automation:test: $ vitest run
+@platform/automation:test: 
+@platform/automation:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/automation
+@platform/automation:test: 
+@platform/automation:test:  ✓ src/domain/automation-workflow.test.ts (4 tests) 22ms
+@platform/automation:test:  ✓ src/automation.e2e.test.ts (3 tests) 57ms
+@platform/automation:test: 
+@platform/automation:test:  Test Files  2 passed (2)
+@platform/automation:test:       Tests  7 passed (7)
+@platform/automation:test:    Start at  15:14:56
+@platform/automation:test:    Duration  8.35s (transform 8.22s, setup 0ms, collect 11.45s, tests 78ms, environment 1ms, prepare 887ms)
+@platform/automation:test: 
+@platform/collector:test: cache hit, replaying logs 4c7a047781440dae
+@platform/collector:test: $ vitest run
+@platform/collector:test: 
+@platform/collector:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/apps/collector
+@platform/collector:test: 
+@platform/collector:test:  ✓ src/collector-endpoint.test.ts (13 tests) 34ms
+@platform/collector:test: 
+@platform/collector:test:  Test Files  1 passed (1)
+@platform/collector:test:       Tests  13 passed (13)
+@platform/licensing:test: cache hit, replaying logs 38881f0f6b57cbe3
+@platform/collector:test:    Start at  22:03:19
+@platform/collector:test:    Duration  8.69s (transform 6.77s, setup 0ms, collect 7.08s, tests 34ms, environment 0ms, prepare 882ms)
+@platform/collector:test: 
+@platform/licensing:test: $ vitest run
+@platform/licensing:test: 
+@platform/licensing:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/services/licensing
+@platform/licensing:test: 
+@platform/licensing:test:  ✓ src/domain/licensing.test.ts (8 tests) 43ms
+@platform/licensing:test:  ✓ src/licensing.e2e.test.ts (2 tests) 43ms
+@platform/licensing:test: 
+@platform/licensing:test:  Test Files  2 passed (2)
+@platform/licensing:test:       Tests  10 passed (10)
+@platform/licensing:test:    Start at  15:15:45
+@platform/licensing:test:    Duration  8.44s (transform 10.02s, setup 0ms, collect 13.12s, tests 86ms, environment 1ms, prepare 595ms)
+@platform/licensing:test: 
+@platform/admin:test: cache hit, replaying logs 0c9fb16c6ea06fad
+@platform/runtime:test: cache hit, replaying logs c5b48ff0596a7d0b
+@platform/admin:test: $ vitest run
+@platform/admin:test: 
+@platform/admin:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/apps/admin
+@platform/admin:test: 
+@platform/admin:test:  ✓ src/admin.e2e.test.ts (11 tests) 150ms
+@platform/admin:test: stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > creates an account through transport → guard → facade → use case → domain (201)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.048Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/accounts","status":201,"requestId":"a344291e-6866-4615-b0a1-65def0aa67e2-38","correlationId":"a344291e-6866-4615-b0a1-65def0aa67e2-38","tenantId":"t-1","durationMs":20}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > rejects an invalid body at the zod boundary (422)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.056Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/accounts","status":422,"requestId":"0be1d8c3-8778-4c52-9afb-7a93506489b1-40","correlationId":"0be1d8c3-8778-4c52-9afb-7a93506489b1-40","tenantId":"t-1","durationMs":4}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > places and refunds an order through transport → facade → use case → domain
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.047Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/orders","status":201,"requestId":"2963ec82-11f7-4b27-914a-6acecbf9e7d8-38","correlationId":"2963ec82-11f7-4b27-914a-6acecbf9e7d8-38","tenantId":"t-1","durationMs":20}
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.052Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/orders/e4a75a53-ab6a-419e-a831-71308b42d368-41/refund","status":409,"requestId":"cb9edc70-bd75-4e57-a7cd-dd2e1e236367-43","correlationId":"cb9edc70-bd75-4e57-a7cd-dd2e1e236367-43","tenantId":"t-1","durationMs":2}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > lists products through the read query (transport → facade → use case → repository)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.056Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/products","status":200,"requestId":"a653657b-1fe4-41e5-9143-8fb1b36a49f9-45","correlationId":"a653657b-1fe4-41e5-9143-8fb1b36a49f9-45","tenantId":"t-1","durationMs":1}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > requires authentication (401)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.058Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/accounts","status":401,"requestId":"0ba68b7f-3aae-4914-80c9-68fe86deaa14-41","correlationId":"0ba68b7f-3aae-4914-80c9-68fe86deaa14-41","tenantId":null,"durationMs":1}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > rejects invalid bodies at the boundary with 422 field issues (zod)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.061Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/orders","status":422,"requestId":"68e0b7d2-4633-4e15-b104-f255954e26c0-46","correlationId":"68e0b7d2-4633-4e15-b104-f255954e26c0-46","tenantId":"t-1","durationMs":4}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > requires authentication and a tenant
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.064Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/orders","status":401,"requestId":"41859986-8c25-457e-a37e-f714c048baf3-47","correlationId":"41859986-8c25-457e-a37e-f714c048baf3-47","tenantId":null,"durationMs":1}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > posts a balanced manual adjustment (201) and rejects an unbalanced one (409)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.065Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/journals","status":201,"requestId":"7276cc79-371b-44cc-9047-214f99a3db68-42","correlationId":"7276cc79-371b-44cc-9047-214f99a3db68-42","tenantId":"t-1","durationMs":5}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > posts a balanced manual adjustment (201) and rejects an unbalanced one (409)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.069Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/journals","status":409,"requestId":"4e403549-8509-4870-8ef5-7db39f8ab2eb-45","correlationId":"4e403549-8509-4870-8ef5-7db39f8ab2eb-45","tenantId":"t-1","durationMs":3}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > requires authentication and a tenant
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.066Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/orders","status":403,"requestId":"9e430407-c72c-4680-b531-8d139df45f0c-48","correlationId":"9e430407-c72c-4680-b531-8d139df45f0c-48","tenantId":null,"durationMs":2}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > serves the frozen admin UI prototype unauthenticated at /admin
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.068Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/admin","status":200,"requestId":"163418e9-b75b-46e8-ad72-68dd5d9b5788-49","correlationId":"163418e9-b75b-46e8-ad72-68dd5d9b5788-49","tenantId":null,"durationMs":1}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Admin HTTP API (end to end, in-process) > publishes the OpenAPI document for the versioned admin surface
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.107Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/openapi.json","status":200,"requestId":"4ba2805a-e6b2-4d95-81ab-b35e8ab64342-50","correlationId":"4ba2805a-e6b2-4d95-81ab-b35e8ab64342-50","tenantId":null,"durationMs":37}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > platform boots + health > liveness
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.039Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/healthz","status":200,"requestId":"44d91de8-e724-49fd-b283-d9a440098e0b-38","correlationId":"44d91de8-e724-49fd-b283-d9a440098e0b-38","tenantId":null,"durationMs":11}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > platform boots + health > readiness (honestly reports its own composed health checks)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.045Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/readyz","status":200,"requestId":"74ff4d46-cc6b-4436-be16-0d202ac9a44f-39","correlationId":"74ff4d46-cc6b-4436-be16-0d202ac9a44f-39","tenantId":null,"durationMs":1}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > platform boots + health > metrics
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.048Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/metrics","status":200,"requestId":"ecbbccdf-3af7-4cf7-955b-70c2b69cf462-40","correlationId":"ecbbccdf-3af7-4cf7-955b-70c2b69cf462-40","tenantId":null,"durationMs":0}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > platform boots + health > OpenAPI docs + spec
+@platform/runtime:test: $ vitest run
+@platform/runtime:test: 
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.049Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/docs","status":200,"requestId":"bbc06aeb-8476-4280-858d-ec7f81792e87-41","correlationId":"bbc06aeb-8476-4280-858d-ec7f81792e87-41","tenantId":null,"durationMs":1}
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.089Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/openapi.json","status":200,"requestId":"254e850f-7f58-4b65-9c5e-5f162025c210-42","correlationId":"254e850f-7f58-4b65-9c5e-5f162025c210-42","tenantId":null,"durationMs":39}
+@platform/runtime:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/apps/runtime
+@platform/runtime:test: 
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > platform boots + health > frozen admin UI is reachable, unauthenticated
+@platform/runtime:test:  ✓ src/tracking/tracking-runtime.test.ts (13 tests) 31ms
+@platform/runtime:test:  ✓ src/tracking/tracking-activation.test.ts (30 tests) 209ms
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.091Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/admin","status":200,"requestId":"03daa61c-3868-4c13-b1e6-68e98b3bbb25-43","correlationId":"03daa61c-3868-4c13-b1e6-68e98b3bbb25-43","tenantId":null,"durationMs":1}
+@platform/admin:test: 
+@platform/runtime:test:  ✓ src/entitlement/entitlement-wiring.test.ts (6 tests) 142ms
+@platform/runtime:test:  ✓ src/security/resilience.test.ts (9 tests) 38ms
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > JWT / auth works > rejects a missing bearer token
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.095Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/products","status":401,"requestId":"b833c731-ad75-4fe2-ae2e-0aaecabc5f8e-44","correlationId":"b833c731-ad75-4fe2-ae2e-0aaecabc5f8e-44","tenantId":null,"durationMs":2}
+@platform/runtime:test:  ✓ src/security/hsm-providers.test.ts (3 tests) 15ms
+@platform/runtime:test:  ✓ src/security/edge-zero-trust.test.ts (5 tests) 16ms
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > JWT / auth works > rejects an invalid bearer token
+@platform/runtime:test:  ✓ src/security/edge-middleware.test.ts (6 tests) 20ms
+@platform/runtime:test:  ✓ src/security/kms-providers.test.ts (5 tests) 26ms
+@platform/runtime:test:  ✓ src/security/wire-security-providers.test.ts (7 tests) 37ms
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.097Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/products","status":401,"requestId":"9fc8c783-a84c-4ecc-83e3-d26bb7ad39bd-45","correlationId":"9fc8c783-a84c-4ecc-83e3-d26bb7ad39bd-45","tenantId":null,"durationMs":1}
+@platform/admin:test: 
+@platform/runtime:test:  ✓ src/security/threat-providers.test.ts (12 tests) 66ms
+@platform/runtime:test:  ✓ src/security/security-context-propagation.test.ts (6 tests) 11ms
+@platform/runtime:test:  ✓ src/notifications/shipment-shipped.consumer.test.ts (2 tests) 41ms
+@platform/runtime:test:  ✓ src/security/security-telemetry-otel.test.ts (2 tests) 14ms
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > JWT / auth works > accepts a valid bearer token + tenant
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.101Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/products","status":200,"requestId":"49775262-b2a0-485f-bf84-ca918129dc87-46","correlationId":"49775262-b2a0-485f-bf84-ca918129dc87-46","tenantId":"tenant-local","durationMs":3}
+@platform/runtime:test:  ✓ src/security/security-instrumentation.test.ts (3 tests) 27ms
+@platform/runtime:test: stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > ALLOWS a human carrying only a Kratos sid — the mirror is established on first sight
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > read routes resolve (Catalog/Pricing/Inventory) > product list loads
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.001Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.103Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/products","status":200,"requestId":"3f445852-5258-4044-b600-c1bb13b5cc4f-47","correlationId":"3f445852-5258-4044-b600-c1bb13b5cc4f-47","tenantId":"tenant-local","durationMs":1}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > is the missing half: the same request without a federator fails closed (P2.0.2 behaviour)
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > read routes resolve (Catalog/Pricing/Inventory) > category list loads
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.105Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/categories","status":200,"requestId":"e4fa8b03-e7fc-43b4-b849-8a4b7b83eba8-48","correlationId":"e4fa8b03-e7fc-43b4-b849-8a4b7b83eba8-48","tenantId":"tenant-local","durationMs":1}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.028Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > federates idempotently — repeated requests reuse the one mirror, they do not mint sessions
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.034Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > refuses to resurrect a REVOKED mirror — revocation actually holds against a replayed sid
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.042Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/runtime:test: 
+@platform/runtime:test: stderr | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > refuses to resurrect a REVOKED mirror — revocation actually holds against a replayed sid
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.047Z","level":"warn","scope":"app","msg":"session federation refused; evaluating without a session","principalId":"user-human-1","reason":"External session is no longer valid (revoked)"}
+@platform/runtime:test: 
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > read routes resolve (Catalog/Pricing/Inventory) > collection list loads
+@platform/runtime:test: stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > never re-binds a sid to a different principal (session-fixation defence)
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.053Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.107Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/collections","status":200,"requestId":"a248c4a0-0df7-469c-8841-5b1e61627608-49","correlationId":"a248c4a0-0df7-469c-8841-5b1e61627608-49","tenantId":"tenant-local","durationMs":1}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > read routes resolve (Catalog/Pricing/Inventory) > pricing resolves
+@platform/runtime:test: 
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.109Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/prices","status":200,"requestId":"f738d0a8-a5e7-4781-958e-70936e66c6ac-50","correlationId":"f738d0a8-a5e7-4781-958e-70936e66c6ac-50","tenantId":"tenant-local","durationMs":1}
+@platform/runtime:test: stderr | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > never re-binds a sid to a different principal (session-fixation defence)
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.058Z","level":"warn","scope":"app","msg":"session federation refused; evaluating without a session","principalId":"user-human-2","reason":"External session is bound to a different principal"}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > read routes resolve (Catalog/Pricing/Inventory) > inventory resolves
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/security/session-federation.integration.test.ts > P2.0.3 external session federation — human zero-trust enforcement > refuses federation for an unprovisioned principal (no principal ⇒ no session ⇒ deny)
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.063Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.110Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/inventory","status":200,"requestId":"57f11e82-dd41-46cd-89d0-0f95a6dffb71-51","correlationId":"57f11e82-dd41-46cd-89d0-0f95a6dffb71-51","tenantId":"tenant-local","durationMs":1}
+@platform/admin:test: 
+@platform/runtime:test: 
+@platform/runtime:test:  ✓ src/security/session-federation.integration.test.ts (6 tests) 105ms
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > feature flags list
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.112Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/feature-flags","status":200,"requestId":"e50dd7d3-0be6-4edb-a368-ff86a58eafa1-52","correlationId":"e50dd7d3-0be6-4edb-a368-ff86a58eafa1-52","tenantId":"tenant-local","durationMs":1}
+@platform/runtime:test: stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > provisions a Security Principal + role from Identity events (blocker A/D/E)
+@platform/runtime:test: {"ts":"2026-07-26T12:16:11.998Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > feature registry catalog
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > ALLOWS an authenticated request through the guard: full chain, WORM-audited (blocker C/H)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.114Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/feature-registry/features","status":200,"requestId":"76d279c1-747c-44fa-b4ee-c0ea7d42abbb-53","correlationId":"76d279c1-747c-44fa-b4ee-c0ea7d42abbb-53","tenantId":"tenant-local","durationMs":1}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > feature registry validation report
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.117Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/feature-registry/validation","status":200,"requestId":"22292da1-0e08-42f6-8c48-a835de069732-54","correlationId":"22292da1-0e08-42f6-8c48-a835de069732-54","tenantId":"tenant-local","durationMs":1}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > customer-360 journey state (no data yet ⇒ a valid empty state, not an error)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.119Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/customer-360/journey-state?visitorId=v-1","status":200,"requestId":"1439710b-7b15-45c2-9979-615968db5996-55","correlationId":"1439710b-7b15-45c2-9979-615968db5996-55","tenantId":"tenant-local","durationMs":1}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > security identity overview
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.121Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/security/identity-overview","status":200,"requestId":"46e322ec-ca26-4b6a-8e27-86e6686de22d-56","correlationId":"46e322ec-ca26-4b6a-8e27-86e6686de22d-56","tenantId":"tenant-local","durationMs":1}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.027Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > DENIES when RBAC does not grant the permission (fail-closed)
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > security permission explorer
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.045Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > fails closed for a human principal with no valid session (zero-trust structural gate)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.122Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/security/permission-explorer","status":200,"requestId":"603f877a-e2c9-4b73-b855-91acd8789a34-57","correlationId":"603f877a-e2c9-4b73-b855-91acd8789a34-57","tenantId":"tenant-local","durationMs":1}
+@platform/admin:test: 
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.052Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > steps up (challenge) at elevated risk and blocks at high risk (risk + policy in the chain)
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > newly-exposed read APIs (Phase 8.1 gap closures) > platform KPI snapshot is now a GET (correctness fix)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.124Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/platform/kpis","status":200,"requestId":"7b34b9c2-c913-41c7-8019-54becd2fe5df-58","correlationId":"7b34b9c2-c913-41c7-8019-54becd2fe5df-58","tenantId":"tenant-local","durationMs":1}
+@platform/admin:test: 
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.065Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > disables the Security Principal when Identity deactivates the user (lifecycle sync, D)
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.082Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/security/security-runtime.integration.test.ts > P2.0.2 runtime security — provisioning + zero-trust enforcement chain > re-drives (throws) when a role assignment races ahead of its principal (retry/DLQ, fail-closed)
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — Analytics semantic-layer catalog (read-only) > metric catalog lists the canonical Finance metrics
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.126Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/analytics/metrics","status":200,"requestId":"6fc8ee34-b54e-4e89-a5e3-9c62fade6dbf-59","correlationId":"6fc8ee34-b54e-4e89-a5e3-9c62fade6dbf-59","tenantId":"tenant-local","durationMs":1}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:12.103Z","level":"info","scope":"app","msg":"security baseline provisioned","roles":"platform-admin,platform-service","policy":"platform-baseline","tenant":"tenant-local"}
+@platform/runtime:test: 
+@platform/runtime:test:  ✓ src/security/security-runtime.integration.test.ts (7 tests) 163ms
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — Analytics semantic-layer catalog (read-only) > dimension catalog resolves
+@platform/runtime:test:  ✓ src/security/edge-cache.test.ts (6 tests) 12ms
+@platform/runtime:test:  ✓ src/security/oauth-token.test.ts (2 tests) 10ms
+@platform/runtime:test:  ✓ src/security/aws-sigv4.test.ts (2 tests) 11ms
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.127Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/analytics/dimensions","status":200,"requestId":"8d67ac1d-149e-41dc-a44e-917286037d04-60","correlationId":"8d67ac1d-149e-41dc-a44e-917286037d04-60","tenantId":"tenant-local","durationMs":1}
+@platform/admin:test: 
+@platform/runtime:test:  ✓ src/security/provider-registry.test.ts (4 tests) 15ms
+@platform/runtime:test:  ✓ src/security/security-log-context.test.ts (3 tests) 14ms
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — Analytics semantic-layer catalog (read-only) > still requires auth (analytics catalog is admin-only, unlike the public storefront reads below)
+@platform/runtime:test:  ✓ src/security/wire-security-edge.test.ts (2 tests) 14ms
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.129Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/analytics/metrics","status":401,"requestId":"595ac11f-0ff5-42f7-818f-bda3b64b9604-61","correlationId":"595ac11f-0ff5-42f7-818f-bda3b64b9604-61","tenantId":null,"durationMs":1}
+@platform/runtime:test:  ✓ src/purchase-saga-activities.e2e.test.ts (1 test) 64ms
+@platform/admin:test: 
+@platform/runtime:test:  ✓ src/purchase/purchase-saga-routes.test.ts (4 tests) 83ms
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — public storefront reads (no admin credentials) > product list loads with NO authorization header at all
+@platform/runtime:test: stderr | src/security/wire-security-identity.test.ts > wireSecurityIdentity (H-2 live binding — lazy, no broker/db connection) > is DISABLED locally when the Ory URLs are unset (permissive escape hatch)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.130Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/products","status":200,"requestId":"9150570c-41a2-46b7-86b0-114232846a24-62","correlationId":"9150570c-41a2-46b7-86b0-114232846a24-62","tenantId":"tenant-local","durationMs":1}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:26.432Z","level":"warn","scope":"app","msg":"authorization is permissive: KETO_READ_URL unset and APP_ENV=local"}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — public storefront reads (no admin credentials) > category/collection/price/inventory public reads all resolve unauthenticated
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.131Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/categories","status":200,"requestId":"3ac951e0-726e-40c3-956b-b8efdba91339-63","correlationId":"3ac951e0-726e-40c3-956b-b8efdba91339-63","tenantId":"tenant-local","durationMs":0}
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.133Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/collections","status":200,"requestId":"a9110f8b-cd85-4c5c-a4f1-24309baa3d5a-64","correlationId":"a9110f8b-cd85-4c5c-a4f1-24309baa3d5a-64","tenantId":"tenant-local","durationMs":1}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:26.437Z","level":"warn","scope":"app","msg":"security live identity binding disabled: Ory URLs unset (APP_ENV=local)"}
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.134Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/prices","status":200,"requestId":"217d9263-38b9-4a81-8d3a-083638521668-65","correlationId":"217d9263-38b9-4a81-8d3a-083638521668-65","tenantId":"tenant-local","durationMs":1}
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.135Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/inventory","status":200,"requestId":"e4f07e5e-c03f-4280-ac5f-76dea22effe9-66","correlationId":"e4f07e5e-c03f-4280-ac5f-76dea22effe9-66","tenantId":"tenant-local","durationMs":1}
+@platform/runtime:test: 
+@platform/runtime:test:  ✓ src/security/wire-security-identity.test.ts (3 tests) 372ms
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/smoke.e2e.test.ts > Phase 8.1 smoke suite (end to end, in-process, no live infra) > Phase 9 hardening — public storefront reads (no admin credentials) > still 403s with no tenant header (public skips auth, not tenant resolution)
+@platform/runtime:test: stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > builds the full core graph side-effect-free
+@platform/runtime:test: {"ts":"2026-07-26T12:16:27.856Z","level":"warn","scope":"app","msg":"authorization is permissive: KETO_READ_URL unset and APP_ENV=local"}
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.136Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/public/products","status":403,"requestId":"dc576ed8-154a-48a9-b017-d183b2395943-67","correlationId":"dc576ed8-154a-48a9-b017-d183b2395943-67","tenantId":null,"durationMs":1}
+@platform/admin:test: 
+@platform/runtime:test: 
+@platform/runtime:test: stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > composes the production payment-captured consumer graph (worker slice)
+@platform/admin:test:  ✓ src/http/smoke.e2e.test.ts (26 tests) 1409ms
+@platform/runtime:test: {"ts":"2026-07-26T12:16:27.912Z","level":"warn","scope":"app","msg":"authorization is permissive: KETO_READ_URL unset and APP_ENV=local"}
+@platform/admin:test: stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > serves the trial balance (200) and reports a missing read model (404)
+@platform/runtime:test: 
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.214Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/finance/statements/trial-balance?currency=USD","status":200,"requestId":"9b0506d1-d9ee-48b6-a953-d09251d7e33e-38","correlationId":"9b0506d1-d9ee-48b6-a953-d09251d7e33e-38","tenantId":"t-1","durationMs":2}
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.216Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/finance/read-models/profit/none","status":404,"requestId":"d791ab1f-dc10-4328-ac4d-516fde9fde32-39","correlationId":"d791ab1f-dc10-4328-ac4d-516fde9fde32-39","tenantId":"t-1","durationMs":1}
+@platform/runtime:test: stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry
+@platform/runtime:test: {"ts":"2026-07-26T12:16:27.958Z","level":"warn","scope":"app","msg":"authorization is permissive: KETO_READ_URL unset and APP_ENV=local"}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > queries read models with pagination params (200 empty page) and validates limit (422)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.221Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/finance/read-models?model=profit&limit=10&sort=periodKey&order=asc","status":200,"requestId":"3b4d510a-4ddb-4a85-a7b8-5104ab90ba21-48","correlationId":"3b4d510a-4ddb-4a85-a7b8-5104ab90ba21-48","tenantId":"t-1","durationMs":1}
+@platform/runtime:test: 
+@platform/runtime:test: stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry
+@platform/runtime:test: [ioredis] Unhandled error event: AggregateError: 
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.226Z","level":"info","scope":"app","msg":"http request","method":"GET","path":"/api/v1/finance/read-models?model=profit&limit=9999","status":422,"requestId":"ed5c15e9-b8d2-418f-bc87-fc8346b7ded6-49","correlationId":"ed5c15e9-b8d2-418f-bc87-fc8346b7ded6-49","tenantId":"t-1","durationMs":1}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Identity access HTTP (end to end, in-process) > creates a user + organization, adds a membership, and changes its role (transport → guard → Identity)
+@platform/runtime:test:     at internalConnectMultiple (node:net:1193:18)
+@platform/runtime:test:     at afterConnectMultiple (node:net:1783:7)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.269Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/users","status":201,"requestId":"adf7bfd6-4e74-4a42-97a4-5ae139181486-38","correlationId":"adf7bfd6-4e74-4a42-97a4-5ae139181486-38","tenantId":"t-1","durationMs":5}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Identity access HTTP (end to end, in-process) > creates a user + organization, adds a membership, and changes its role (transport → guard → Identity)
+@platform/runtime:test: 
+@platform/runtime:test: stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.286Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/organizations","status":201,"requestId":"b16682f0-f7a3-4788-9251-5a8fc26c4d6e-41","correlationId":"b16682f0-f7a3-4788-9251-5a8fc26c4d6e-41","tenantId":"t-1","durationMs":16}
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Identity access HTTP (end to end, in-process) > creates a user + organization, adds a membership, and changes its role (transport → guard → Identity)
+@platform/runtime:test: [ioredis] Unhandled error event: AggregateError: 
+@platform/runtime:test:     at internalConnectMultiple (node:net:1193:18)
+@platform/runtime:test:     at afterConnectMultiple (node:net:1783:7)
+@platform/runtime:test: 
+@platform/runtime:test: stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.290Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/memberships","status":201,"requestId":"72a478a0-8a59-4e73-b0c0-aea850492288-44","correlationId":"72a478a0-8a59-4e73-b0c0-aea850492288-44","tenantId":"t-1","durationMs":3}
+@platform/runtime:test: [ioredis] Unhandled error event: AggregateError: 
+@platform/admin:test: 
+@platform/runtime:test:     at internalConnectMultiple (node:net:1193:18)
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Identity access HTTP (end to end, in-process) > creates a user + organization, adds a membership, and changes its role (transport → guard → Identity)
+@platform/runtime:test:     at afterConnectMultiple (node:net:1783:7)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.293Z","level":"info","scope":"app","msg":"http request","method":"PATCH","path":"/api/v1/memberships/99af21eb-1b06-4ac8-9b8c-dd3078b93ce1-45","status":200,"requestId":"b7448b6a-d1fa-49e5-97a3-b9a9db8beb90-47","correlationId":"b7448b6a-d1fa-49e5-97a3-b9a9db8beb90-47","tenantId":"t-1","durationMs":2}
+@platform/runtime:test: 
+@platform/admin:test: 
+@platform/runtime:test: stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Identity access HTTP (end to end, in-process) > rejects an invalid user body at the zod boundary (422) and requires authentication (401)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.296Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/users","status":422,"requestId":"1e1b2047-9266-4224-9a8d-f281b35cca6c-49","correlationId":"1e1b2047-9266-4224-9a8d-f281b35cca6c-49","tenantId":"t-1","durationMs":1}
+@platform/runtime:test: [ioredis] Unhandled error event: AggregateError: 
+@platform/runtime:test:     at internalConnectMultiple (node:net:1193:18)
+@platform/runtime:test:     at afterConnectMultiple (node:net:1783:7)
+@platform/admin:test: 
+@platform/admin:test: stdout | src/http/admin-http.e2e.test.ts > Identity access HTTP (end to end, in-process) > rejects an invalid user body at the zod boundary (422) and requires authentication (401)
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.297Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/users","status":401,"requestId":"a6409bed-b151-4410-9d7d-a907bb3a60eb-50","correlationId":"a6409bed-b151-4410-9d7d-a907bb3a60eb-50","tenantId":null,"durationMs":1}
+@platform/admin:test: 
+@platform/admin:test:  ✓ src/http/admin-http.e2e.test.ts (8 tests) 1572ms
+@platform/admin:test: stdout | src/http/finance-http.e2e.test.ts > Finance Admin HTTP (end to end, in-process) > enforces RBAC at the guard — a denied principal gets 403 and never reaches the use case
+@platform/admin:test: {"ts":"2026-07-26T12:16:32.363Z","level":"info","scope":"app","msg":"http request","method":"POST","path":"/api/v1/finance/accounts","status":403,"requestId":"3628a4c0-fe27-448e-a7f8-dc5317374fc5-38","correlationId":"3628a4c0-fe27-448e-a7f8-dc5317374fc5-38","tenantId":"t-1","durationMs":1}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/module.test.ts > PlatformRuntime (module runtime + boot verification) > verifies then starts modules in dependency order
+@platform/admin:test: 
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.954Z","level":"info","scope":"app","msg":"module started","module":"b","version":"0.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.957Z","level":"info","scope":"app","msg":"module started","module":"a","version":"0.0.0"}
+@platform/admin:test:  ✓ src/http/finance-http.e2e.test.ts (7 tests) 1643ms
+@platform/admin:test: 
+@platform/admin:test:  Test Files  4 passed (4)
+@platform/admin:test:       Tests  52 passed (52)
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.957Z","level":"info","scope":"app","msg":"module started","module":"c","version":"0.0.0"}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/module.test.ts > PlatformRuntime (module runtime + boot verification) > rolls back already-started modules when a later start fails
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.967Z","level":"info","scope":"app","msg":"module started","module":"first","version":"0.0.0"}
+@platform/admin:test:    Start at  15:15:48
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/module.test.ts > PlatformRuntime (module runtime + boot verification) > stops modules in reverse order
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.970Z","level":"info","scope":"app","msg":"module started","module":"a","version":"0.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.970Z","level":"info","scope":"app","msg":"module started","module":"b","version":"0.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.970Z","level":"info","scope":"app","msg":"module stopped","module":"b"}
+@platform/admin:test:    Duration  43.57s (transform 33.82s, setup 0ms, collect 158.01s, tests 4.77s, environment 2ms, prepare 4.34s)
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.971Z","level":"info","scope":"app","msg":"module stopped","module":"a"}
+@platform/admin:test: 
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/module.test.ts > Platform modules (all bounded contexts) > boots every real bounded-context module and registers their health
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.982Z","level":"info","scope":"app","msg":"module started","module":"identity","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.983Z","level":"info","scope":"app","msg":"module started","module":"catalog","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.983Z","level":"info","scope":"app","msg":"module started","module":"inventory","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.983Z","level":"info","scope":"app","msg":"module started","module":"pricing","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"cart","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"checkout","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"orders","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"payments","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"fulfillment","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"shipping","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"returns","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"notifications","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"promotions","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"coupons","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"loyalty","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"wishlist","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"reviews","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"search","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"recommendations","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"reporting","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"feature-flags","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"experimentation","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"automation","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"content","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"localization","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"media","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"seo","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"components","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.984Z","level":"info","scope":"app","msg":"module started","module":"theme","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.985Z","level":"info","scope":"app","msg":"module started","module":"experience","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.985Z","level":"info","scope":"app","msg":"module started","module":"pages","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.985Z","level":"info","scope":"app","msg":"module started","module":"tenancy","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.985Z","level":"info","scope":"app","msg":"module started","module":"licensing","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.985Z","level":"info","scope":"app","msg":"module started","module":"feature-registry","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.985Z","level":"info","scope":"app","msg":"module started","module":"entitlement","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.985Z","level":"info","scope":"app","msg":"module started","module":"platform-console","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.985Z","level":"info","scope":"app","msg":"module started","module":"finance","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.985Z","level":"info","scope":"app","msg":"module started","module":"analytics","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.988Z","level":"info","scope":"app","msg":"module started","module":"security","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.988Z","level":"info","scope":"app","msg":"module started","module":"tracking","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.988Z","level":"info","scope":"app","msg":"module started","module":"customer360","version":"0.1.0"}
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/module.test.ts > Platform modules (all bounded contexts) > produces startup diagnostics
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"identity","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"catalog","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"inventory","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"pricing","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"cart","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"checkout","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"orders","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"payments","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"fulfillment","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"shipping","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"returns","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"notifications","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"promotions","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"coupons","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"loyalty","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"wishlist","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"reviews","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"search","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"recommendations","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"reporting","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.996Z","level":"info","scope":"app","msg":"module started","module":"feature-flags","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"experimentation","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"automation","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"content","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"localization","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"media","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"seo","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"components","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"theme","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"experience","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"pages","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"tenancy","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"licensing","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"feature-registry","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"entitlement","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"platform-console","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"finance","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"analytics","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"security","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"tracking","version":"1.0.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.997Z","level":"info","scope":"app","msg":"module started","module":"customer360","version":"0.1.0"}
+@platform/runtime:test: {"ts":"2026-07-26T12:16:29.998Z","level":"info","scope":"app","msg":"runtime startup diagnostics","node":"v24.15.0","appEnv":"local","modules":"identity@1.0.0 (started), catalog@1.0.0 (started), inventory@1.0.0 (started), pricing@1.0.0 (started), cart@1.0.0 (started), checkout@1.0.0 (started), orders@1.0.0 (started), payments@1.0.0 (started), fulfillment@1.0.0 (started), shipping@1.0.0 (started), returns@1.0.0 (started), notifications@1.0.0 (started), promotions@1.0.0 (started), coupons@1.0.0 (started), loyalty@1.0.0 (started), wishlist@1.0.0 (started), reviews@1.0.0 (started), search@1.0.0 (started), recommendations@1.0.0 (started), reporting@1.0.0 (started), feature-flags@1.0.0 (started), experimentation@1.0.0 (started), automation@1.0.0 (started), content@1.0.0 (started), localization@1.0.0 (started), media@1.0.0 (started), seo@1.0.0 (started), components@1.0.0 (started), theme@1.0.0 (started), experience@1.0.0 (started), pages@1.0.0 (started), tenancy@1.0.0 (started), licensing@1.0.0 (started), feature-registry@1.0.0 (started), entitlement@1.0.0 (started), platform-console@1.0.0 (started), finance@1.0.0 (started), analytics@1.0.0 (started), security@1.0.0 (started), tracking@1.0.0 (started), customer360@0.1.0 (started)"}
+@platform/runtime:test: 
+@platform/runtime:test:  ✓ src/module.test.ts (12 tests) 56ms
+@platform/runtime:test: stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry
+@platform/runtime:test: [ioredis] Unhandled error event: AggregateError: 
+@platform/runtime:test:     at internalConnectMultiple (node:net:1193:18)
+@platform/runtime:test:     at afterConnectMultiple (node:net:1783:7)
+@platform/runtime:test: 
+@platform/runtime:test:  ✓ src/platform.smoke.test.ts (4 tests) 14ms
+@platform/runtime:test: stderr | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry
+@platform/runtime:test: [ioredis] Unhandled error event: AggregateError: 
+@platform/runtime:test:     at internalConnectMultiple (node:net:1193:18)
+@platform/runtime:test:     at afterConnectMultiple (node:net:1783:7)
+@platform/runtime:test: 
+@platform/runtime:test: stdout | src/composition.test.ts > composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry
+@platform/runtime:test: prisma:error 
+@platform/runtime:test: Invalid `prisma.$queryRawUnsafe()` invocation:
+@platform/runtime:test: 
+@platform/runtime:test: 
+@platform/runtime:test: Can't reach database server at `localhost:5432`
+@platform/runtime:test: 
+@platform/runtime:test: Please make sure your database server is running at `localhost:5432`.
+@platform/runtime:test: stderr | src/composition.test.ts > scheduler jobs > defines the outbox-prune job and the loop respects the distributed lock
+@platform/runtime:test: {"ts":"2026-07-26T12:16:32.202Z","level":"warn","scope":"app","msg":"authorization is permissive: KETO_READ_URL unset and APP_ENV=local"}
+@platform/runtime:test: 
+@platform/runtime:test: 
+@platform/runtime:test:  ✓ src/composition.test.ts (8 tests) 4409ms
+@platform/runtime:test:    ✓ composition root (lazy clients — graph builds without any Docker runtime) > registers postgres + redis health checks on the core registry 4244ms
+@platform/runtime:test: 
+@platform/runtime:test:  Test Files  28 passed (28)
+@platform/runtime:test:       Tests  173 passed (173)
+@platform/runtime:test:    Start at  15:15:49
+@platform/runtime:test:    Duration  43.24s (transform 84.90s, setup 0ms, collect 312.96s, tests 6.04s, environment 11ms, prepare 11.71s)
+@platform/runtime:test: 
+@platform/governance:test: $ vitest run
+@platform/governance:test: 
+@platform/governance:test:  RUN  v2.1.9 C:/Users/abdoh/Claude code/Git/lumo-platform/scripts/governance
+@platform/governance:test: 
+@platform/governance:test:  ✓ no-direct-vendor-tracking.test.mjs (35 tests) 1665ms
+@platform/governance:test:    ✓ FF-TRACK-01: the repository is currently clean > finds no direct vendor tracking anywhere 1125ms
+@platform/governance:test:  ✓ api-stability.test.mjs (18 tests) 86059ms
+@platform/governance:test:    ✓ FF-API-01: the baseline covers the real surface > does not guard `receiveAndDeliver` — it is internal to the Tracking Runtime 18119ms
+@platform/governance:test:    ✓ FF-API-01: removing any exported symbol is a breach > reports a breach for every single export in the baseline 12720ms
+@platform/governance:test:    ✓ FF-API-01: the additive-only contract is preserved > does not treat a reordered interface as a change 21692ms
+@platform/governance:test:    ✓ FF-API-01: the legacy baseline format is refused, not silently ignored > flags a package still stored as a bare array of names 18163ms
+@platform/governance:test:    ✓ FF-API-01: the extractor itself works against the real repository > is deterministic across runs 15306ms
+@platform/governance:test:  ✓ architecture-layering.test.mjs (33 tests) 307424ms
+@platform/governance:test:    ✓ FF-ARCH-10: Browser SDK must never import Runtime/Execution/Registry/Replay/Delivery > fails when browser/ imports runtime/, and passes once removed 11650ms
+@platform/governance:test:    ✓ FF-ARCH-10: Browser SDK must never import Runtime/Execution/Registry/Replay/Delivery > fails when browser/ imports definitions/ (Registry) 3266ms
+@platform/governance:test:    ✓ FF-ARCH-11: Collector must never import Browser SDK > fails when collector/ imports browser/, and passes once removed 7986ms
+@platform/governance:test:    ✓ FF-ARCH-12: Execution Runtime must never import Browser SDK > fails when execution/ imports browser/, and passes once removed 10147ms
+@platform/governance:test:    ✓ FF-ARCH-13: Delivery Runtime must never import Collector or Browser SDK > fails when runtime/ imports collector/, and passes once removed 12588ms
+@platform/governance:test:    ✓ FF-ARCH-13: Delivery Runtime must never import Collector or Browser SDK > fails when runtime/ imports browser/ 3251ms
+@platform/governance:test:    ✓ FF-ARCH-13: Delivery Runtime must never import Collector or Browser SDK > still permits the one legitimate exception: runtime/ importing execution/ 3308ms
+@platform/governance:test:    ✓ FF-ARCH-14: CDP must never import Browser SDK, Collector or Delivery Runtime (deep-import half) > fails when a file under packages/cdp/ deep-imports tracking's browser/, and passes once removed 7528ms
+@platform/governance:test:    ✓ FF-ARCH-14/15: CDP boundary via the @platform/tracking barrel (symbol-level half) > passes with no CDP package present (nothing to check yet) 1022ms
+@platform/governance:test:    ✓ FF-ARCH-14/15: CDP boundary via the @platform/tracking barrel (symbol-level half) > fails FF-ARCH-14 when CDP names a Browser-SDK-originating export from the barrel, and passes once removed 1741ms
+@platform/governance:test:    ✓ FF-ARCH-14/15: CDP boundary via the @platform/tracking barrel (symbol-level half) > fails FF-ARCH-14 when CDP names a Collector-originating export (`collect`) 468ms
+@platform/governance:test:    ✓ FF-ARCH-14/15: CDP boundary via the @platform/tracking barrel (symbol-level half) > fails FF-ARCH-14 when CDP names a Delivery-Runtime-originating export (`ingestTrackingEvent`) 503ms
+@platform/governance:test:    ✓ FF-ARCH-14/15: CDP boundary via the @platform/tracking barrel (symbol-level half) > does NOT fail FF-ARCH-14 for a name that does not originate from browser/collector/runtime 598ms
+@platform/governance:test:    ✓ FF-ARCH-14/15: CDP boundary via the @platform/tracking barrel (symbol-level half) > fails FF-ARCH-15 when CDP names an Execution-Runtime-originating export (`execute`) 1616ms
+@platform/governance:test:    ✓ FF-ARCH-14/15: CDP boundary via the @platform/tracking barrel (symbol-level half) > flags a namespace import of the whole barrel as unverifiable rather than silently passing it 453ms
+@platform/governance:test:    ✓ FF-ARCH-15: no package may bypass the Execution Runtime (shortcut closure) > fails when browser/ imports collector/ directly 8096ms
+@platform/governance:test:    ✓ FF-ARCH-15: no package may bypass the Execution Runtime (shortcut closure) > fails when collector/ imports execution/ or runtime/ directly (skipping nothing legitimate) 14332ms
+@platform/governance:test:    ✓ FF-ARCH-15: no package may bypass the Execution Runtime (shortcut closure) > fails when execution/ imports collector/ or runtime/ directly (the reverse of the one allowed edge) 13227ms
+@platform/governance:test:    ✓ FF-ARCH-15: no package may bypass the Execution Runtime (shortcut closure) > fails when packages/cdp/ deep-imports execution/, and passes once removed 9504ms
+@platform/governance:test:    ✓ FF-ARCH-15: no package may bypass the Execution Runtime (shortcut closure) > fails when anything in tracking/ imports packages/cdp/ (the terminal-consumer direction), and passes once removed 7719ms
+@platform/governance:test:    ✓ FF-ARCH-16: Layer Cycle Detection > reports no cycle in the clean repository 21950ms
+@platform/governance:test:    ✓ FF-ARCH-16: Layer Cycle Detection > detects a cycle distributed across four DIFFERENT files (no single file-level cycle exists), reports the full layer chain, and clears once removed 42095ms
+@platform/governance:test:    ✓ FF-ARCH-16: Layer Cycle Detection > still detects the cycle when the closing hop is hidden behind the @platform/tracking barrel (alias import -> root index.ts -> `export * from "./browser"` -> the browser area barrel) 46284ms
+@platform/governance:test:    ✓ FF-ARCH-17: Friend Package Protection (path-level half, .dependency-cruiser.cjs) > fails when a DIFFERENT package deep-imports another package's src/internal/ directory, and passes once removed 11064ms
+@platform/governance:test:    ✓ FF-ARCH-17: Friend Package Protection (path-level half, .dependency-cruiser.cjs) > permits a package importing its OWN internal/ directory (same-package exemption) 3035ms
+@platform/governance:test:    ✓ FF-ARCH-17: Friend Package Protection (path-level half, .dependency-cruiser.cjs) > fails for `private/` and `implementation/` too, both directly under src/ and one directory deeper 10887ms
+@platform/governance:test:    ✓ FF-ARCH-17 (specifier-level half): @platform/<pkg>/internal alias imports > passes with no such import present 974ms
+@platform/governance:test:    ✓ FF-ARCH-17 (specifier-level half): @platform/<pkg>/internal alias imports > fails when a file imports @platform/<pkg>/internal, and passes once removed 1220ms
+@platform/governance:test:    ✓ FF-ARCH-17 (specifier-level half): @platform/<pkg>/internal alias imports > fails for the two-level alias form (@platform/<pkg>/<area>/internal) and for a private/ subpath 2224ms
+@platform/governance:test:    ✓ FF-ARCH-17 (specifier-level half): @platform/<pkg>/internal alias imports > does NOT flag a package importing its OWN alias internal subpath (self-reference exemption) 590ms
+@platform/governance:test:    ✓ FF-ARCH-17 (specifier-level half): @platform/<pkg>/internal alias imports > does NOT flag the legitimate public barrel import (no internal/private/implementation segment) 525ms
+@platform/governance:test:    ✓ FF-ARCH-10..17: the repository is currently clean > the full architecture gate passes with no fixtures present 20479ms
+@platform/governance:test:    ✓ FF-ARCH-10..17: the repository is currently clean > FF-ARCH-16 and FF-ARCH-17's governance-level checks also report nothing with no fixtures present 27082ms
+@platform/governance:test: 
+@platform/governance:test:  Test Files  3 passed (3)
+@platform/governance:test:       Tests  86 passed (86)
+@platform/governance:test:    Start at  15:50:32
+@platform/governance:test:    Duration  308.83s (transform 454ms, setup 0ms, collect 22.62s, tests 395.15s, environment 2ms, prepare 1.07s)
+@platform/governance:test: 
+
+ Tasks:    77 successful, 77 total
+Cached:    76 cached, 77 total
+  Time:    5m12.611s 
+

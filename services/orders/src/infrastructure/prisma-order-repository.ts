@@ -41,7 +41,7 @@ export class PrismaOrderRepository implements OrderRepository {
     } else {
       const updated = await client.order.updateMany({
         where: { id: order.id.toString(), tenantId, version: order.version },
-        data: { version: { increment: 1 } },
+        data: { ...OrderMapper.toOrderUpdate(order), version: { increment: 1 } },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(

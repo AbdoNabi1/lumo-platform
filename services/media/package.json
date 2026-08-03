@@ -22,6 +22,7 @@
     "@platform/domain-events": "workspace:*",
     "@platform/messaging": "workspace:*",
     "@platform/repository": "workspace:*",
+    "@platform/storage": "workspace:*",
     "@platform/types": "workspace:*",
     "@platform/utils": "workspace:*"
   },

@@ -18,6 +18,7 @@ function wire() {
     serializer: new InMemoryEventSerializer(),
     idGenerator: sequentialIds(),
     clock,
+    appEnv: "local",
   });
 }
 
@@ -66,12 +67,15 @@ describe("admin wiring (end to end)", () => {
       (await admin.pricing.createPriceList(staff, { name: "Retail", currency: "USD" })).status,
     ).toBe(201);
 
-    // Events from every context flow through the aggregated outbox drain.
+    // Events from every context flow through the aggregated outbox drain. Catalog now also emits
+    // `product.created` (on create) and `category.created` (Sprint 1) alongside `product.published`.
     const published = await admin.drainOutbox();
-    expect(published).toBe(4); // product.published + inventory.adjusted + customer.registered + order.placed
+    expect(published).toBe(6);
     expect(admin.deliveredEventTypes).toEqual(
       expect.arrayContaining([
+        "catalog.product.created",
         "catalog.product.published",
+        "catalog.category.created",
         "inventory.inventory_item.adjusted",
         "identity.customer.registered",
         "orders.order.placed",
@@ -112,6 +116,7 @@ describe("admin wiring (end to end)", () => {
       idGenerator: sequentialIds(),
       clock,
       accessControl: { authorize: async () => false },
+      appEnv: "local",
     });
 
     const response = await admin.orders.refundOrder(staff, { orderId: "o-1" });
@@ -149,5 +154,38 @@ describe("admin wiring (end to end)", () => {
         occurredAt: "2026-06-30T00:00:00.000Z",
       },
     ]);
+  });
+});
+
+describe("wireAdmin — fail-loud accessControl/auditTrail (Phase 9 hardening)", () => {
+  const baseDeps = { serializer: new InMemoryEventSerializer(), idGenerator: sequentialIds(), clock };
+
+  it("throws when neither accessControl nor auditTrail nor appEnv is supplied (omission is the strict case)", () => {
+    expect(() => wireAdmin(baseDeps)).toThrow(/accessControl.*auditTrail/);
+  });
+
+  it("throws when appEnv is a deployed environment but accessControl/auditTrail are still missing", () => {
+    expect(() => wireAdmin({ ...baseDeps, appEnv: "production" })).toThrow(/accessControl.*auditTrail/);
+  });
+
+  it("throws when only ONE of the two is supplied outside local", () => {
+    expect(() =>
+      wireAdmin({ ...baseDeps, appEnv: "staging", accessControl: { authorize: async () => true } }),
+    ).toThrow(/accessControl.*auditTrail/);
+  });
+
+  it("does NOT throw when appEnv is explicitly local, preserving the permissive dev/test default", () => {
+    expect(() => wireAdmin({ ...baseDeps, appEnv: "local" })).not.toThrow();
+  });
+
+  it("does NOT throw outside local when both are supplied explicitly", () => {
+    expect(() =>
+      wireAdmin({
+        ...baseDeps,
+        appEnv: "production",
+        accessControl: { authorize: async () => true },
+        auditTrail: new InMemoryAuditTrail(),
+      }),
+    ).not.toThrow();
   });
 });

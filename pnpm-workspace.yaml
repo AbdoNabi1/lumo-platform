@@ -2,6 +2,12 @@ packages:
   - "apps/*"
   - "packages/*"
   - "services/*"
+  # The governance tooling is a workspace member so its regression suite runs under `pnpm test` with
+  # everything else. A fitness function that is not itself tested is an assertion, not a guarantee —
+  # FF-API-01 passed for months while protecting 9 of packages/tracking's 333 exports, and no test
+  # existed that would have noticed. Note `lib.mjs#workspacePackages` scans only apps/packages/services,
+  # so adding this does not make the governance checks recurse onto themselves.
+  - "scripts/governance"
 
 # Approve build scripts for these trusted dependencies. pnpm sandboxes dependency
 # build scripts by default; these are required to run (Prisma query engine, esbuild

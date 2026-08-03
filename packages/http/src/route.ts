@@ -27,10 +27,21 @@ export interface RouteDefinition<TBody = unknown, TParams = unknown, TQuery = un
   readonly path: string;
   /** API version — becomes the `/api/v<n>` prefix and the OpenAPI tag group. */
   readonly version: 1;
-  /** Required permission (`"<module>:<action>"`); enforced via the injected guard (ADR-0007/0009). */
+  /** Required permission (`"<module>:<action>"`); enforced via the injected guard (ADR-0007/0009).
+   * Advisory-only (OpenAPI tagging) when {@link public} is `true` — a public route runs no guard. */
   readonly permission: Permission;
   /** Idempotency-key support for unsafe methods (Sprint 2.3 store; replay via cache). */
   readonly idempotent?: boolean;
+  /**
+   * Phase 9 hardening (public storefront reads): when `true`, the route skips authentication and
+   * the permission guard entirely — anonymous traffic is accepted, resolved to a fixed `customer`
+   * principal (`id: "public"`, no roles), and rate-limited per caller IP rather than per principal
+   * (the default per-principal bucket would otherwise let one visitor's traffic throttle every
+   * other visitor of the same tenant). Tenant resolution, validation, and idempotency are
+   * unaffected — this is the same pipeline, not a parallel one. Absent ⇒ existing behavior,
+   * unchanged (authenticated + guarded), for every route defined before this field existed.
+   */
+  readonly public?: boolean;
   readonly summary: string;
   readonly schema: {
     readonly body?: z.ZodType<TBody>;

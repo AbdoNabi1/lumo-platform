@@ -1,6 +1,8 @@
 export { type SecretProvider, BaseSecretProvider } from "./provider";
 export { EnvSecretProvider } from "./env-provider";
 export { ChainedSecretProvider } from "./chained-provider";
+export { EnvelopeCipher, KeyAliasRegistry } from "./envelope";
+export type { KeyWrapCipher, SealedEnvelope } from "./envelope";
 
 import { EnvSecretProvider } from "./env-provider";
 import type { SecretProvider } from "./provider";

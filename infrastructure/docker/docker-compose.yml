@@ -32,6 +32,7 @@ volumes:
   minio-data:
   redpanda-data:
   prometheus-data:
+  alertmanager-data:
   grafana-data:
   loki-data:
   tempo-data:
@@ -327,6 +328,106 @@ services:
       - messaging
       - data
 
+  # ── Identity & workflow plane (Runtime Platform boot) ──────────────────────────────────
+
+  # Ory Keto — authorization decision point (D-048). In-memory DSN (dev); the `permissions`
+  # namespace holds grant tuples. Read API 4466 (KetoAccessControl), write API 4467 (seeding).
+  keto:
+    image: oryd/keto:v0.12.0
+    restart: unless-stopped
+    command: ["serve", "-c", "/home/ory/keto.yml"]
+    volumes:
+      - ./keto/keto.yml:/home/ory/keto.yml:ro
+    ports:
+      - "4466:4466"
+      - "4467:4467"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4466/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 192m
+    networks:
+      - data
+
+  # Ory Kratos — identity/session management (D-048). `serve --dev` auto-migrates the
+  # in-memory DSN and relaxes dev-secret checks. Public 4433 (whoami), admin 4434.
+  kratos:
+    image: oryd/kratos:v1.1.0
+    restart: unless-stopped
+    command: ["serve", "--dev", "--watch-courier", "-c", "/etc/config/kratos/kratos.yml"]
+    volumes:
+      - ./kratos:/etc/config/kratos:ro
+    ports:
+      - "4433:4433"
+      - "4434:4434"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4434/admin/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    networks:
+      - data
+
+  # Temporal — workflow engine. Dev server: in-memory SQLite (no external DB, verified
+  # PostgreSQL untouched). gRPC 7233 (TEMPORAL_ADDRESS), Web UI 8233. --ip 0.0.0.0 to expose.
+  temporal:
+    image: temporalio/temporal:latest
+    restart: unless-stopped
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--log-level", "warn"]
+    ports:
+      - "7233:7233"
+      - "8233:8233"
+    healthcheck:
+      test: ["CMD-SHELL", "temporal operator cluster health --address 127.0.0.1:7233 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    networks:
+      - data
+
+  # Ory Hydra — OAuth2/OIDC server (Identity Platform Phase). The REAL JWKS issuer the runtime's
+  # JwtVerifier verifies against (D-048c). RS256 JWT access tokens; JWKS at :4444/.well-known/jwks.json.
+  # `serve all --dev` allows the http issuer + auto-migrates the in-memory DSN. Public 4444, admin 4445.
+  hydra:
+    image: oryd/hydra:v2.2.0
+    restart: unless-stopped
+    command: ["serve", "all", "--dev", "-c", "/etc/config/hydra/hydra.yml"]
+    environment:
+      # System secret (cookie/token encryption) — Hydra requires >=16 chars. Dev value; NOT a JWKS.
+      SECRETS_SYSTEM: dev-hydra-system-secret-change-me-32
+    volumes:
+      - ./hydra:/etc/config/hydra:ro
+    ports:
+      - "4444:4444"
+      - "4445:4445"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4445/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    networks:
+      - data
+
   # ── Observability plane (infrastructure bootstrap only — application instrumentation is
   #    a later sprint; the collector's OTLP endpoints are the prepared seam) ──────────────
 
@@ -359,6 +460,7 @@ services:
       - --storage.tsdb.retention.time=15d
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro # H-5 recording + alerting rules
       - prometheus-data:/prometheus
     ports:
       - "9090:9090"
@@ -378,6 +480,35 @@ services:
     networks:
       - observability
       - messaging
+      - data # H-5: reach the runtime processes' /metrics (runtime-api / scheduler live on `data`)
+
+  # ── H-5: Alertmanager — routes the alerts.rules.yml alerts (page vs ticket) ────────────────
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    ports:
+      - "9093:9093"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --no-verbose --tries=1 --spider http://localhost:9093/-/healthy || exit 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    networks:
+      - observability
 
   loki:
     image: grafana/loki:3.2.1
@@ -414,6 +545,17 @@ services:
     expose:
       - "3200" # query API (Grafana, observability network only)
       - "4317" # OTLP gRPC from the collector
+    # Phase 9 hardening: this service had no healthcheck at all, which is why grafana's own
+    # depends_on (below) could only use the unconditional list form — `service_healthy` requires
+    # one to exist. Same shape as loki's own healthcheck (Tempo exposes the identical /ready
+    # convention on its HTTP query port).
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3200/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     deploy:
       resources:
         limits:
@@ -424,10 +566,14 @@ services:
   grafana:
     image: grafana/grafana:11.3.1
     restart: unless-stopped
+    # Phase 9 hardening: was the unconditional list form, so Grafana could start (and its
+    # provisioned datasources could be misconfigured against a not-yet-ready backend) before
+    # Prometheus/Loki/Tempo reported healthy. All three now have healthchecks (Tempo's added
+    # above), so this can be a real health-gated wait like every other depends_on in this file.
     depends_on:
-      - prometheus
-      - loki
-      - tempo
+      prometheus: { condition: service_healthy }
+      loki: { condition: service_healthy }
+      tempo: { condition: service_healthy }
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
@@ -477,9 +623,14 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Phase 9 hardening: this previously hardcoded a real personal email + a real-looking password
+    # (a genuine "no hardcoded secrets" violation, not a hypothetical one) instead of a generic
+    # local-only placeholder, unlike every other credential in this file (POSTGRES_PASSWORD=lumo,
+    # CLICKHOUSE_PASSWORD=lumo, MINIO_ROOT_PASSWORD=minioadmin) — none of those are anyone's real
+    # login. Brought in line with that same convention.
     environment:
-      PGADMIN_DEFAULT_EMAIL: abdoheyday@gmail.com
-      PGADMIN_DEFAULT_PASSWORD: Admin11@
+      PGADMIN_DEFAULT_EMAIL: admin@lumo.local
+      PGADMIN_DEFAULT_PASSWORD: lumo-pgadmin-local
       PGADMIN_CONFIG_SERVER_MODE: "False"
     volumes:
       - pgadmin-data:/var/lib/pgadmin

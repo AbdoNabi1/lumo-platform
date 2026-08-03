@@ -1,0 +1,32 @@
+// `experience` schema — Experience (services/experience).
+// The Experience Builder + Layout Engine of the Experience Platform. Owns LAYOUTS only — an Experience carries a
+// Canvas (Sections → Slots → nested ComponentInstances) that references Components (contract), Content (blocks)
+// and Theme (appearance) BY REF. It keeps an append-only ExperienceVersion history (rollback + live editing),
+// supports preview + scheduling, and publishes idempotently. Pages reference a published experience by ref.
+// `source` (manual|ai|marketplace|plugin) and the open `experienceType` are the extension points for future
+// AI/marketplace builders and new surfaces (funnels, blogs, checkout/account/campaign pages) without redesign.
+
+model Experience {
+  id               String    @id @db.Uuid
+  tenantId         String    @map("tenant_id")
+  key              String
+  name             String
+  experienceType   String    @map("experience_type") // storefront|landing|funnel|blog|... (open)
+  themeRef         String?   @map("theme_ref")
+  canvas           Json      @default("{}") // Canvas { sections: [ { slots: [ { instances: [...] } ] } ], breakpoints }
+  status           String // draft|preview|published|archived (domain-enforced)
+  scheduledAt      DateTime? @map("scheduled_at")
+  publishedVersion Int?      @map("published_version")
+  source           String    @default("manual") // manual|ai|marketplace|plugin (extension point)
+  metadata         Json      @default("{}")
+  versions         Json      @default("[]") // append-only ExperienceVersion[] canvas snapshots (powers rollback)
+  version          Int       @default(0)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, key])
+  @@index([tenantId, status])
+  @@index([tenantId, experienceType])
+  @@map("experiences")
+  @@schema("experience")
+}
