@@ -23,6 +23,7 @@ import { publicCatalogRoutes } from "./public-catalog-routes";
 import { recommendationsRoutes } from "./recommendations-routes";
 import { reportingRoutes } from "./reporting-routes";
 import { returnsRoutes } from "./returns-routes";
+import { reviewsRoutes } from "./reviews-routes";
 import { seoRoutes } from "./seo-routes";
 import { shippingRoutes } from "./shipping-routes";
 import { tenancyRoutes } from "./tenancy-routes";
@@ -1133,6 +1134,7 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...fulfillmentRoutes(admin),
     ...shippingRoutes(admin),
     ...returnsRoutes(admin),
+    ...reviewsRoutes(admin),
     ...notificationsRoutes(admin),
     ...contentRoutes(admin),
     ...couponsRoutes(admin),

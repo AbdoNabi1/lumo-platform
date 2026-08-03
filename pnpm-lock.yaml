@@ -149,6 +149,9 @@ importers:
       '@platform/returns':
         specifier: workspace:*
         version: link:../../services/returns
+      '@platform/reviews':
+        specifier: workspace:*
+        version: link:../../services/reviews
       '@platform/seo':
         specifier: workspace:*
         version: link:../../services/seo

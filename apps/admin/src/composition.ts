@@ -28,6 +28,7 @@ import { wirePromotions } from "@platform/promotions";
 import { wireRecommendations } from "@platform/recommendations";
 import { wireReporting } from "@platform/reporting";
 import { wireReturns } from "@platform/returns";
+import { wireReviews } from "@platform/reviews";
 import { wireSeo } from "@platform/seo";
 import { wireShipping } from "@platform/shipping";
 import { wireTenancy } from "@platform/tenancy";
@@ -63,6 +64,7 @@ import { PromotionsAdminController } from "./interfaces/promotions.admin-control
 import { RecommendationsAdminController } from "./interfaces/recommendations.admin-controller";
 import { ReportingAdminController } from "./interfaces/reporting.admin-controller";
 import { ReturnsAdminController } from "./interfaces/returns.admin-controller";
+import { ReviewsAdminController } from "./interfaces/reviews.admin-controller";
 import { SeoAdminController } from "./interfaces/seo.admin-controller";
 import { ShippingAdminController } from "./interfaces/shipping.admin-controller";
 import { TenancyAdminController } from "./interfaces/tenancy.admin-controller";
@@ -128,6 +130,8 @@ export interface WiredAdmin {
   readonly shipping: ShippingAdminController;
   /** Returns screen → Returns (Sprint 4.11 — Returns' first admin-transport wiring). */
   readonly returns: ReturnsAdminController;
+  /** Reviews screen → Reviews (Sprint S1 — Reviews' first admin-transport wiring). */
+  readonly reviews: ReviewsAdminController;
   /** Notifications screen → Notifications (Sprint 4.12 — Notifications' first admin-transport wiring). */
   readonly notifications: NotificationsAdminController;
   /** Finance screen → Finance (ADR-0024). */
@@ -217,6 +221,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const recommendations = wireRecommendations(deps);
   const reporting = wireReporting(deps);
   const returns = wireReturns(deps);
+  const reviews = wireReviews(deps);
   const notifications = wireNotifications(deps);
   const content = wireContent(deps);
   const coupons = wireCoupons(deps);
@@ -253,6 +258,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     recommendations,
     reporting,
     returns,
+    reviews,
     notifications,
     content,
     coupons,
@@ -301,6 +307,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     }),
     shipping: new ShippingAdminController({ shipping: shipping.shipping, guard }),
     returns: new ReturnsAdminController({ returns: returns.returns, guard }),
+    reviews: new ReviewsAdminController({ reviews: reviews.reviews, guard }),
     notifications: new NotificationsAdminController({
       notifications: notifications.notifications,
       guard,

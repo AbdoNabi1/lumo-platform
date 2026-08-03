@@ -366,6 +366,53 @@ describe("admin wiring (end to end)", () => {
     expect((archived.body as { status: string }).status).toBe("archived");
   });
 
+  it("drives the Reviews screen through create, vote, report, respond, moderate, and advance", async () => {
+    const admin = wire();
+
+    const created = await admin.reviews.create(staff, {
+      productRef: "product-1",
+      customerRef: "customer-1",
+      rating: 5,
+      bodyText: "Great toy, sturdy build.",
+    });
+    expect(created.status).toBe(201);
+    const reviewId = (created.body as { reviewId: string }).reviewId;
+
+    const voted = await admin.reviews.vote(staff, {
+      reviewId,
+      customerRef: "customer-2",
+      helpful: true,
+    });
+    expect(voted.status).toBe(200);
+
+    const reported = await admin.reviews.report(staff, {
+      reviewId,
+      reporterRef: "customer-3",
+    });
+    expect(reported.status).toBe(200);
+
+    const responded = await admin.reviews.respond(staff, {
+      reviewId,
+      responseText: "Thanks for the feedback!",
+    });
+    expect(responded.status).toBe(200);
+
+    const published = await admin.reviews.advance(staff, {
+      reviewId,
+      toStatus: "published",
+    });
+    expect(published.status).toBe(200);
+
+    const moderated = await admin.reviews.moderate(staff, {
+      reviewId,
+      actionId: "action-1",
+      action: "flag",
+      moderatorRef: "moderator-1",
+    });
+    expect(moderated.status).toBe(200);
+    expect((moderated.body as { duplicate: boolean }).duplicate).toBe(false);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),
