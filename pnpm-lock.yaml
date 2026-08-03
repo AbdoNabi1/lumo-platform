@@ -83,6 +83,9 @@ importers:
       '@platform/coupons':
         specifier: workspace:*
         version: link:../../services/coupons
+      '@platform/customer-360':
+        specifier: workspace:*
+        version: link:../../services/customer-360
       '@platform/domain-events':
         specifier: workspace:*
         version: link:../../packages/domain-events

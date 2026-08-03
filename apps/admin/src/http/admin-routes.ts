@@ -8,6 +8,7 @@ import { checkoutRoutes } from "./checkout-routes";
 import { componentsRoutes } from "./components-routes";
 import { contentRoutes } from "./content-routes";
 import { couponsRoutes } from "./coupons-routes";
+import { customer360Routes } from "./customer-360-routes";
 import { experienceRoutes } from "./experience-routes";
 import { experimentationRoutes } from "./experimentation-routes";
 import { featureFlagsRoutes } from "./feature-flags-routes";
@@ -1176,5 +1177,6 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...recommendationsRoutes(admin),
     ...reportingRoutes(admin),
     ...wishlistRoutes(admin),
+    ...customer360Routes(admin),
   ] as readonly RouteDefinition[];
 }

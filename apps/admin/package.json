@@ -24,6 +24,7 @@
     "@platform/content": "workspace:*",
     "@platform/contracts": "workspace:*",
     "@platform/coupons": "workspace:*",
+    "@platform/customer-360": "workspace:*",
     "@platform/domain-events": "workspace:*",
     "@platform/experience": "workspace:*",
     "@platform/experimentation": "workspace:*",

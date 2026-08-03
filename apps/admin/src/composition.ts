@@ -7,6 +7,7 @@ import { wireComponents } from "@platform/components";
 import { wireContent } from "@platform/content";
 import type { AccessControl, AuditTrail, Clock, IdGenerator } from "@platform/contracts";
 import { wireCoupons } from "@platform/coupons";
+import { wireCustomer360 } from "@platform/customer-360";
 import type { EventSerializer } from "@platform/domain-events";
 import { wireExperience } from "@platform/experience";
 import { wireExperimentation } from "@platform/experimentation";
@@ -50,6 +51,7 @@ import { CheckoutAdminController } from "./interfaces/checkout.admin-controller"
 import { ComponentsAdminController } from "./interfaces/components.admin-controller";
 import { ContentAdminController } from "./interfaces/content.admin-controller";
 import { CouponsAdminController } from "./interfaces/coupons.admin-controller";
+import { Customer360AdminController } from "./interfaces/customer-360.admin-controller";
 import { CustomersAdminController } from "./interfaces/customers.admin-controller";
 import { ExperienceAdminController } from "./interfaces/experience.admin-controller";
 import { ExperimentationAdminController } from "./interfaces/experimentation.admin-controller";
@@ -129,6 +131,13 @@ export interface WiredAdmin {
   readonly orders: OrdersAdminController;
   /** Customers screen → Identity. */
   readonly customers: CustomersAdminController;
+  /**
+   * Customer 360 screen → Customer-360's read side (Sprint S1 — Customer-360's first
+   * admin-transport wiring). Read-only, no outbox exposed beyond a no-op drain (in-memory slice
+   * only, same as `wireIdentity`/`wireFinance` — the Prisma slice is drained by CDC) — same reason
+   * `analytics`/`platformConsole` below are excluded from the `contexts` drain array.
+   */
+  readonly customer360: Customer360AdminController;
   /** Users/Organizations/Memberships screens → Identity's Access slice (Sprint 4.1). */
   readonly access: AccessAdminController;
   /** Automation screen → Automation (Sprint S1 — Automation's first admin-transport wiring). */
@@ -257,6 +266,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const inventory = wireInventory(deps);
   const orders = wireOrders(deps);
   const identity = wireIdentity(deps);
+  const customer360 = wireCustomer360(deps);
   const pricing = wirePricing(deps);
   const finance = wireFinance({ ...deps, postingAccounts: DEFAULT_FINANCE_POSTING_ACCOUNTS });
   const automation = wireAutomation(deps);
@@ -348,6 +358,10 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     }),
     orders: new OrdersAdminController({ orders: orders.orders, guard }),
     customers: new CustomersAdminController({ customers: identity.customers, guard }),
+    customer360: new Customer360AdminController({
+      customer360: customer360.customer360,
+      guard,
+    }),
     access: new AccessAdminController({ access: identity.access, guard }),
     automation: new AutomationAdminController({ automation: automation.automation, guard }),
     analytics: new AnalyticsAdminController({ analytics: analytics.console, guard }),
