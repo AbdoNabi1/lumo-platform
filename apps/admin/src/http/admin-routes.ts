@@ -7,6 +7,7 @@ import { componentsRoutes } from "./components-routes";
 import { contentRoutes } from "./content-routes";
 import { couponsRoutes } from "./coupons-routes";
 import { experienceRoutes } from "./experience-routes";
+import { experimentationRoutes } from "./experimentation-routes";
 import { fulfillmentRoutes } from "./fulfillment-routes";
 import { licensingRoutes } from "./licensing-routes";
 import { localizationRoutes } from "./localization-routes";
@@ -1134,6 +1135,7 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...componentsRoutes(admin),
     ...themeRoutes(admin),
     ...experienceRoutes(admin),
+    ...experimentationRoutes(admin),
     ...pagesRoutes(admin),
     ...mediaLibraryRoutes(admin),
     ...tenancyRoutes(admin),

@@ -24,6 +24,7 @@
     "@platform/coupons": "workspace:*",
     "@platform/domain-events": "workspace:*",
     "@platform/experience": "workspace:*",
+    "@platform/experimentation": "workspace:*",
     "@platform/finance": "workspace:*",
     "@platform/fulfillment": "workspace:*",
     "@platform/health": "workspace:*",

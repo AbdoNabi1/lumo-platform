@@ -134,6 +134,48 @@ describe("admin wiring (end to end)", () => {
     expect((disabled.body as { status: string }).status).toBe("disabled");
   });
 
+  it("drives the Experimentation screen through create, advance, record-result, and declare-winner", async () => {
+    const admin = wire();
+
+    const created = await admin.experimentation.create(staff, {
+      name: "Checkout CTA color",
+      variants: [
+        { key: "control", allocationPercentage: 50, isControl: true },
+        { key: "variant-a", allocationPercentage: 50, isControl: false },
+      ],
+      goalMetricRef: "conversion-rate",
+    });
+    expect(created.status).toBe(201);
+    const experimentId = (created.body as { experimentId: string }).experimentId;
+
+    const started = await admin.experimentation.advance(staff, {
+      experimentId,
+      toStatus: "running",
+    });
+    expect(started.status).toBe(200);
+
+    const recorded = await admin.experimentation.recordResult(staff, {
+      experimentId,
+      variantKey: "variant-a",
+      metricValue: 0.12,
+      sampleSize: 1000,
+    });
+    expect(recorded.status).toBe(200);
+
+    const completed = await admin.experimentation.advance(staff, {
+      experimentId,
+      toStatus: "completed",
+    });
+    expect(completed.status).toBe(200);
+
+    const winner = await admin.experimentation.declareWinner(staff, {
+      experimentId,
+      variantKey: "variant-a",
+    });
+    expect(winner.status).toBe(200);
+    expect((winner.body as { status: string }).status).toBe("completed");
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

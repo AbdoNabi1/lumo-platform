@@ -7,6 +7,7 @@ import type { AccessControl, AuditTrail, Clock, IdGenerator } from "@platform/co
 import { wireCoupons } from "@platform/coupons";
 import type { EventSerializer } from "@platform/domain-events";
 import { wireExperience } from "@platform/experience";
+import { wireExperimentation } from "@platform/experimentation";
 import { wireFinance } from "@platform/finance";
 import type { PostingAccounts } from "@platform/finance";
 import { wireFulfillment } from "@platform/fulfillment";
@@ -37,6 +38,7 @@ import { ContentAdminController } from "./interfaces/content.admin-controller";
 import { CouponsAdminController } from "./interfaces/coupons.admin-controller";
 import { CustomersAdminController } from "./interfaces/customers.admin-controller";
 import { ExperienceAdminController } from "./interfaces/experience.admin-controller";
+import { ExperimentationAdminController } from "./interfaces/experimentation.admin-controller";
 import { FinanceAdminController } from "./interfaces/finance.admin-controller";
 import { FulfillmentAdminController } from "./interfaces/fulfillment.admin-controller";
 import { InventoryAdminController } from "./interfaces/inventory.admin-controller";
@@ -122,6 +124,8 @@ export interface WiredAdmin {
   readonly content: ContentAdminController;
   /** Coupons screen → Coupons (Sprint S1 — Coupons' first admin-transport wiring). */
   readonly coupons: CouponsAdminController;
+  /** Experiments screen → Experimentation (Sprint S1 — Experimentation's first admin-transport wiring). */
+  readonly experimentation: ExperimentationAdminController;
   /** Localization screen → Localization (Sprint 5.4 — Localization's first admin-transport wiring). */
   readonly localization: LocalizationAdminController;
   /** SEO screen → SEO (Sprint 5.4 — SEO's first admin-transport wiring). */
@@ -197,6 +201,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const components = wireComponents(deps);
   const theme = wireTheme(deps);
   const experience = wireExperience(deps);
+  const experimentation = wireExperimentation(deps);
   const pages = wirePages(deps);
   const mediaLibrary = wireMediaLibrary(deps);
   const tenancy = wireTenancy(deps);
@@ -227,6 +232,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     components,
     theme,
     experience,
+    experimentation,
     pages,
     mediaLibrary,
     tenancy,
@@ -270,6 +276,10 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     }),
     content: new ContentAdminController({ content: content.content, guard }),
     coupons: new CouponsAdminController({ coupons: coupons.coupons, guard }),
+    experimentation: new ExperimentationAdminController({
+      experimentation: experimentation.experimentation,
+      guard,
+    }),
     localization: new LocalizationAdminController({
       localization: localization.localization,
       guard,

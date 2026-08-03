@@ -83,6 +83,9 @@ importers:
       '@platform/experience':
         specifier: workspace:*
         version: link:../../services/experience
+      '@platform/experimentation':
+        specifier: workspace:*
+        version: link:../../services/experimentation
       '@platform/finance':
         specifier: workspace:*
         version: link:../../services/finance
