@@ -1,42 +1,27 @@
-/**
- * Outbound ports (hexagonal) — Payments REFERENCES these contexts; it never implements them. The PSP port
- * is the shared `PaymentProvider` (`@platform/contracts`, ADR-0012 §4 — no provider SDKs, idempotent by
- * key, webhook-derived truth); production adapters back it per tenant (multiple PSPs supported by config).
- * Orders/Finance/Notifications are reference-only notification seams. `ProcessedWebhookStore` makes webhook
- * processing replay-safe (idempotent). In-memory stubs live in `infrastructure/`.
- */
-export type { PaymentProvider } from "@platform/contracts";
+export type { PaymentIntentRequest, PaymentProvider, ProviderIntent } from "@platform/contracts";
 
-/** Orders owns the purchase lifecycle — Payments only notifies it of a payment outcome (reference only). */
+/** Reports a payment outcome to Orders — reference-only, Payments never creates/modifies an order. */
 export interface OrdersPort {
-  notifyPaymentOutcome(input: {
-    readonly orderRef: string;
-    readonly outcome: string;
-    readonly amountMinor: number;
-    readonly currency: string;
-  }): Promise<void>;
+  reportPaymentOutcome(orderRef: string, status: string): Promise<void>;
 }
 
-/** Finance owns accounting — Payments only reports the settled payment for the ledger (reference only). */
+/** Records a payment event with Finance (ADR-0024) — reference-only, Payments never posts ledger entries itself. */
 export interface FinancePort {
-  recordPayment(input: {
-    readonly orderRef: string;
-    readonly amountMinor: number;
-    readonly currency: string;
-    readonly kind: string;
-  }): Promise<void>;
+  recordPaymentEvent(
+    orderRef: string,
+    amountMinor: number,
+    currency: string,
+    kind: string,
+  ): Promise<void>;
 }
 
-/** Notifications owns messaging — Payments only asks it to notify of a payment event (reference only). */
+/** Sends a best-effort lifecycle notification — reference-only, never blocks a transition's own result. */
 export interface NotificationPort {
-  notify(input: { readonly orderRef: string; readonly event: string }): Promise<void>;
+  notify(orderRef: string, status: string): Promise<void>;
 }
 
-/**
- * Replay-safe webhook idempotency: `claim` returns false when this `(provider, webhookEventId)` was already
- * processed (a duplicate/replayed webhook), so the handler no-ops. Backed by a Postgres table (ADR-0005
- * inbox family) in production; an in-memory set offline.
- */
+/** Replay-safe webhook dedup — unique per `(provider, event)`, backing `RecordWebhook`'s idempotency. */
 export interface ProcessedWebhookStore {
-  claim(provider: string, webhookEventId: string): Promise<boolean>;
+  hasProcessed(provider: string, eventId: string): Promise<boolean>;
+  markProcessed(provider: string, eventId: string): Promise<void>;
 }

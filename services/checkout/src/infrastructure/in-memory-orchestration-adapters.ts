@@ -1,69 +1,55 @@
+import type { CheckoutItem } from "../domain/value-objects/checkout-item";
 import type {
   InventoryValidationPort,
+  InventoryValidationResult,
   PricingValidationPort,
+  PricingValidationResult,
   PromotionValidationPort,
+  PromotionValidationResult,
   ShippingCalculationPort,
+  ShippingQuote,
   TaxCalculationPort,
+  TaxCalculationResult,
 } from "../application/ports";
 
 /**
- * Deterministic in-memory stubs for the checkout orchestration ports — stand-ins for the real
- * Pricing/Inventory/Finance/Shipping/Promotions adapters (or the ADR-0012 saga activities) that own the
- * truth. They let the Checkout slice run + be tested offline; production swaps them at the composition
- * root. They contain NO business logic Checkout owns — each stub represents "the owning context replied".
+ * Offline in-memory stub adapters for the 5 orchestration ports (ADR-0012 §5). Production swaps
+ * these for the Pricing/Inventory/Finance/Shipping/Promotions adapters (or the saga's own
+ * activities) at the composition root — unchanged interface, no domain/application impact.
  */
-
-export class InMemoryPricingValidation implements PricingValidationPort {
-  async validate(): Promise<{ valid: boolean; issues: readonly string[] }> {
-    return { valid: true, issues: [] };
+export class InMemoryPricingValidationAdapter implements PricingValidationPort {
+  async validate(items: readonly CheckoutItem[]): Promise<PricingValidationResult> {
+    return { valid: items.every((item) => item.unitPriceAmountMinor >= 0) };
   }
 }
 
-export class InMemoryInventoryValidation implements InventoryValidationPort {
-  async validate(input: {
-    readonly lines: readonly { readonly productRef: string; readonly quantity: number }[];
-  }): Promise<{
-    valid: boolean;
-    availability: readonly { productRef: string; available: number }[];
-  }> {
-    return {
-      valid: true,
-      availability: input.lines.map((l) => ({ productRef: l.productRef, available: 999 })),
-    };
+export class InMemoryInventoryValidationAdapter implements InventoryValidationPort {
+  async validate(items: readonly CheckoutItem[]): Promise<InventoryValidationResult> {
+    return { valid: items.every((item) => item.quantity > 0) };
   }
 }
 
-/** Stub Finance: a flat 10% tax on the line subtotal. Represents Finance's computed snapshot. */
-export class InMemoryTaxCalculation implements TaxCalculationPort {
-  async calculate(input: {
-    readonly lines: readonly { readonly quantity: number; readonly unitPriceMinor: number }[];
-  }): Promise<{ taxMinor: number }> {
-    const subtotal = input.lines.reduce((acc, l) => acc + l.unitPriceMinor * l.quantity, 0);
-    return { taxMinor: Math.round(subtotal * 0.1) };
+export class InMemoryTaxCalculationAdapter implements TaxCalculationPort {
+  async calculate(items: readonly CheckoutItem[]): Promise<TaxCalculationResult> {
+    const subtotalMinor = items.reduce((sum, item) => sum + item.lineTotalMinor, 0);
+    return { taxMinor: Math.round(subtotalMinor * 0.1) };
   }
 }
 
-/** Stub Shipping: standard + express options. Represents Shipping's returned rates. */
-export class InMemoryShippingCalculation implements ShippingCalculationPort {
-  async quote(): Promise<{ options: readonly { method: string; amountMinor: number }[] }> {
-    return {
-      options: [
-        { method: "standard", amountMinor: 500 },
-        { method: "express", amountMinor: 1500 },
-      ],
-    };
+export class InMemoryShippingCalculationAdapter implements ShippingCalculationPort {
+  async quote(): Promise<readonly ShippingQuote[]> {
+    return [
+      { method: "standard", rateAmountMinor: 500 },
+      { method: "express", rateAmountMinor: 1500 },
+    ];
   }
 }
 
-/** Stub Promotions: a valid `SAVE10` coupon yields 10% off the subtotal; anything else 0. */
-export class InMemoryPromotionValidation implements PromotionValidationPort {
-  async validate(input: {
-    readonly couponCodes: readonly string[];
-    readonly subtotalMinor: number;
-  }): Promise<{ valid: boolean; discountMinor: number }> {
-    if (input.couponCodes.includes("SAVE10")) {
-      return { valid: true, discountMinor: Math.round(input.subtotalMinor * 0.1) };
+export class InMemoryPromotionValidationAdapter implements PromotionValidationPort {
+  async validate(promotionRef: string | undefined): Promise<PromotionValidationResult> {
+    if (promotionRef === undefined) {
+      return { valid: true, discountMinor: 0 };
     }
-    return { valid: input.couponCodes.length === 0, discountMinor: 0 };
+    return { valid: true, discountMinor: 0 };
   }
 }

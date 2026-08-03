@@ -1,17 +1,16 @@
 import type { UseCase } from "@platform/application";
 import type { IdGenerator } from "@platform/contracts";
-import { isDomainError, Money, UniqueEntityId } from "@platform/domain";
+import { Guard, Money, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
-import { type DomainError, ValidationError } from "@platform/utils";
+import type { DomainError } from "@platform/utils";
 import { Cart } from "../domain/cart";
 import type { CartRepository } from "../domain/cart-repository";
 
 export interface CreateCartInput {
-  /** Customer owner (a customer cart). Provide this OR `sessionRef` (a guest cart). */
+  /** Omitted for a guest cart (Sprint 4.5). */
   readonly customerRef?: string;
-  /** Guest session owner (a guest cart). */
-  readonly sessionRef?: string;
+  readonly sessionRef: string;
   readonly currency: string;
 }
 
@@ -25,7 +24,7 @@ export interface CreateCartDeps {
   readonly idGenerator: IdGenerator;
 }
 
-/** Opens a new, empty active cart — guest (`sessionRef`) or customer (`customerRef`). */
+/** Opens a new, empty active cart for a customer (or, if `customerRef` is omitted, a guest session). */
 export class CreateCart implements UseCase<CreateCartInput, CreateCartOutput, DomainError> {
   private readonly deps: CreateCartDeps;
 
@@ -34,34 +33,23 @@ export class CreateCart implements UseCase<CreateCartInput, CreateCartOutput, Do
   }
 
   async execute(input: CreateCartInput): Promise<Result<CreateCartOutput, DomainError>> {
-    const hasCustomer = input.customerRef !== undefined && input.customerRef.trim().length > 0;
-    const hasSession = input.sessionRef !== undefined && input.sessionRef.trim().length > 0;
-    if (!hasCustomer && !hasSession) {
-      return err(
-        new ValidationError("Invalid cart", [
-          {
-            field: "owner",
-            message: "provide a customerRef (customer cart) or sessionRef (guest cart)",
-          },
-        ]),
-      );
+    const sessionRef = Guard.againstEmpty(input.sessionRef, "sessionRef");
+    if (!sessionRef.ok) return err(sessionRef.error);
+    if (input.customerRef !== undefined) {
+      const customerRef = Guard.againstEmpty(input.customerRef, "customerRef");
+      if (!customerRef.ok) return err(customerRef.error);
     }
     // Reuse Money's currency validation (ISO-4217) without introducing a separate VO.
     const currency = Money.create(0, input.currency);
     if (!currency.ok) return err(currency.error);
 
     return this.deps.unitOfWork.run<Result<CreateCartOutput, DomainError>>(async (tx) => {
-      let cart: Cart;
-      try {
-        cart = Cart.create(UniqueEntityId.from(this.deps.idGenerator.generate()), {
-          ...(hasCustomer ? { customerRef: input.customerRef } : {}),
-          ...(hasSession ? { sessionRef: input.sessionRef } : {}),
-          currency: input.currency,
-        });
-      } catch (error) {
-        if (isDomainError(error)) return err(error);
-        throw error;
-      }
+      const cart = Cart.create(
+        UniqueEntityId.from(this.deps.idGenerator.generate()),
+        input.customerRef,
+        input.sessionRef,
+        input.currency,
+      );
       await this.deps.carts.save(cart, tx);
       return ok({ cartId: cart.id.toString() });
     });

@@ -1,11 +1,6 @@
 import type { EventContext, OutboxWriter } from "@platform/messaging";
-import {
-  buildPaginatedPage,
-  type CursorPage,
-  decodeCursor,
-  normalizePageSize,
-} from "@platform/repository";
-import type { Paginated } from "@platform/types";
+import { buildPaginatedPage, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import type { Warehouse } from "../domain/warehouse";
 import type { WarehouseRepository } from "../domain/warehouse-repository";
 
@@ -14,18 +9,20 @@ export interface InMemoryWarehouseRepositoryDeps {
   readonly context: EventContext;
 }
 
-/** In-memory `WarehouseRepository`. Writes the aggregate's events to the outbox on save. */
+/** In-memory `WarehouseRepository`. Persists the aggregate and writes its events to the outbox on save (same pattern as `InMemoryInventoryItemRepository`). */
 export class InMemoryWarehouseRepository implements WarehouseRepository {
   private readonly store = new Map<string, Warehouse>();
-  private readonly deps: InMemoryWarehouseRepositoryDeps;
+  private readonly outbox: OutboxWriter;
+  private readonly context: EventContext;
 
   constructor(deps: InMemoryWarehouseRepositoryDeps) {
-    this.deps = deps;
+    this.outbox = deps.outbox;
+    this.context = deps.context;
   }
 
   async save(warehouse: Warehouse, tx?: unknown): Promise<void> {
     this.store.set(warehouse.id.toString(), warehouse);
-    await this.deps.outbox.write(warehouse.pullDomainEvents(), this.deps.context, tx);
+    await this.outbox.write(warehouse.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<Warehouse | null> {
@@ -40,12 +37,14 @@ export class InMemoryWarehouseRepository implements WarehouseRepository {
   }
 
   async list(page: CursorPage): Promise<Paginated<Warehouse>> {
-    const first = normalizePageSize(page.first);
-    const sorted = [...this.store.values()].sort((a, b) =>
+    const limit = normalizePageSize(page.first);
+    const all = [...this.store.values()].sort((a, b) =>
       a.id.toString().localeCompare(b.id.toString()),
     );
-    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
-    const filtered = after !== undefined ? sorted.filter((w) => w.id.toString() > after) : sorted;
-    return buildPaginatedPage(filtered.slice(0, first + 1), first, (w) => w.id.toString());
+    const after = page.after;
+    const startIndex =
+      after === undefined ? 0 : all.findIndex((w) => w.id.toString() === after) + 1;
+    const rows = all.slice(startIndex, startIndex + limit + 1);
+    return buildPaginatedPage(rows, limit, (w) => w.id.toString());
   }
 }

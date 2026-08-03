@@ -5,9 +5,7 @@ export interface PriceChangedData {
   readonly productId: string;
   readonly amountMinor: number;
   readonly currency: string;
-  /** The optional compare-at ("was") price, same currency as the base amount. */
   readonly compareAtMinor?: number;
-  /** The optional cost price (merchant's unit cost), same currency as the base amount. */
   readonly costMinor?: number;
 }
 

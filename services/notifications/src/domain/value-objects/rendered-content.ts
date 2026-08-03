@@ -5,15 +5,16 @@ interface RenderedContentProps {
   readonly body: string;
 }
 
-/** The result of rendering a template with variables — the message actually handed to a provider port. */
+/** The result of substituting a template's variables — the actual text sent, never persisted separately from the notification itself. */
 export class RenderedContent extends ValueObject<RenderedContentProps> {
   static create(body: string, subject?: string): RenderedContent {
-    return new RenderedContent({ body, ...(subject !== undefined ? { subject } : {}) });
+    return new RenderedContent({ body, subject });
   }
 
   get subject(): string | undefined {
     return this.props.subject;
   }
+
   get body(): string {
     return this.props.body;
   }

@@ -68,14 +68,10 @@ export class StockLevel extends ValueObject<StockLevelProps> {
     return new StockLevel({ onHand, reserved: this.props.reserved });
   }
 
-  /**
-   * Commits reserved stock — it leaves the warehouse. On-hand AND reserved both drop by `quantity`
-   * (availability is unchanged; the units were already held). Fails if more than the held reserved
-   * quantity is committed.
-   */
+  /** Fulfills a reservation: on-hand and reserved both drop by `quantity` (ADR-0013 commit step). */
   commit(quantity: number): StockLevel {
-    if (quantity > this.props.reserved) {
-      throw new BusinessRuleError("Cannot commit more than the reserved quantity");
+    if (this.props.reserved < quantity) {
+      throw new BusinessRuleError("Cannot commit more than reserved");
     }
     return new StockLevel({
       onHand: this.props.onHand - quantity,
@@ -83,13 +79,10 @@ export class StockLevel extends ValueObject<StockLevelProps> {
     });
   }
 
-  /**
-   * Removes AVAILABLE (unreserved) on-hand stock — used by a warehouse transfer's out-leg. Reserved
-   * stock can never be transferred. Fails if availability is insufficient.
-   */
+  /** Removes unreserved on-hand stock (e.g. the out-leg of a warehouse transfer) — available-guarded. */
   remove(quantity: number): StockLevel {
     if (this.available < quantity) {
-      throw new BusinessRuleError("Insufficient available stock to remove");
+      throw new BusinessRuleError("Insufficient available stock");
     }
     return new StockLevel({ onHand: this.props.onHand - quantity, reserved: this.props.reserved });
   }

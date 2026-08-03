@@ -1,35 +1,39 @@
 import { Entity, type UniqueEntityId } from "@platform/domain";
 
-/** The kind of a fulfillment attempt recorded in the append-only attempt log. */
 export type FulfillmentAttemptKind = "transition" | "reservation" | "shipment" | "carrier_webhook";
+export type FulfillmentAttemptOutcome = "succeeded" | "failed";
 
 interface FulfillmentAttemptProps {
   readonly kind: FulfillmentAttemptKind;
-  /** The resulting status (or carrier-webhook kind) — the attempt outcome. */
-  readonly status: string;
+  readonly outcome: FulfillmentAttemptOutcome;
+  readonly reference?: string;
   readonly occurredAt: Date;
 }
 
-/**
- * An append-only entry in a fulfillment order's attempt log. It is never mutated — the retry/audit trail
- * for every command + carrier webhook the fulfillment processed.
- */
+/** An append-only log entry for a lifecycle step attempt (retry-safe observability trail; never rewritten). */
 export class FulfillmentAttempt extends Entity<FulfillmentAttemptProps> {
   static create(
     id: UniqueEntityId,
     kind: FulfillmentAttemptKind,
-    status: string,
+    outcome: FulfillmentAttemptOutcome,
     occurredAt: Date,
+    reference?: string,
   ): FulfillmentAttempt {
-    return new FulfillmentAttempt({ kind, status, occurredAt }, id);
+    return new FulfillmentAttempt({ kind, outcome, reference, occurredAt }, id);
   }
 
   get kind(): FulfillmentAttemptKind {
     return this.props.kind;
   }
-  get status(): string {
-    return this.props.status;
+
+  get outcome(): FulfillmentAttemptOutcome {
+    return this.props.outcome;
   }
+
+  get reference(): string | undefined {
+    return this.props.reference;
+  }
+
   get occurredAt(): Date {
     return this.props.occurredAt;
   }

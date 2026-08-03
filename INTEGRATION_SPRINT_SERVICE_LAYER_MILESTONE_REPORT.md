@@ -1,8 +1,19 @@
 # Integration Sprint — Service-Layer Composition Surface (Milestone Report)
 
-**Evidence basis: see `INTEGRATION_SPRINT_EXCEPTION.md`.** This milestone is reconstructed under
-that explicit, one-time exception to the standing evidence methodology — confidence is Medium for
-shape/scope, Low for exact signatures, both lower than every other committed milestone.
+**STATUS: NOT MERGED.** This work was fully reconstructed, gate-verified in isolation, and briefly
+committed (`44be526`), then **reverted by explicit user decision** after it was discovered to break
+`apps/admin`'s typecheck (which was 74/74 green before this milestone, 74/76 after — `apps/admin`'s
+controllers for checkout/payments/orders/fulfillment reference pre-reshape method names and cannot
+be patched narrowly; fixing them cascades into the same ~40-package admin-wiring entanglement
+already documented in `INTEGRATION_SPRINT_APP_WIRING_STATUS.md` as its own separate, deferred
+effort). The canonical branch must never carry a known typecheck regression, so this milestone is
+kept as **fully investigated and partially reconstructable evidence**, not as landed history. It
+should be re-attempted only together with (i.e. in the same change as, or strictly after) the
+admin-wiring milestone, so the two land in a mutually consistent, fully-green state.
+
+**Evidence basis: see `INTEGRATION_SPRINT_EXCEPTION.md`.** Everything below describes the
+reconstruction as it was verified in isolation (all 11 packages' own gates green) — it does not
+describe the current state of `recovery/history-reconstruction`, which has this work reverted.
 
 ## What landed
 

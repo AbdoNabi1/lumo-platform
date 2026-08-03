@@ -1,19 +1,13 @@
-import { AggregateRoot, ValidationError, type UniqueEntityId } from "@platform/domain";
-import { err, ok, type Result } from "@platform/types";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { TaxClassCreated } from "./events/tax-class-created.event";
-
-const CODE = /^[a-z0-9][a-z0-9_-]*$/;
 
 interface TaxClassProps {
   readonly code: string;
   name: string;
+  deleted: boolean;
 }
 
-/**
- * A tax-class **classification** — a named category (e.g. `standard`, `reduced`, `zero`) a price is
- * assigned to. Pricing owns the class registry; it does NOT own the tax RATE or its calculation (that
- * is Finance, ADR-0024). `code` is unique per tenant. Raises `tax_class.created`.
- */
+/** A named tax classification a price can be assigned to (classification only — Pricing computes no tax, ADR-0024). `code` is unique per tenant. */
 export class TaxClass extends AggregateRoot<TaxClassProps> {
   static create(
     id: UniqueEntityId,
@@ -21,44 +15,34 @@ export class TaxClass extends AggregateRoot<TaxClassProps> {
     name: string,
     eventId: string,
     occurredAt: Date,
-  ): Result<TaxClass, ValidationError> {
-    const normalizedCode = code.trim().toLowerCase();
-    if (!CODE.test(normalizedCode)) {
-      return err(
-        new ValidationError("Invalid tax class", [
-          { field: "code", message: "must be lower-case alphanumeric/underscore/hyphen" },
-        ]),
-      );
-    }
-    if (name.trim().length === 0) {
-      return err(
-        new ValidationError("Invalid tax class", [{ field: "name", message: "must not be empty" }]),
-      );
-    }
-    const taxClass = new TaxClass({ code: normalizedCode, name: name.trim() }, id);
+  ): TaxClass {
+    const taxClass = new TaxClass({ code, name, deleted: false }, id);
     taxClass.addDomainEvent(
-      new TaxClassCreated(
-        { eventId, aggregateId: id, occurredAt },
-        { code: normalizedCode, name: name.trim() },
-      ),
+      new TaxClassCreated({ eventId, aggregateId: taxClass.id, occurredAt }, { code, name }),
     );
-    return ok(taxClass);
+    return taxClass;
   }
 
-  /** Rebuilds a persisted tax class — no events, `version` carried (ADR-0003, G-12). */
-  static reconstitute(id: UniqueEntityId, code: string, name: string, version: number): TaxClass {
-    return new TaxClass({ code, name }, id, version);
+  static reconstitute(
+    id: UniqueEntityId,
+    code: string,
+    name: string,
+    deleted: boolean,
+    version: number,
+  ): TaxClass {
+    return new TaxClass({ code, name, deleted }, id, version);
   }
 
-  rename(name: string): Result<void, ValidationError> {
-    const trimmed = name.trim();
-    if (trimmed.length === 0) {
-      return err(
-        new ValidationError("Invalid tax class", [{ field: "name", message: "must not be empty" }]),
-      );
+  rename(name: string): void {
+    this.props.name = name;
+  }
+
+  /** Soft-delete (Sprint 7.0) — plain state transition, no dedicated integration event (none named for it in any sprint report). */
+  delete(): void {
+    if (this.props.deleted) {
+      throw new BusinessRuleError("Tax class is already deleted");
     }
-    this.props.name = trimmed;
-    return ok(undefined);
+    this.props.deleted = true;
   }
 
   get code(): string {
@@ -67,5 +51,9 @@ export class TaxClass extends AggregateRoot<TaxClassProps> {
 
   get name(): string {
     return this.props.name;
+  }
+
+  get deleted(): boolean {
+    return this.props.deleted;
   }
 }

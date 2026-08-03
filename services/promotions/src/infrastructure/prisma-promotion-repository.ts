@@ -1,9 +1,10 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
 import { ConcurrencyError } from "@platform/utils";
+import type { Prisma } from "@prisma/client";
 import type { Promotion } from "../domain/promotion";
 import type { PromotionRepository } from "../domain/promotion-repository";
-import { PromotionMapper } from "./promotion.mapper";
+import { PromotionMapper, type PromotionRow } from "./promotion.mapper";
 
 export interface PrismaPromotionRepositoryDeps {
   readonly prisma: Database;
@@ -13,10 +14,7 @@ export interface PrismaPromotionRepositoryDeps {
   readonly tenantId: string;
 }
 
-/**
- * Production `PromotionRepository` on the `promotions` schema. Optimistic locking + same-transaction outbox per
- * ADR-0003. Rules/eligibility/schedule/campaign are stored as JSONB on the single row — read as a unit.
- */
+/** Production `PromotionRepository` on the `promotions` schema. Optimistic locking + same-transaction outbox per ADR-0003. */
 export class PrismaPromotionRepository implements PromotionRepository {
   private readonly deps: PrismaPromotionRepositoryDeps;
 
@@ -27,28 +25,102 @@ export class PrismaPromotionRepository implements PromotionRepository {
   async save(promotion: Promotion, tx?: unknown): Promise<void> {
     const client = this.requireTx(tx);
     const tenantId = this.deps.tenantId;
-    const id = promotion.id.toString();
+    const promotionId = promotion.id.toString();
+    const row = PromotionMapper.toRow(promotion, tenantId);
 
     if (promotion.version === 0) {
-      await client.promotion.create({ data: PromotionMapper.toRow(promotion, tenantId) });
+      await client.promotion.create({
+        data: {
+          ...row,
+          reward: row.reward as Prisma.InputJsonValue,
+          targetRefs: row.targetRefs as Prisma.InputJsonValue,
+        },
+      });
     } else {
       const updated = await client.promotion.updateMany({
-        where: { id, tenantId, version: promotion.version },
-        data: { ...PromotionMapper.toUpdate(promotion), version: { increment: 1 } },
+        where: { id: promotionId, tenantId, version: promotion.version },
+        data: {
+          usageCount: row.usageCount,
+          status: row.status,
+          version: { increment: 1 },
+        },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(
-          `Promotion ${id} was modified concurrently (expected version ${promotion.version})`,
+          `Promotion ${promotionId} was modified concurrently (expected version ${promotion.version})`,
         );
       }
     }
+
     await this.deps.outbox.write(promotion.pullDomainEvents(), this.deps.context, client);
   }
 
   async findById(id: string, tx?: unknown): Promise<Promotion | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.promotion.findFirst({ where: { id, tenantId: this.deps.tenantId } });
-    return row === null ? null : PromotionMapper.toDomain(row);
+    if (row === null) return null;
+    return PromotionMapper.toDomain(this.toMapperRow(row));
+  }
+
+  async findActive(tx?: unknown): Promise<readonly Promotion[]> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const rows = await client.promotion.findMany({
+      where: { tenantId: this.deps.tenantId, status: "active" },
+    });
+    return rows.map((row) => PromotionMapper.toDomain(this.toMapperRow(row)));
+  }
+
+  private toMapperRow(row: {
+    readonly id: string;
+    readonly name: string;
+    readonly ruleType: string;
+    readonly scope: string;
+    readonly targetRefs: unknown;
+    readonly minimumQuantity: number | null;
+    readonly minimumSubtotalAmountMinor: number | null;
+    readonly reward: unknown;
+    readonly stackable: boolean;
+    readonly priority: number;
+    readonly startsAt: Date;
+    readonly endsAt: Date | null;
+    readonly customerRefs: unknown;
+    readonly segmentRefs: unknown;
+    readonly campaignRef: string | null;
+    readonly usageLimit: number | null;
+    readonly usageCount: number;
+    readonly status: string;
+    readonly version: number;
+  }): PromotionRow {
+    const reward = row.reward as {
+      type: string;
+      buyQuantity?: number;
+      getQuantity?: number;
+      value?: number;
+    };
+    return {
+      id: row.id,
+      name: row.name,
+      ruleType: row.ruleType as PromotionRow["ruleType"],
+      scope: row.scope as PromotionRow["scope"],
+      targetRefs: row.targetRefs as readonly string[],
+      minimumQuantity: row.minimumQuantity ?? undefined,
+      minimumSubtotalAmountMinor: row.minimumSubtotalAmountMinor ?? undefined,
+      rewardType: reward.type as PromotionRow["rewardType"],
+      rewardValue: reward.value,
+      buyQuantity: reward.buyQuantity,
+      getQuantity: reward.getQuantity,
+      stackable: row.stackable,
+      priority: row.priority,
+      startsAt: row.startsAt,
+      endsAt: row.endsAt,
+      customerRefs: row.customerRefs as readonly string[] | null,
+      segmentRefs: row.segmentRefs as readonly string[] | null,
+      campaignRef: row.campaignRef,
+      usageLimit: row.usageLimit,
+      usageCount: row.usageCount,
+      status: row.status,
+      version: row.version,
+    };
   }
 
   private requireTx(tx: unknown): TransactionClient {

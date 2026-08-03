@@ -1,11 +1,11 @@
 import { DomainEvent, type DomainEventProps } from "@platform/domain";
 
 export interface CartExpiredData {
-  readonly ownerRef: string;
-  readonly lineCount: number;
+  readonly customerRef?: string;
+  readonly previousStatus: string;
 }
 
-/** Raised when a cart expires (TTL breach). */
+/** Raised when a cart is expired (TTL sweep or explicit command). */
 export class CartExpired extends DomainEvent {
   readonly eventName = "cart.expired";
   readonly data: CartExpiredData;

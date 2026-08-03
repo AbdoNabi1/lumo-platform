@@ -1,9 +1,10 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
 import { ConcurrencyError } from "@platform/utils";
+import type { Prisma } from "@prisma/client";
 import type { Notification } from "../domain/notification";
 import type { NotificationRepository } from "../domain/notification-repository";
-import { NotificationMapper } from "./notification.mapper";
+import { NotificationMapper, type NotificationRow } from "./notification.mapper";
 
 export interface PrismaNotificationRepositoryDeps {
   readonly prisma: Database;
@@ -14,9 +15,11 @@ export interface PrismaNotificationRepositoryDeps {
 }
 
 /**
- * Production `NotificationRepository` on the `notifications` schema. Optimistic locking + same-transaction
- * outbox per ADR-0003. The composite state (recipient/channels/template/variables/policy/attempts/history) is
- * stored as JSONB on the single row — read as a unit, so no child-table churn.
+ * Production `NotificationRepository` on the `notifications` schema. Optimistic locking +
+ * same-transaction outbox per ADR-0003. Unlike every prior context, `attempts`/`history` are
+ * embedded JSONB arrays on the row itself (no separate append-only child table) — the full arrays
+ * are rewritten on every save, which is safe because they are only ever appended to in memory
+ * before the aggregate is persisted. No contact PII (G-27, ADR-0006).
  */
 export class PrismaNotificationRepository implements NotificationRepository {
   private readonly deps: PrismaNotificationRepositoryDeps;
@@ -28,21 +31,41 @@ export class PrismaNotificationRepository implements NotificationRepository {
   async save(notification: Notification, tx?: unknown): Promise<void> {
     const client = this.requireTx(tx);
     const tenantId = this.deps.tenantId;
-    const id = notification.id.toString();
+    const notificationId = notification.id.toString();
+    const row = NotificationMapper.toRow(notification, tenantId);
 
     if (notification.version === 0) {
-      await client.notification.create({ data: NotificationMapper.toRow(notification, tenantId) });
+      await client.notification.create({
+        data: {
+          ...row,
+          recipient: row.recipient as Prisma.InputJsonValue,
+          channels: row.channels as Prisma.InputJsonValue,
+          template: row.template as Prisma.InputJsonValue,
+          variables: row.variables as Prisma.InputJsonValue,
+          policy: row.policy as Prisma.InputJsonValue,
+          attempts: row.attempts as Prisma.InputJsonValue,
+          history: row.history as Prisma.InputJsonValue,
+        },
+      });
     } else {
       const updated = await client.notification.updateMany({
-        where: { id, tenantId, version: notification.version },
-        data: { ...NotificationMapper.toUpdate(notification), version: { increment: 1 } },
+        where: { id: notificationId, tenantId, version: notification.version },
+        data: {
+          channelIndex: row.channelIndex,
+          status: row.status,
+          attempts: row.attempts as Prisma.InputJsonValue,
+          history: row.history as Prisma.InputJsonValue,
+          deliveredAt: row.deliveredAt,
+          version: { increment: 1 },
+        },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(
-          `Notification ${id} was modified concurrently (expected version ${notification.version})`,
+          `Notification ${notificationId} was modified concurrently (expected version ${notification.version})`,
         );
       }
     }
+
     await this.deps.outbox.write(notification.pullDomainEvents(), this.deps.context, client);
   }
 
@@ -51,16 +74,45 @@ export class PrismaNotificationRepository implements NotificationRepository {
     const row = await client.notification.findFirst({
       where: { id, tenantId: this.deps.tenantId },
     });
-    return row === null ? null : NotificationMapper.toDomain(row);
+    if (row === null) return null;
+    return NotificationMapper.toDomain(this.toMapperRow(row));
   }
 
-  async findIdByIdempotencyKey(idempotencyKey: string, tx?: unknown): Promise<string | null> {
+  async findByIdempotencyKey(idempotencyKey: string, tx?: unknown): Promise<Notification | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.notification.findFirst({
-      where: { tenantId: this.deps.tenantId, idempotencyKey },
-      select: { id: true },
+      where: { idempotencyKey, tenantId: this.deps.tenantId },
     });
-    return row?.id ?? null;
+    if (row === null) return null;
+    return NotificationMapper.toDomain(this.toMapperRow(row));
+  }
+
+  private toMapperRow(row: {
+    readonly id: string;
+    readonly idempotencyKey: string;
+    readonly sourceRef: string;
+    readonly recipient: unknown;
+    readonly channels: unknown;
+    readonly channelIndex: number;
+    readonly template: unknown;
+    readonly variables: unknown;
+    readonly policy: unknown;
+    readonly status: string;
+    readonly attempts: unknown;
+    readonly history: unknown;
+    readonly deliveredAt: Date | null;
+    readonly version: number;
+  }): NotificationRow {
+    return {
+      ...row,
+      recipient: row.recipient as NotificationRow["recipient"],
+      channels: row.channels as NotificationRow["channels"],
+      template: row.template as NotificationRow["template"],
+      variables: row.variables as NotificationRow["variables"],
+      policy: row.policy as NotificationRow["policy"],
+      attempts: row.attempts as NotificationRow["attempts"],
+      history: row.history as NotificationRow["history"],
+    };
   }
 
   private requireTx(tx: unknown): TransactionClient {

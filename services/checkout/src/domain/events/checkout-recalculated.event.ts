@@ -6,12 +6,13 @@ export interface CheckoutRecalculatedData {
   readonly taxMinor: number;
   readonly shippingMinor: number;
   readonly discountMinor: number;
-  readonly grandTotalMinor: number;
+  readonly totalMinor: number;
+  readonly currency: string;
 }
 
-/** Raised when a checkout session's totals are (re)assembled from its snapshots. */
+/** Raised whenever the session's assembled totals are recalculated (a snapshot changed). */
 export class CheckoutRecalculated extends DomainEvent {
-  readonly eventName = "checkout.recalculated";
+  readonly eventName = "checkout_session.recalculated";
   readonly data: CheckoutRecalculatedData;
 
   constructor(props: DomainEventProps, data: CheckoutRecalculatedData) {

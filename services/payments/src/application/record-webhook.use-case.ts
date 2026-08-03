@@ -1,27 +1,24 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { isDomainError } from "@platform/domain";
+import { Guard, isDomainError } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
 import { type DomainError, NotFoundError } from "@platform/utils";
 import type { PaymentIntentRepository } from "../domain/payment-intent-repository";
-import {
-  canTransitionPayment,
-  type PaymentStatusValue,
-} from "../domain/value-objects/payment-status";
+import type { PaymentStatusValue } from "../domain/value-objects/payment-status";
 import type { ProcessedWebhookStore } from "./ports";
 
 export interface RecordWebhookInput {
   readonly paymentIntentId: string;
   readonly provider: string;
-  readonly webhookEventId: string;
-  /** The webhook kind — mapped to a lifecycle transition when it names one (authorized/failed/cancelled/expired). */
+  readonly eventId: string;
   readonly kind: string;
 }
 
 export interface RecordWebhookOutput {
-  readonly processed: boolean;
-  readonly status: string | null;
+  readonly paymentIntentId: string;
+  readonly status: string;
+  readonly duplicate: boolean;
 }
 
 export interface RecordWebhookDeps {
@@ -32,59 +29,74 @@ export interface RecordWebhookDeps {
   readonly processedWebhooks: ProcessedWebhookStore;
 }
 
-const WEBHOOK_TRANSITIONS: ReadonlySet<PaymentStatusValue> = new Set([
-  "authorized",
-  "failed",
-  "cancelled",
-  "expired",
-]);
+/** Webhook kinds that map directly onto a validated lifecycle transition (Sprint 4.8). Unrecognized kinds are still recorded, just don't transition. */
+const KIND_TO_STATUS: Readonly<Record<string, PaymentStatusValue>> = {
+  authorized: "authorized",
+  captured: "captured",
+  failed: "failed",
+  cancelled: "cancelled",
+  expired: "expired",
+};
 
-/**
- * Records a PSP webhook, **replay-safe**: the first `(provider, webhookEventId)` is processed; a duplicate/
- * replayed webhook is deduped (`processed: false`, no-op success — retry-safe). On first processing it
- * appends a webhook attempt, raises `payments.webhook.received`, and — when the webhook kind names a
- * lifecycle status — applies the validated transition. Signature verification is the PSP adapter's job.
- */
+/** Records a PSP webhook idempotently (`ProcessedWebhookStore`, replay-safe) and maps its kind to a validated transition. */
 export class RecordWebhook implements UseCase<
   RecordWebhookInput,
   RecordWebhookOutput,
   DomainError
 > {
-  constructor(private readonly deps: RecordWebhookDeps) {}
+  private readonly deps: RecordWebhookDeps;
+
+  constructor(deps: RecordWebhookDeps) {
+    this.deps = deps;
+  }
 
   async execute(input: RecordWebhookInput): Promise<Result<RecordWebhookOutput, DomainError>> {
-    const claimed = await this.deps.processedWebhooks.claim(input.provider, input.webhookEventId);
-    if (!claimed) {
-      return ok({ processed: false, status: null }); // duplicate/replayed webhook — idempotent no-op
-    }
+    const provider = Guard.againstEmpty(input.provider, "provider");
+    if (!provider.ok) return err(provider.error);
+    const eventId = Guard.againstEmpty(input.eventId, "eventId");
+    if (!eventId.ok) return err(eventId.error);
 
     return this.deps.unitOfWork.run<Result<RecordWebhookOutput, DomainError>>(async (tx) => {
       const intent = await this.deps.intents.findById(input.paymentIntentId, tx);
-      if (intent === null) return err(new NotFoundError("Payment intent not found"));
+      if (intent === null) {
+        return err(new NotFoundError("Payment intent not found"));
+      }
+
+      const alreadyProcessed = await this.deps.processedWebhooks.hasProcessed(
+        input.provider,
+        input.eventId,
+      );
+      if (alreadyProcessed) {
+        return ok({
+          paymentIntentId: intent.id.toString(),
+          status: intent.status.value,
+          duplicate: true,
+        });
+      }
+
       try {
         intent.recordWebhook(
           input.provider,
-          input.webhookEventId,
           input.kind,
           this.deps.idGenerator.generate(),
           this.deps.clock.now(),
         );
-        const kind = input.kind as PaymentStatusValue;
-        if (WEBHOOK_TRANSITIONS.has(kind) && canTransitionPayment(intent.status.value, kind)) {
-          intent.transition(
-            kind,
-            this.deps.idGenerator.generate(),
-            this.deps.clock.now(),
-            {},
-            "webhook",
-          );
+        const toStatus = KIND_TO_STATUS[input.kind];
+        if (toStatus !== undefined) {
+          intent.transition(toStatus, this.deps.idGenerator.generate(), this.deps.clock.now());
         }
       } catch (error) {
         if (isDomainError(error)) return err(error);
         throw error;
       }
+
       await this.deps.intents.save(intent, tx);
-      return ok({ processed: true, status: intent.status.value });
+      await this.deps.processedWebhooks.markProcessed(input.provider, input.eventId);
+      return ok({
+        paymentIntentId: intent.id.toString(),
+        status: intent.status.value,
+        duplicate: false,
+      });
     });
   }
 }

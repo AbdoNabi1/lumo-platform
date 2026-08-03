@@ -1,11 +1,24 @@
 import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { UniqueEntityId } from "@platform/domain";
+import { Guard, isDomainError, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
-import { ConflictError, type DomainError, NotFoundError } from "@platform/utils";
-import type { WarehouseRepository } from "../domain/warehouse-repository";
+import { ConflictError, type DomainError } from "@platform/utils";
+import { NotFoundError } from "@platform/utils";
 import { Warehouse } from "../domain/warehouse";
+import type { WarehouseRepository } from "../domain/warehouse-repository";
+
+export interface RegisterWarehouseInput {
+  readonly code: string;
+  readonly name: string;
+}
+
+export interface WarehouseOutput {
+  readonly warehouseId: string;
+  readonly code: string;
+  readonly name: string;
+  readonly status: string;
+}
 
 export interface WarehouseUseCaseDeps {
   readonly warehouses: WarehouseRepository;
@@ -14,43 +27,45 @@ export interface WarehouseUseCaseDeps {
   readonly clock: Clock;
 }
 
-export interface RegisterWarehouseInput {
-  readonly code: string;
-  readonly name: string;
-}
-export interface WarehouseOutput {
-  readonly warehouseId: string;
-}
-
-/** Registers a warehouse (stock location). `code` is the natural key and must be unique per tenant. */
+/** Registers a new warehouse. `code` must be unique per tenant (enforced via `findByCode`). */
 export class RegisterWarehouse implements UseCase<
   RegisterWarehouseInput,
   WarehouseOutput,
   DomainError
 > {
   private readonly deps: WarehouseUseCaseDeps;
+
   constructor(deps: WarehouseUseCaseDeps) {
     this.deps = deps;
   }
 
   async execute(input: RegisterWarehouseInput): Promise<Result<WarehouseOutput, DomainError>> {
+    const code = Guard.againstEmpty(input.code, "code");
+    if (!code.ok) return err(code.error);
+    const name = Guard.againstEmpty(input.name, "name");
+    if (!name.ok) return err(name.error);
+
     return this.deps.unitOfWork.run<Result<WarehouseOutput, DomainError>>(async (tx) => {
-      const normalizedCode = input.code.trim().toLowerCase();
-      const existing = await this.deps.warehouses.findByCode(normalizedCode, tx);
+      const existing = await this.deps.warehouses.findByCode(input.code, tx);
       if (existing !== null) {
-        return err(new ConflictError("A warehouse with this code already exists"));
+        return err(new ConflictError(`Warehouse code '${input.code}' is already registered`));
       }
-      const id = UniqueEntityId.from(this.deps.idGenerator.generate());
+
       const warehouse = Warehouse.register(
-        id,
+        UniqueEntityId.from(this.deps.idGenerator.generate()),
         input.code,
         input.name,
         this.deps.idGenerator.generate(),
         this.deps.clock.now(),
       );
-      if (!warehouse.ok) return err(warehouse.error);
-      await this.deps.warehouses.save(warehouse.value, tx);
-      return ok({ warehouseId: id.toString() });
+      await this.deps.warehouses.save(warehouse, tx);
+
+      return ok({
+        warehouseId: warehouse.id.toString(),
+        code: warehouse.code,
+        name: warehouse.name,
+        status: warehouse.status,
+      });
     });
   }
 }
@@ -59,13 +74,14 @@ export interface DeactivateWarehouseInput {
   readonly warehouseId: string;
 }
 
-/** Deactivates a warehouse (terminal). */
+/** Deactivates a warehouse; rejects an already-inactive one (`BusinessRuleError`, 409). */
 export class DeactivateWarehouse implements UseCase<
   DeactivateWarehouseInput,
   WarehouseOutput,
   DomainError
 > {
   private readonly deps: WarehouseUseCaseDeps;
+
   constructor(deps: WarehouseUseCaseDeps) {
     this.deps = deps;
   }
@@ -73,14 +89,24 @@ export class DeactivateWarehouse implements UseCase<
   async execute(input: DeactivateWarehouseInput): Promise<Result<WarehouseOutput, DomainError>> {
     return this.deps.unitOfWork.run<Result<WarehouseOutput, DomainError>>(async (tx) => {
       const warehouse = await this.deps.warehouses.findById(input.warehouseId, tx);
-      if (warehouse === null) return err(new NotFoundError("Warehouse not found"));
-      const deactivated = warehouse.deactivate(
-        this.deps.idGenerator.generate(),
-        this.deps.clock.now(),
-      );
-      if (!deactivated.ok) return err(deactivated.error);
+      if (warehouse === null) {
+        return err(new NotFoundError("Warehouse not found"));
+      }
+
+      try {
+        warehouse.deactivate(this.deps.idGenerator.generate(), this.deps.clock.now());
+      } catch (error) {
+        if (isDomainError(error)) return err(error);
+        throw error;
+      }
+
       await this.deps.warehouses.save(warehouse, tx);
-      return ok({ warehouseId: input.warehouseId });
+      return ok({
+        warehouseId: warehouse.id.toString(),
+        code: warehouse.code,
+        name: warehouse.name,
+        status: warehouse.status,
+      });
     });
   }
 }

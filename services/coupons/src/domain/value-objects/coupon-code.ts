@@ -1,26 +1,27 @@
-import { ValidationError, ValueObject } from "@platform/domain";
+import { Guard, ValueObject } from "@platform/domain";
 import { err, ok, type Result } from "@platform/types";
+import { ValidationError } from "@platform/utils";
 
 interface CouponCodeProps {
   readonly value: string;
 }
 
-/** A coupon's redeemable code — normalized to uppercase for case-insensitive matching. */
+const CODE_PATTERN = /^[A-Z0-9_-]{3,32}$/;
+
+/** A redeemable coupon code — normalized upper-case, validated format. */
 export class CouponCode extends ValueObject<CouponCodeProps> {
   static create(value: string): Result<CouponCode, ValidationError> {
+    const guarded = Guard.againstEmpty(value, "code");
+    if (!guarded.ok) return err(guarded.error);
     const normalized = value.trim().toUpperCase();
-    if (normalized.length < 3) {
+    if (!CODE_PATTERN.test(normalized)) {
       return err(
         new ValidationError("Invalid coupon code", [
-          { field: "code", message: "must be at least 3 characters" },
+          { field: "code", message: "must be 3-32 characters of A-Z, 0-9, _ or -" },
         ]),
       );
     }
     return ok(new CouponCode({ value: normalized }));
-  }
-
-  static from(value: string): CouponCode {
-    return new CouponCode({ value });
   }
 
   get value(): string {

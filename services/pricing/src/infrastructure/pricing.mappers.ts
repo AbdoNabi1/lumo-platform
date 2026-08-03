@@ -17,6 +17,7 @@ export interface PriceRow {
   readonly effectiveTo: Date | null;
   readonly taxClassRef: string | null;
   readonly status: string;
+  readonly deletedAt: Date | null;
   readonly version: number;
 }
 export interface PriceListRow {
@@ -40,21 +41,28 @@ export class PriceMapper {
     if (row.priceListRef === null) {
       throw new UnexpectedError(`Corrupt pricing row: price ${row.id} has no price list`);
     }
-    const currency = row.currency;
+    const amount = must(Money.create(row.amountMinor, row.currency), "amount");
     return Price.reconstitute(
       UniqueEntityId.from(row.id),
       row.priceListRef,
       must(ProductRef.create(row.productRef), "product ref"),
-      must(Money.create(row.amountMinor, currency), "amount"),
+      amount,
       row.version,
-      row.status as PriceStatus,
-      row.compareAtMinor === null
-        ? undefined
-        : must(Money.create(row.compareAtMinor, currency), "compareAt"),
-      row.costMinor === null ? undefined : must(Money.create(row.costMinor, currency), "cost"),
-      row.effectiveFrom ?? undefined,
-      row.effectiveTo ?? undefined,
-      row.taxClassRef ?? undefined,
+      {
+        compareAt:
+          row.compareAtMinor === null
+            ? undefined
+            : must(Money.create(row.compareAtMinor, row.currency), "compare-at amount"),
+        cost:
+          row.costMinor === null
+            ? undefined
+            : must(Money.create(row.costMinor, row.currency), "cost amount"),
+        effectiveFrom: row.effectiveFrom ?? undefined,
+        effectiveTo: row.effectiveTo ?? undefined,
+        taxClassRef: row.taxClassRef ?? undefined,
+        status: row.status as PriceStatus,
+        deleted: row.deletedAt !== null,
+      },
     );
   }
 
@@ -72,21 +80,8 @@ export class PriceMapper {
       effectiveTo: price.effectiveTo ?? null,
       taxClassRef: price.taxClassRef ?? null,
       status: price.status,
+      deletedAt: price.deleted ? new Date() : null,
       version: 1,
-    };
-  }
-
-  /** Mutable state written on the optimistic-locking update path (see the repository). */
-  static toUpdate(price: Price) {
-    return {
-      amountMinor: price.amount.amountMinor,
-      currency: price.amount.currency,
-      compareAtMinor: price.compareAt?.amountMinor ?? null,
-      costMinor: price.cost?.amountMinor ?? null,
-      effectiveFrom: price.effectiveFrom ?? null,
-      effectiveTo: price.effectiveTo ?? null,
-      taxClassRef: price.taxClassRef ?? null,
-      status: price.status,
     };
   }
 }

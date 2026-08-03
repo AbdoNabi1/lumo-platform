@@ -1,46 +1,35 @@
-/**
- * Outbound ports (hexagonal) — Orders REFERENCES these contexts; it never implements them. Orders
- * requests actions/notifications through the ports and records the returned references + emits lifecycle
- * events; the owning contexts do the work (Payments captures, Inventory moves stock, Shipping executes the
- * shipment, Notifications sends messages). In production the ADR-0012 saga / each context's adapter backs
- * these; the in-memory adapters in `infrastructure/` are deterministic stubs for offline dev + tests.
- */
-
-export interface OrderLineRef {
-  readonly productRef: string;
-  readonly quantity: number;
+export interface PaymentCaptureResult {
+  readonly paymentRef: string;
 }
 
-/** Payments owns capture — Orders only requests it and records the resulting payment reference. */
+/** Requests a payment capture from Payments — Orders never captures payment itself, only records the returned ref. */
 export interface PaymentPort {
-  requestCapture(input: {
-    readonly orderRef: string;
-    readonly amountMinor: number;
-    readonly currency: string;
-  }): Promise<{ readonly paymentRef: string }>;
+  requestCapture(
+    orderId: string,
+    amountMinor: number,
+    currency: string,
+  ): Promise<PaymentCaptureResult>;
 }
 
-/** Inventory owns stock — Orders only asks it to commit the reservation for a paid order (no reserve here). */
+export interface InventoryReservationResult {
+  readonly reservationRef: string;
+}
+
+/** Requests stock reservation from Inventory — Orders never reserves/moves stock itself. */
 export interface InventoryPort {
-  requestCommit(input: {
-    readonly orderRef: string;
-    readonly lines: readonly OrderLineRef[];
-  }): Promise<void>;
+  requestReservation(orderId: string): Promise<InventoryReservationResult>;
 }
 
-/** Shipping owns shipment execution — Orders only requests it and records the fulfillment reference. */
+export interface ShipmentResult {
+  readonly shipmentRef: string;
+}
+
+/** Requests shipment creation from Shipping — Orders never ships anything itself. */
 export interface ShippingPort {
-  requestShipment(input: {
-    readonly orderRef: string;
-    readonly lines: readonly OrderLineRef[];
-  }): Promise<{ readonly fulfillmentRef: string }>;
+  requestShipment(orderId: string): Promise<ShipmentResult>;
 }
 
-/** Notifications owns messaging — Orders only asks it to notify the customer of a lifecycle event. */
+/** Sends a best-effort lifecycle notification — reference-only, never blocks a transition's own result. */
 export interface NotificationPort {
-  notify(input: {
-    readonly orderRef: string;
-    readonly customerRef: string;
-    readonly event: string;
-  }): Promise<void>;
+  notify(customerRef: string, orderNumber: string, status: string): Promise<void>;
 }

@@ -3,58 +3,60 @@ import { BusinessRuleError, UniqueEntityId } from "@platform/domain";
 import { Coupon } from "./coupon";
 import { CouponCode } from "./value-objects/coupon-code";
 
-const AT = new Date("2026-07-12T00:00:00.000Z");
-
-function code(v: string): CouponCode {
-  const c = CouponCode.create(v);
-  if (!c.ok) throw new Error("fixture");
-  return c.value;
+function code(): CouponCode {
+  const result = CouponCode.create("SAVE10");
+  if (!result.ok) throw new Error("invalid fixture");
+  return result.value;
 }
 
-function coupon(
-  overrides: { type?: "single_use" | "multi_use"; usageLimit?: number; expiresAt?: Date } = {},
-): Coupon {
-  const c = Coupon.issue(
-    UniqueEntityId.from("c1"),
-    {
-      code: code("save10"),
-      promotionRef: "promo-1",
-      type: overrides.type ?? "multi_use",
-      scope: "public",
-      ...(overrides.usageLimit !== undefined ? { usageLimit: overrides.usageLimit } : {}),
-      ...(overrides.expiresAt !== undefined ? { expiresAt: overrides.expiresAt } : {}),
-    },
-    "e0",
-    AT,
+function coupon(overrides: Partial<{ multiUse: boolean; usageLimit: number }> = {}): Coupon {
+  return Coupon.create(
+    UniqueEntityId.from("coupon-1"),
+    code(),
+    "promo-1",
+    overrides.multiUse ?? true,
+    overrides.usageLimit,
   );
-  c.pullDomainEvents();
-  return c;
 }
 
 describe("Coupon", () => {
-  it("normalizes the code and issues active", () => {
-    expect(code("save10").value).toBe("SAVE10");
-    expect(coupon().status.value).toBe("active");
-    expect(() =>
-      Coupon.issue(
-        UniqueEntityId.from("x"),
-        { code: code("abc"), promotionRef: "", type: "multi_use", scope: "public" },
-        "e",
-        AT,
-      ),
-    ).toThrow(BusinessRuleError);
+  it("starts active", () => {
+    const c = coupon();
+    expect(c.status.value).toBe("active");
+    expect(c.pullDomainEvents()).toHaveLength(0);
   });
 
-  it("redeems idempotently and depletes at the limit", () => {
+  it("redeems and records an append-only redemption", () => {
+    const c = coupon();
+    c.redeem("idem-1", "customer-1", new Date(0), "evt-1");
+    expect(c.redemptions).toHaveLength(1);
+    expect(c.usageCount).toBe(1);
+  });
+
+  it("rejects a second single-use redemption by the same customer", () => {
+    const c = coupon({ multiUse: false });
+    c.redeem("idem-1", "customer-1", new Date(0), "evt-1");
+    expect(() => c.redeem("idem-2", "customer-1", new Date(0), "evt-2")).toThrow(BusinessRuleError);
+  });
+
+  it("auto-transitions to depleted once the usage limit is reached", () => {
     const c = coupon({ usageLimit: 1 });
-    expect(c.redeem("cust-1", "k1", "e1", AT)).toBe(true);
-    expect(c.redeem("cust-1", "k1", "e2", AT)).toBe(false); // idempotent replay
+    c.redeem("idem-1", "customer-1", new Date(0), "evt-1");
     expect(c.status.value).toBe("depleted");
-    expect(() => c.redeem("cust-2", "k3", "e3", AT)).toThrow(BusinessRuleError); // depleted
+    const events = c.pullDomainEvents();
+    expect(events).toHaveLength(1);
+    expect(events[0]?.eventName).toBe("coupon.transitioned");
   });
 
-  it("rejects an expired redemption", () => {
-    const c = coupon({ expiresAt: new Date("2026-07-11T00:00:00.000Z") });
-    expect(() => c.redeem("cust-1", "k1", "e1", AT)).toThrow(BusinessRuleError);
+  it("rejects redemption of a disabled coupon", () => {
+    const c = coupon();
+    c.disable("evt-1", new Date(0));
+    expect(() => c.redeem("idem-1", "customer-1", new Date(0), "evt-2")).toThrow(BusinessRuleError);
+  });
+
+  it("rejects an illegal transition (expired -> active, 409)", () => {
+    const c = coupon();
+    c.expire("evt-1", new Date(0));
+    expect(() => c.transition("active", "evt-2", new Date(0))).toThrow(BusinessRuleError);
   });
 });

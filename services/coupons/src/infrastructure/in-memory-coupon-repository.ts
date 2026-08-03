@@ -7,20 +7,20 @@ export interface InMemoryCouponRepositoryDeps {
   readonly context: EventContext;
 }
 
-/** In-memory `CouponRepository`. Writes the aggregate's events to the outbox on save; indexes by code. */
+/** In-memory `CouponRepository`. Persists the aggregate and writes events to the outbox on save. */
 export class InMemoryCouponRepository implements CouponRepository {
   private readonly store = new Map<string, Coupon>();
-  private readonly byCode = new Map<string, string>();
-  private readonly deps: InMemoryCouponRepositoryDeps;
+  private readonly outbox: OutboxWriter;
+  private readonly context: EventContext;
 
   constructor(deps: InMemoryCouponRepositoryDeps) {
-    this.deps = deps;
+    this.outbox = deps.outbox;
+    this.context = deps.context;
   }
 
   async save(coupon: Coupon, tx?: unknown): Promise<void> {
     this.store.set(coupon.id.toString(), coupon);
-    this.byCode.set(coupon.code.value, coupon.id.toString());
-    await this.deps.outbox.write(coupon.pullDomainEvents(), this.deps.context, tx);
+    await this.outbox.write(coupon.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<Coupon | null> {
@@ -28,7 +28,15 @@ export class InMemoryCouponRepository implements CouponRepository {
   }
 
   async findByCode(code: string): Promise<Coupon | null> {
-    const id = this.byCode.get(code);
-    return id !== undefined ? (this.store.get(id) ?? null) : null;
+    for (const coupon of this.store.values()) {
+      if (coupon.code.value === code) return coupon;
+    }
+    return null;
+  }
+
+  async hasRedemption(couponId: string, idempotencyKey: string): Promise<boolean> {
+    const coupon = this.store.get(couponId);
+    if (coupon === undefined) return false;
+    return coupon.redemptions.some((r) => r.idempotencyKey === idempotencyKey);
   }
 }

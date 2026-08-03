@@ -1,65 +1,48 @@
-/**
- * Outbound ports (hexagonal) — Fulfillment REFERENCES these contexts; it never implements them. Carrier
- * integration is abstracted behind `ShippingProviderPort` (provider-agnostic; no carrier SDKs/logic in the
- * domain; multiple carriers = composition/config). Orders/Inventory/Notifications are reference-only seams.
- * `ProcessedCarrierWebhookStore` makes carrier webhook processing replay-safe. In-memory stubs live in
- * `infrastructure/`; production swaps them for the real per-carrier + context adapters.
- */
+/** Reports a fulfillment outcome to Orders — reference-only, Fulfillment never creates/modifies an order. */
+export interface OrdersPort {
+  reportFulfillmentOutcome(orderRef: string, status: string): Promise<void>;
+}
 
-export interface FulfillmentLineRef {
+export interface ReservationItem {
   readonly productRef: string;
   readonly quantity: number;
 }
 
-export interface ShipmentDestination {
-  readonly country: string;
-  readonly postalCode: string;
+export interface ReservationResult {
+  readonly confirmed: boolean;
+  readonly reason?: string;
 }
 
-export interface FulfillmentPackageRef {
-  readonly reference: string;
-  readonly itemRefs: readonly string[];
-  readonly weightGrams?: number;
-}
-
-/** Orders owns the purchase lifecycle — Fulfillment only reports a fulfillment outcome (reference only). */
-export interface OrdersPort {
-  notifyFulfillmentOutcome(input: {
-    readonly orderRef: string;
-    readonly outcome: string;
-  }): Promise<void>;
-}
-
-/** Inventory owns stock — Fulfillment only REQUESTS a reservation/commit; it reserves/moves nothing itself. */
+/** Requests a stock reservation from Inventory — reference-only, Fulfillment never reserves/modifies inventory itself. */
 export interface InventoryPort {
-  requestReservation(input: {
-    readonly orderRef: string;
-    readonly lines: readonly FulfillmentLineRef[];
-  }): Promise<{ readonly confirmed: boolean }>;
+  reserve(orderRef: string, items: readonly ReservationItem[]): Promise<ReservationResult>;
 }
 
-/**
- * Shipping (the bounded context) — Fulfillment REQUESTS a shipment through here and gets back only a
- * reference; it never talks to a carrier and is never told which one was used. Shipping owns ALL
- * carrier integration exclusively (labels, tracking, carrier selection) — architecture correction,
- * 2026-07-26. Fulfillment computes no shipping cost either (Pricing/Finance own that).
- */
+export interface CreateShipmentRequest {
+  readonly fulfillmentOrderId: string;
+  readonly orderRef: string;
+  /** Retry-safe: a repeated call with the same key must not create a second shipment at the carrier. */
+  readonly idempotencyKey: string;
+}
+
+export interface ProviderShipment {
+  readonly carrier: string;
+  readonly carrierShipmentId: string;
+  readonly trackingNumber?: string;
+}
+
+/** Carrier-agnostic outbound port — no provider-specific logic in the domain; multiple carriers are a composition/config choice. */
 export interface ShippingProviderPort {
-  createShipment(input: {
-    readonly orderRef: string;
-    readonly fulfillmentRef: string;
-    readonly destination: ShipmentDestination;
-    readonly packages: readonly FulfillmentPackageRef[];
-    readonly idempotencyKey: string;
-  }): Promise<{ readonly shipmentRef: string }>;
+  createShipment(request: CreateShipmentRequest): Promise<ProviderShipment>;
 }
 
-/** Notifications owns messaging — Fulfillment only asks it to notify of a fulfillment event (reference only). */
+/** Sends a best-effort lifecycle notification — reference-only, never blocks a transition's own result. */
 export interface NotificationPort {
-  notify(input: { readonly orderRef: string; readonly event: string }): Promise<void>;
+  notify(orderRef: string, status: string): Promise<void>;
 }
 
-/** Replay-safe carrier-webhook idempotency: `claim` returns false when this `(carrier, webhookEventId)` was already processed. */
+/** Replay-safe carrier-webhook dedup — unique per `(carrier, event)`, backing `RecordCarrierWebhook`'s idempotency. */
 export interface ProcessedCarrierWebhookStore {
-  claim(carrier: string, webhookEventId: string): Promise<boolean>;
+  hasProcessed(carrier: string, eventId: string): Promise<boolean>;
+  markProcessed(carrier: string, eventId: string): Promise<void>;
 }

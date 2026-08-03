@@ -1,18 +1,17 @@
 import { ValueObject } from "@platform/domain";
 
-/** The full fulfillment + shipment lifecycle. Status is a closed set of internal states — never input. */
 export type FulfillmentStatusValue =
   | "created"
   | "reservation_requested"
-  | "reservation_confirmed"
-  | "reservation_failed"
+  | "confirmed"
+  | "failed"
   | "picking_started"
   | "picking_completed"
   | "packing_started"
   | "packing_completed"
   | "shipment_created"
-  | "shipment_dispatched"
   | "tracking_assigned"
+  | "shipment_dispatched"
   | "in_transit"
   | "out_for_delivery"
   | "delivered"
@@ -21,28 +20,29 @@ export type FulfillmentStatusValue =
   | "cancelled"
   | "closed";
 
-/** Allowed lifecycle transitions (explicit + validated). Terminal: `closed`. */
+/** The validated lifecycle transition table (Sprint 4.9). */
 const TRANSITIONS: Readonly<Record<FulfillmentStatusValue, readonly FulfillmentStatusValue[]>> = {
   created: ["reservation_requested", "cancelled"],
-  reservation_requested: ["reservation_confirmed", "reservation_failed", "cancelled"],
-  reservation_confirmed: ["picking_started", "cancelled"],
-  reservation_failed: ["reservation_requested", "cancelled", "closed"],
-  picking_started: ["picking_completed", "cancelled"],
-  picking_completed: ["packing_started", "cancelled"],
-  packing_started: ["packing_completed", "cancelled"],
-  packing_completed: ["shipment_created", "cancelled"],
-  shipment_created: ["tracking_assigned", "shipment_dispatched", "cancelled"],
-  tracking_assigned: ["shipment_dispatched", "cancelled"],
-  shipment_dispatched: ["in_transit", "out_for_delivery", "delivery_failed"],
+  reservation_requested: ["confirmed", "failed"],
+  confirmed: ["picking_started", "cancelled"],
+  failed: ["reservation_requested", "cancelled"],
+  picking_started: ["picking_completed"],
+  picking_completed: ["packing_started"],
+  packing_started: ["packing_completed"],
+  packing_completed: ["shipment_created"],
+  shipment_created: ["tracking_assigned"],
+  tracking_assigned: ["shipment_dispatched"],
+  shipment_dispatched: ["in_transit"],
   in_transit: ["out_for_delivery", "delivery_failed"],
   out_for_delivery: ["delivered", "delivery_failed"],
   delivered: ["returned", "closed"],
-  delivery_failed: ["out_for_delivery", "returned", "closed"],
+  delivery_failed: ["in_transit", "returned", "closed"],
   returned: ["closed"],
   cancelled: ["closed"],
   closed: [],
 };
 
+/** Whether a transition from `from` to `to` is allowed by the fulfillment lifecycle's transition table. */
 export function canTransitionFulfillment(
   from: FulfillmentStatusValue,
   to: FulfillmentStatusValue,
@@ -54,7 +54,7 @@ interface FulfillmentStatusProps {
   readonly value: FulfillmentStatusValue;
 }
 
-/** The lifecycle state of a fulfillment order. */
+/** The lifecycle state of a fulfillment order (a closed set of internal states; not external input). */
 export class FulfillmentStatus extends ValueObject<FulfillmentStatusProps> {
   static created(): FulfillmentStatus {
     return new FulfillmentStatus({ value: "created" });

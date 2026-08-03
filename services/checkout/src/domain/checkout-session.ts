@@ -4,152 +4,173 @@ import { CheckoutExpired } from "./events/checkout-expired.event";
 import { CheckoutFailed } from "./events/checkout-failed.event";
 import { CheckoutLocked } from "./events/checkout-locked.event";
 import { CheckoutRecalculated } from "./events/checkout-recalculated.event";
-import type { CheckoutAddress, CheckoutAddressProps } from "./value-objects/checkout-address";
-import type { CheckoutItem } from "./value-objects/checkout-item";
+import type { CheckoutAddress } from "./value-objects/checkout-address";
 import { CheckoutState } from "./value-objects/checkout-state";
+import type { CheckoutItem } from "./value-objects/checkout-item";
 import { CheckoutTotals } from "./value-objects/checkout-totals";
 import type { PaymentSelection, ShippingSelection } from "./value-objects/selections";
 
-export interface NewCheckout {
-  readonly cartRef: string;
-  readonly customerRef?: string;
-  readonly sessionRef?: string;
-  readonly currency: string;
-}
-
-/** The final purchase snapshot Checkout hands to Orders — Checkout assembles it, Orders creates the order. */
 export interface OrderDraft {
   readonly cartRef: string;
-  readonly customerRef: string | null;
-  readonly currency: string;
-  readonly items: readonly { productRef: string; quantity: number; unitPriceMinor: number }[];
-  readonly billingAddress: CheckoutAddressProps;
-  readonly shippingAddress: CheckoutAddressProps;
-  readonly totals: ReturnType<CheckoutTotals["toJSON"]>;
+  readonly customerRef?: string;
+  readonly items: readonly CheckoutItem[];
+  readonly billingAddress: CheckoutAddress;
+  readonly shippingAddress: CheckoutAddress;
+  readonly totals: CheckoutTotals;
 }
 
-/** The payment-intent REQUEST Checkout hands to Payments — Payments creates + captures the intent. */
 export interface PaymentIntentRequest {
-  readonly checkoutSessionId: string;
-  readonly currency: string;
+  readonly customerRef?: string;
+  readonly paymentMethodRef: string;
+  readonly provider: string;
   readonly amountMinor: number;
-  readonly paymentMethod: string;
+  readonly currency: string;
 }
 
-export interface CheckoutSessionProps {
+interface CheckoutSessionProps {
   readonly cartRef: string;
-  customerRef: string | null;
-  readonly sessionRef: string | null;
+  customerRef?: string;
+  readonly sessionRef: string;
   readonly currency: string;
-  items: CheckoutItem[];
-  billingAddress: CheckoutAddress | null;
-  shippingAddress: CheckoutAddress | null;
-  shippingSelection: ShippingSelection | null;
-  paymentSelection: PaymentSelection | null;
-  taxMinor: number | null;
-  discountMinor: number | null;
-  totals: CheckoutTotals | null;
   state: CheckoutState;
   orderRef: string | null;
+  items: readonly CheckoutItem[];
+  billingAddress?: CheckoutAddress;
+  shippingAddress?: CheckoutAddress;
+  shippingSelection?: ShippingSelection;
+  paymentSelection?: PaymentSelection;
+  taxMinor?: number;
+  discountMinor?: number;
+  totals?: CheckoutTotals;
 }
 
 /**
- * Checkout **orchestration** session. It copies the cart's lines as snapshots, records the billing/
- * shipping addresses + shipping/payment selections, stores the tax/shipping/promotion snapshots supplied
- * by Finance/Shipping/Promotions (via the checkout ports), and **assembles** the totals + the final
- * purchase snapshot. It NEVER reserves/modifies inventory, changes prices, calculates tax/shipping itself,
- * creates orders, or captures payments — it only references those contexts and assembles snapshots.
+ * Fronts the purchase saga: a session opened for a cart that assembles item/address/shipping/
+ * payment/tax/promotion **snapshots** (requested from their owning contexts via outbound ports,
+ * never computed here) into totals, then ends `completed` (an order was placed + paid) or `failed`
+ * (a step failed + compensated). The cross-context orchestration itself (Pricing → Inventory →
+ * Payments → Orders, with compensation) is the Temporal `PurchaseWorkflow`'s job (ADR-0012) — this
+ * aggregate owns only the session state + snapshot assembly + outcome events. Cart/Order/Payment/
+ * Customer are referenced by bare id; no context is imported.
  */
 export class CheckoutSession extends AggregateRoot<CheckoutSessionProps> {
   static start(
     id: UniqueEntityId,
-    params: NewCheckout,
-    items: readonly CheckoutItem[] = [],
+    cartRef: string,
+    customerRef: string | undefined,
+    sessionRef: string,
+    currency: string,
   ): CheckoutSession {
-    if (
-      (params.customerRef === undefined || params.customerRef.trim().length === 0) &&
-      (params.sessionRef === undefined || params.sessionRef.trim().length === 0)
-    ) {
-      throw new BusinessRuleError("A checkout needs a customer or a guest session owner");
-    }
     return new CheckoutSession(
       {
-        cartRef: params.cartRef,
-        customerRef: params.customerRef ?? null,
-        sessionRef: params.sessionRef ?? null,
-        currency: params.currency,
-        items: [...items],
-        billingAddress: null,
-        shippingAddress: null,
-        shippingSelection: null,
-        paymentSelection: null,
-        taxMinor: null,
-        discountMinor: null,
-        totals: null,
+        cartRef,
+        customerRef,
+        sessionRef,
+        currency,
         state: CheckoutState.started(),
         orderRef: null,
+        items: [],
       },
       id,
     );
   }
 
-  /** Rebuilds a persisted session from its stored props — no events raised, `version` carried (G-12). */
+  /**
+   * Rebuilds a persisted session exactly as stored — no domain events raised, persisted
+   * `version` carried for optimistic locking (ADR-0003, G-12).
+   */
   static reconstitute(
-    props: CheckoutSessionProps,
     id: UniqueEntityId,
+    cartRef: string,
+    customerRef: string | undefined,
+    sessionRef: string,
+    currency: string,
+    state: CheckoutState,
+    orderRef: string | null,
+    items: readonly CheckoutItem[],
     version: number,
+    extra: {
+      readonly billingAddress?: CheckoutAddress;
+      readonly shippingAddress?: CheckoutAddress;
+      readonly shippingSelection?: ShippingSelection;
+      readonly paymentSelection?: PaymentSelection;
+      readonly taxMinor?: number;
+      readonly discountMinor?: number;
+      readonly totals?: CheckoutTotals;
+    } = {},
   ): CheckoutSession {
-    return new CheckoutSession(props, id, version);
+    return new CheckoutSession(
+      {
+        cartRef,
+        customerRef,
+        sessionRef,
+        currency,
+        state,
+        orderRef,
+        items: [...items],
+        billingAddress: extra.billingAddress,
+        shippingAddress: extra.shippingAddress,
+        shippingSelection: extra.shippingSelection,
+        paymentSelection: extra.paymentSelection,
+        taxMinor: extra.taxMinor,
+        discountMinor: extra.discountMinor,
+        totals: extra.totals,
+      },
+      id,
+      version,
+    );
   }
 
-  // ---- assembly (edits allowed only while started) ----
-
   loadItems(items: readonly CheckoutItem[]): void {
-    this.ensureEditable();
-    this.props.items = [...items];
+    this.ensureOpen();
+    this.props.items = items;
   }
 
   setBillingAddress(address: CheckoutAddress): void {
-    this.ensureEditable();
+    this.ensureOpen();
     this.props.billingAddress = address;
   }
 
   setShippingAddress(address: CheckoutAddress): void {
-    this.ensureEditable();
+    this.ensureOpen();
     this.props.shippingAddress = address;
   }
 
   selectShipping(selection: ShippingSelection): void {
-    this.ensureEditable();
+    this.ensureOpen();
     this.props.shippingSelection = selection;
   }
 
   selectPayment(selection: PaymentSelection): void {
-    this.ensureEditable();
+    this.ensureOpen();
     this.props.paymentSelection = selection;
   }
 
-  /** Stores the tax snapshot supplied by Finance (Checkout requests it; it never calculates tax). */
+  /** Stores the tax snapshot requested from Finance via `TaxCalculationPort` — never computed here. */
   applyTaxSnapshot(taxMinor: number): void {
-    this.ensureEditable();
-    this.props.taxMinor = Math.max(0, Math.trunc(taxMinor));
+    this.ensureOpen();
+    this.props.taxMinor = taxMinor;
   }
 
-  /** Stores the promotion/coupon discount snapshot supplied by Promotions (reference only). */
+  /** Stores the discount snapshot requested from Promotions via `PromotionValidationPort` — never computed here. */
   applyPromotionSnapshot(discountMinor: number): void {
-    this.ensureEditable();
-    this.props.discountMinor = Math.max(0, Math.trunc(discountMinor));
+    this.ensureOpen();
+    this.props.discountMinor = discountMinor;
   }
 
-  /** Assembles the totals from the stored snapshots (sum only — no tax/shipping computation). */
+  /** Assembles `CheckoutTotals` as a sum of the stored snapshots. Emits `checkout_session.recalculated`. */
   recalculateTotals(eventId: string, occurredAt: Date): void {
-    this.ensureEditable();
-    const totals = CheckoutTotals.assemble({
-      subtotalMinor: this.subtotalMinor(),
-      taxMinor: this.props.taxMinor ?? 0,
-      shippingMinor: this.props.shippingSelection?.amountMinor ?? 0,
-      discountMinor: this.props.discountMinor ?? 0,
-    });
+    this.ensureOpen();
+    if (this.props.items.length === 0) {
+      throw new BusinessRuleError("Cannot recalculate totals for an empty checkout");
+    }
+    const totals = CheckoutTotals.assemble(
+      this.props.items,
+      this.props.taxMinor ?? 0,
+      this.props.shippingSelection?.rateAmountMinor ?? 0,
+      this.props.discountMinor ?? 0,
+      this.props.currency,
+    );
     this.props.totals = totals;
     this.addDomainEvent(
       new CheckoutRecalculated(
@@ -160,46 +181,43 @@ export class CheckoutSession extends AggregateRoot<CheckoutSessionProps> {
           taxMinor: totals.taxMinor,
           shippingMinor: totals.shippingMinor,
           discountMinor: totals.discountMinor,
-          grandTotalMinor: totals.grandTotalMinor,
+          totalMinor: totals.totalMinor,
+          currency: totals.currency,
         },
       ),
     );
   }
 
-  // ---- lifecycle ----
-
-  /** Freezes the session while payment is in flight. Requires assembled totals. */
+  /** Locks the session against further detail changes while the purchase saga runs. Emits `checkout_session.locked`. */
   lock(eventId: string, occurredAt: Date): void {
-    this.ensureEditable();
-    if (this.props.totals === null) {
-      throw new BusinessRuleError("Cannot lock a checkout before its totals are assembled");
+    if (!this.props.state.isStarted) {
+      throw new BusinessRuleError(
+        `Checkout session is ${this.props.state.value} and cannot be locked`,
+      );
     }
     this.props.state = CheckoutState.locked();
     this.addDomainEvent(
       new CheckoutLocked(
         { eventId, aggregateId: this.id, occurredAt },
-        { cartRef: this.props.cartRef, grandTotalMinor: this.props.totals.grandTotalMinor },
+        { cartRef: this.props.cartRef, customerRef: this.props.customerRef },
       ),
     );
   }
 
+  /** Expires a still-open session (started/locked). Emits `checkout_session.expired`. */
   expire(eventId: string, occurredAt: Date): void {
-    if (this.props.state.value === "completed") {
-      throw new BusinessRuleError("A completed checkout cannot expire");
-    }
+    this.ensureOpen();
     this.props.state = CheckoutState.expired();
     this.addDomainEvent(
       new CheckoutExpired(
         { eventId, aggregateId: this.id, occurredAt },
-        { cartRef: this.props.cartRef },
+        { cartRef: this.props.cartRef, customerRef: this.props.customerRef },
       ),
     );
   }
 
   complete(orderRef: string, eventId: string, occurredAt: Date): void {
-    if (!this.props.state.isStarted && !this.props.state.isLocked) {
-      throw new BusinessRuleError(`Checkout session is already ${this.props.state.value}`);
-    }
+    this.ensureOpen();
     this.props.state = CheckoutState.completed();
     this.props.orderRef = orderRef;
     this.addDomainEvent(
@@ -211,9 +229,7 @@ export class CheckoutSession extends AggregateRoot<CheckoutSessionProps> {
   }
 
   fail(reason: string, eventId: string, occurredAt: Date): void {
-    if (this.props.state.value === "completed") {
-      throw new BusinessRuleError("A completed checkout cannot fail");
-    }
+    this.ensureOpen();
     this.props.state = CheckoutState.failed();
     this.addDomainEvent(
       new CheckoutFailed(
@@ -223,102 +239,112 @@ export class CheckoutSession extends AggregateRoot<CheckoutSessionProps> {
     );
   }
 
-  // ---- hand-off assembly (pure; no side effects, no order/payment created) ----
-
-  /** Assembles the order draft for Orders. Requires both addresses + assembled totals. */
+  /** Assembles the pure snapshot DTO handed to Orders — Checkout never creates the order itself. */
   generateOrderDraft(): OrderDraft {
-    if (this.props.billingAddress === null || this.props.shippingAddress === null) {
-      throw new BusinessRuleError(
-        "Both billing and shipping addresses are required for the order draft",
-      );
+    if (this.props.items.length === 0) {
+      throw new BusinessRuleError("Cannot generate an order draft with no items");
     }
-    if (this.props.totals === null) {
-      throw new BusinessRuleError("Totals must be assembled before the order draft");
+    if (this.props.billingAddress === undefined || this.props.shippingAddress === undefined) {
+      throw new BusinessRuleError("Cannot generate an order draft without both addresses");
+    }
+    if (this.props.totals === undefined) {
+      throw new BusinessRuleError("Cannot generate an order draft before totals are calculated");
     }
     return {
       cartRef: this.props.cartRef,
       customerRef: this.props.customerRef,
-      currency: this.props.currency,
-      items: this.props.items.map((i) => ({
-        productRef: i.productRef,
-        quantity: i.quantity,
-        unitPriceMinor: i.unitPriceMinor,
-      })),
-      billingAddress: this.props.billingAddress.toJSON(),
-      shippingAddress: this.props.shippingAddress.toJSON(),
-      totals: this.props.totals.toJSON(),
+      items: this.props.items,
+      billingAddress: this.props.billingAddress,
+      shippingAddress: this.props.shippingAddress,
+      totals: this.props.totals,
     };
   }
 
-  /** Assembles the payment-intent request for Payments. Requires a payment selection + totals. */
+  /** Assembles the pure snapshot DTO handed to Payments — Checkout never captures payment itself. */
   generatePaymentIntentRequest(): PaymentIntentRequest {
-    if (this.props.paymentSelection === null) {
+    if (this.props.paymentSelection === undefined) {
       throw new BusinessRuleError(
-        "A payment method must be selected before the payment-intent request",
+        "Cannot generate a payment intent request without a payment selection",
       );
     }
-    if (this.props.totals === null) {
-      throw new BusinessRuleError("Totals must be assembled before the payment-intent request");
+    if (this.props.totals === undefined) {
+      throw new BusinessRuleError(
+        "Cannot generate a payment intent request before totals are calculated",
+      );
     }
     return {
-      checkoutSessionId: this.id.toString(),
-      currency: this.props.currency,
-      amountMinor: this.props.totals.grandTotalMinor,
-      paymentMethod: this.props.paymentSelection.method,
+      customerRef: this.props.customerRef,
+      paymentMethodRef: this.props.paymentSelection.paymentMethodRef,
+      provider: this.props.paymentSelection.provider,
+      amountMinor: this.props.totals.totalMinor,
+      currency: this.props.totals.currency,
     };
-  }
-
-  subtotalMinor(): number {
-    return this.props.items.reduce((acc, item) => acc + item.lineTotalMinor, 0);
   }
 
   get cartRef(): string {
     return this.props.cartRef;
   }
-  get customerRef(): string | null {
+
+  get customerRef(): string | undefined {
     return this.props.customerRef;
   }
-  get sessionRef(): string | null {
+
+  get sessionRef(): string {
     return this.props.sessionRef;
   }
+
   get currency(): string {
     return this.props.currency;
   }
-  get items(): readonly CheckoutItem[] {
-    return this.props.items;
+
+  get isGuest(): boolean {
+    return this.props.customerRef === undefined;
   }
-  get billingAddress(): CheckoutAddress | null {
-    return this.props.billingAddress;
-  }
-  get shippingAddress(): CheckoutAddress | null {
-    return this.props.shippingAddress;
-  }
-  get shippingSelection(): ShippingSelection | null {
-    return this.props.shippingSelection;
-  }
-  get paymentSelection(): PaymentSelection | null {
-    return this.props.paymentSelection;
-  }
-  get taxMinor(): number | null {
-    return this.props.taxMinor;
-  }
-  get discountMinor(): number | null {
-    return this.props.discountMinor;
-  }
-  get totals(): CheckoutTotals | null {
-    return this.props.totals;
-  }
+
   get state(): CheckoutState {
     return this.props.state;
   }
+
   get orderRef(): string | null {
     return this.props.orderRef;
   }
 
-  private ensureEditable(): void {
-    if (!this.props.state.isStarted) {
+  get items(): readonly CheckoutItem[] {
+    return this.props.items;
+  }
+
+  get billingAddress(): CheckoutAddress | undefined {
+    return this.props.billingAddress;
+  }
+
+  get shippingAddress(): CheckoutAddress | undefined {
+    return this.props.shippingAddress;
+  }
+
+  get shippingSelection(): ShippingSelection | undefined {
+    return this.props.shippingSelection;
+  }
+
+  get paymentSelection(): PaymentSelection | undefined {
+    return this.props.paymentSelection;
+  }
+
+  get taxMinor(): number | undefined {
+    return this.props.taxMinor;
+  }
+
+  get discountMinor(): number | undefined {
+    return this.props.discountMinor;
+  }
+
+  get totals(): CheckoutTotals | undefined {
+    return this.props.totals;
+  }
+
+  private ensureOpen(): void {
+    if (!this.props.state.isOpen) {
       throw new BusinessRuleError(
-        `Checkout session is ${this.props.state.value} and can no longer be edited`,
+        `Checkout session is ${this.props.state.value} and can no longer be modified`,
       );
     }
   }

@@ -2,12 +2,12 @@ import { DomainEvent, type DomainEventProps } from "@platform/domain";
 
 export interface CheckoutLockedData {
   readonly cartRef: string;
-  readonly grandTotalMinor: number;
+  readonly customerRef?: string;
 }
 
-/** Raised when a checkout session is locked (frozen while payment is in flight). */
+/** Raised when a checkout session is locked (e.g. while the purchase saga is running). */
 export class CheckoutLocked extends DomainEvent {
-  readonly eventName = "checkout.locked";
+  readonly eventName = "checkout_session.locked";
   readonly data: CheckoutLockedData;
 
   constructor(props: DomainEventProps, data: CheckoutLockedData) {

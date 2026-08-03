@@ -21,6 +21,8 @@ export function present<T>(
   result: Result<T, DomainError>,
   successStatus: number,
 ): ControllerResponse {
-  if (result.ok) return { status: successStatus, body: result.value };
+  if (result.ok) {
+    return { status: successStatus, body: result.value };
+  }
   return { status: STATUS_BY_CODE[result.error.code] ?? 422, body: toErrorEnvelope(result.error) };
 }

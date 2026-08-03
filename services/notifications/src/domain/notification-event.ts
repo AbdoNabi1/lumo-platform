@@ -1,35 +1,25 @@
 import { Entity, type UniqueEntityId } from "@platform/domain";
-
-/** The kind of a notification history entry. */
-export type NotificationEventKind = "transition" | "provider_callback";
+import type { NotificationStatusValue } from "./value-objects/notification-status";
 
 interface NotificationEventProps {
-  readonly kind: NotificationEventKind;
-  /** The resulting status (or the provider-callback kind) — the history outcome. */
-  readonly status: string;
+  readonly status: NotificationStatusValue;
   readonly occurredAt: Date;
 }
 
-/**
- * An append-only entry in a notification's delivery history. Never mutated — the audit trail of every lifecycle
- * transition and provider callback the notification processed (analytics-friendly, replay evidence).
- */
+/** An append-only log entry for a lifecycle-status change (the notification's own history; never rewritten). */
 export class NotificationEvent extends Entity<NotificationEventProps> {
   static create(
     id: UniqueEntityId,
-    kind: NotificationEventKind,
-    status: string,
+    status: NotificationStatusValue,
     occurredAt: Date,
   ): NotificationEvent {
-    return new NotificationEvent({ kind, status, occurredAt }, id);
+    return new NotificationEvent({ status, occurredAt }, id);
   }
 
-  get kind(): NotificationEventKind {
-    return this.props.kind;
-  }
-  get status(): string {
+  get status(): NotificationStatusValue {
     return this.props.status;
   }
+
   get occurredAt(): Date {
     return this.props.occurredAt;
   }

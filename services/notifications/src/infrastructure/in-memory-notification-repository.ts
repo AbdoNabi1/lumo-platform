@@ -7,27 +7,32 @@ export interface InMemoryNotificationRepositoryDeps {
   readonly context: EventContext;
 }
 
-/** In-memory `NotificationRepository`. Writes the aggregate's events to the outbox on save. */
+/** In-memory `NotificationRepository`. Persists the aggregate and writes events to the outbox on save. */
 export class InMemoryNotificationRepository implements NotificationRepository {
   private readonly store = new Map<string, Notification>();
-  private readonly byKey = new Map<string, string>();
-  private readonly deps: InMemoryNotificationRepositoryDeps;
+  private readonly outbox: OutboxWriter;
+  private readonly context: EventContext;
 
   constructor(deps: InMemoryNotificationRepositoryDeps) {
-    this.deps = deps;
+    this.outbox = deps.outbox;
+    this.context = deps.context;
   }
 
   async save(notification: Notification, tx?: unknown): Promise<void> {
     this.store.set(notification.id.toString(), notification);
-    this.byKey.set(notification.idempotencyKey, notification.id.toString());
-    await this.deps.outbox.write(notification.pullDomainEvents(), this.deps.context, tx);
+    await this.outbox.write(notification.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<Notification | null> {
     return this.store.get(id) ?? null;
   }
 
-  async findIdByIdempotencyKey(idempotencyKey: string): Promise<string | null> {
-    return this.byKey.get(idempotencyKey) ?? null;
+  async findByIdempotencyKey(idempotencyKey: string): Promise<Notification | null> {
+    for (const notification of this.store.values()) {
+      if (notification.idempotencyKey === idempotencyKey) {
+        return notification;
+      }
+    }
+    return null;
   }
 }

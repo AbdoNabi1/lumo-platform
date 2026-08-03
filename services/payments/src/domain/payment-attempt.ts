@@ -1,36 +1,39 @@
 import { Entity, type UniqueEntityId } from "@platform/domain";
 
-/** The kind of a payment attempt/transaction recorded in the append-only attempt log. */
-export type PaymentAttemptKind =
-  "create" | "authorize" | "capture" | "cancel" | "refund" | "webhook" | "transition";
+export type PaymentAttemptKind = "authorize" | "capture" | "refund" | "webhook";
+export type PaymentAttemptOutcome = "succeeded" | "failed";
 
 interface PaymentAttemptProps {
   readonly kind: PaymentAttemptKind;
-  /** The resulting status (or webhook kind) — the transaction outcome. */
-  readonly status: string;
+  readonly outcome: PaymentAttemptOutcome;
+  readonly reference?: string;
   readonly occurredAt: Date;
 }
 
-/**
- * An append-only entry in a payment intent's attempt/transaction log (a PaymentTransaction record). It is
- * never mutated; it is the retry/audit trail for every command + webhook the intent processed.
- */
+/** An append-only log entry for a lifecycle step attempt (retry-safe observability trail; never rewritten). */
 export class PaymentAttempt extends Entity<PaymentAttemptProps> {
   static create(
     id: UniqueEntityId,
     kind: PaymentAttemptKind,
-    status: string,
+    outcome: PaymentAttemptOutcome,
     occurredAt: Date,
+    reference?: string,
   ): PaymentAttempt {
-    return new PaymentAttempt({ kind, status, occurredAt }, id);
+    return new PaymentAttempt({ kind, outcome, reference, occurredAt }, id);
   }
 
   get kind(): PaymentAttemptKind {
     return this.props.kind;
   }
-  get status(): string {
-    return this.props.status;
+
+  get outcome(): PaymentAttemptOutcome {
+    return this.props.outcome;
   }
+
+  get reference(): string | undefined {
+    return this.props.reference;
+  }
+
   get occurredAt(): Date {
     return this.props.occurredAt;
   }

@@ -14,10 +14,10 @@ export interface AddItemInput {
   /** Unit-price snapshot (minor units) captured by the caller, e.g. from Pricing. */
   readonly unitPriceAmountMinor: number;
   readonly currency: string;
-  /** Optional available-stock snapshot captured by the caller, e.g. from Inventory. */
-  readonly inventorySnapshot?: number;
-  /** Optional free-form line metadata. */
-  readonly metadata?: Record<string, string>;
+  /** Inventory's `available` snapshot at add-time (caller-supplied, Sprint 4.5). */
+  readonly inventoryAvailable?: number;
+  /** Free-form caller metadata (e.g. selected variant options), stored verbatim (Sprint 4.5). */
+  readonly metadata?: Readonly<Record<string, unknown>>;
 }
 
 export interface AddItemOutput {
@@ -58,13 +58,8 @@ export class AddItem implements UseCase<AddItemInput, AddItemOutput, DomainError
           UniqueEntityId.from(this.deps.idGenerator.generate()),
           productRef.value,
           quantity.value,
-          {
-            unitPrice: unitPrice.value,
-            ...(input.inventorySnapshot !== undefined
-              ? { inventorySnapshot: input.inventorySnapshot }
-              : {}),
-            ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
-          },
+          unitPrice.value,
+          { inventoryAvailable: input.inventoryAvailable, metadata: input.metadata },
         );
       } catch (error) {
         if (isDomainError(error)) return err(error);

@@ -7,18 +7,20 @@ export interface InMemoryFulfillmentOrderRepositoryDeps {
   readonly context: EventContext;
 }
 
-/** In-memory `FulfillmentOrderRepository`. Writes the aggregate's events to the outbox on save. */
+/** In-memory `FulfillmentOrderRepository`. Persists the aggregate and writes events to the outbox on save. */
 export class InMemoryFulfillmentOrderRepository implements FulfillmentOrderRepository {
   private readonly store = new Map<string, FulfillmentOrder>();
-  private readonly deps: InMemoryFulfillmentOrderRepositoryDeps;
+  private readonly outbox: OutboxWriter;
+  private readonly context: EventContext;
 
   constructor(deps: InMemoryFulfillmentOrderRepositoryDeps) {
-    this.deps = deps;
+    this.outbox = deps.outbox;
+    this.context = deps.context;
   }
 
-  async save(order: FulfillmentOrder, tx?: unknown): Promise<void> {
-    this.store.set(order.id.toString(), order);
-    await this.deps.outbox.write(order.pullDomainEvents(), this.deps.context, tx);
+  async save(fulfillmentOrder: FulfillmentOrder, tx?: unknown): Promise<void> {
+    this.store.set(fulfillmentOrder.id.toString(), fulfillmentOrder);
+    await this.outbox.write(fulfillmentOrder.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<FulfillmentOrder | null> {

@@ -8,28 +8,58 @@ model PaymentIntent {
   orderRef    String   @map("order_ref") // bare id into Orders — never an FK
   amountMinor Int      @map("amount_minor")
   currency    String
-  pspReference          Json    @default("{}") @map("psp_reference") // { provider, providerIntentId } ({} = unset)
-  paymentMethod         Json    @default("{}") @map("payment_method") // { type, token } (tokenized; no card data)
-  authorizedAmountMinor Int?    @map("authorized_amount_minor")
-  attempts              Json    @default("[]") // append-only PaymentAttempt[] (transaction/attempt log)
-  status      String // full lifecycle: created|processing|authorized|capture_requested|captured|failed|cancelled|expired|partially_refunded|refunded|closed (domain-enforced)
+  status      String // 12-value lifecycle union (domain-enforced, see PaymentStatusValue)
   /// Caller-supplied idempotency key for intent creation (Sprint A0 precondition, A3). Nullable —
   /// no code path writes it yet (the domain aggregate carries no such field); A3 threads it through
   /// `CreatePaymentIntent` to dedupe retried saga-activity calls. New column, all-NULL today, so
   /// the unique constraint below is safe to apply without a data audit (Postgres treats each NULL
   /// as distinct in a unique index).
-  idempotencyKey String? @map("idempotency_key")
-  version     Int      @default(0)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  idempotencyKey        String?  @map("idempotency_key")
+  pspReference          String?  @map("psp_reference")
+  paymentMethod         Json     @default("{}") @map("payment_method")
+  authorizedAmountMinor Int?     @map("authorized_amount_minor")
+  version               Int      @default(0)
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
 
-  charges Charge[]
-  refunds Refund[]
+  charges  Charge[]
+  refunds  Refund[]
+  attempts PaymentAttempt[]
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, orderRef])
   @@index([tenantId, status])
   @@map("payment_intents")
+  @@schema("payments")
+}
+
+/// Append-only lifecycle-attempt log (Sprint 4.8) — retry-safe observability trail, never rewritten.
+model PaymentAttempt {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id")
+  intentId   String   @map("intent_id") @db.Uuid
+  kind       String
+  outcome    String
+  reference  String?
+  occurredAt DateTime @map("occurred_at")
+
+  intent PaymentIntent @relation(fields: [intentId], references: [id], onDelete: Restrict)
+
+  @@index([intentId])
+  @@map("payment_attempts")
+  @@schema("payments")
+}
+
+/// Replay-safe webhook dedup (Sprint 4.8) — unique per (tenant, provider, event).
+model ProcessedWebhook {
+  id         String   @id @db.Uuid
+  tenantId   String   @map("tenant_id")
+  provider   String
+  eventId    String   @map("event_id")
+  receivedAt DateTime @default(now()) @map("received_at")
+
+  @@unique([tenantId, provider, eventId])
+  @@map("processed_webhooks")
   @@schema("payments")
 }
 
@@ -59,19 +89,5 @@ model Refund {
 
   @@index([intentId])
   @@map("refunds")
-  @@schema("payments")
-}
-
-/// Webhook idempotency ledger (ADR-0005 inbox family): the unique (tenant, provider, event) makes webhook
-/// processing replay-safe — a duplicate insert is rejected so the handler no-ops. Never updated.
-model ProcessedWebhook {
-  id             String   @id @db.Uuid
-  tenantId       String   @map("tenant_id")
-  provider       String
-  webhookEventId String   @map("webhook_event_id")
-  processedAt    DateTime @default(now()) @map("processed_at")
-
-  @@unique([tenantId, provider, webhookEventId])
-  @@map("processed_webhooks")
   @@schema("payments")
 }

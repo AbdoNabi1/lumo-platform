@@ -77,83 +77,116 @@ describe("inventory (end to end)", () => {
     expect(response.status).toBe(422);
   });
 
-  it("commits a reservation — stock leaves (on-hand and reserved both drop)", async () => {
+  it("commits a reservation, dropping on-hand and reserved together", async () => {
     const app = wire();
-    await app.inventory.receive({ productId: "prod-c", warehouseId: "wh-1", quantity: 10 });
+    await app.inventory.receive({ productId: "product-4", warehouseId: "wh-1", quantity: 10 });
     const reserved = await app.inventory.reserve({
-      productId: "prod-c",
+      productId: "product-4",
       warehouseId: "wh-1",
       quantity: 4,
-      reference: "order-c",
+      reference: "order-4",
     });
-    const reservationId = (reserved.body as { reservationId: string }).reservationId;
+    const { reservationId } = reserved.body as { reservationId: string };
 
     const committed = await app.inventory.commit({
-      productId: "prod-c",
+      productId: "product-4",
       warehouseId: "wh-1",
       reservationId,
     });
     expect(committed.status).toBe(200);
     expect(committed.body).toEqual({ onHand: 6, available: 6 });
-
-    // Committing the same reservation again fails — it was consumed.
-    expect(
-      (await app.inventory.commit({ productId: "prod-c", warehouseId: "wh-1", reservationId }))
-        .status,
-    ).toBe(409);
   });
 
-  it("transfers available stock between warehouses in one transaction", async () => {
+  it("double-committing the same reservation fails (409, reservation already consumed)", async () => {
     const app = wire();
-    await app.inventory.receive({ productId: "prod-t", warehouseId: "wh-a", quantity: 10 });
-    await app.inventory.receive({ productId: "prod-t", warehouseId: "wh-b", quantity: 2 });
-
-    const transfer = await app.inventory.transfer({
-      productId: "prod-t",
-      fromWarehouseId: "wh-a",
-      toWarehouseId: "wh-b",
-      quantity: 3,
+    await app.inventory.receive({ productId: "product-5", warehouseId: "wh-1", quantity: 10 });
+    const reserved = await app.inventory.reserve({
+      productId: "product-5",
+      warehouseId: "wh-1",
+      quantity: 4,
+      reference: "order-5",
     });
-    expect(transfer.status).toBe(200);
-    expect(transfer.body).toEqual({ fromAvailable: 7, toAvailable: 5 });
+    const { reservationId } = reserved.body as { reservationId: string };
+    await app.inventory.commit({ productId: "product-5", warehouseId: "wh-1", reservationId });
 
-    // Same-warehouse transfer is rejected at the boundary (422); over-available is a rule error (409).
-    expect(
-      (
-        await app.inventory.transfer({
-          productId: "prod-t",
-          fromWarehouseId: "wh-a",
-          toWarehouseId: "wh-a",
-          quantity: 1,
-        })
-      ).status,
-    ).toBe(422);
-    expect(
-      (
-        await app.inventory.transfer({
-          productId: "prod-t",
-          fromWarehouseId: "wh-a",
-          toWarehouseId: "wh-b",
-          quantity: 999,
-        })
-      ).status,
-    ).toBe(409);
+    const second = await app.inventory.commit({
+      productId: "product-5",
+      warehouseId: "wh-1",
+      reservationId,
+    });
+    expect(second.status).toBe(409);
   });
 
-  it("manages the warehouse registry (register, dedupe, deactivate), emitting warehouse events", async () => {
+  it("transfers unreserved stock between warehouses", async () => {
     const app = wire();
-    const registered = await app.warehouses.register({ code: "MAIN", name: "Main DC" });
+    await app.inventory.receive({ productId: "product-6", warehouseId: "wh-1", quantity: 10 });
+
+    const transferred = await app.inventory.transfer({
+      productId: "product-6",
+      sourceWarehouseId: "wh-1",
+      destinationWarehouseId: "wh-2",
+      quantity: 4,
+    });
+    expect(transferred.status).toBe(200);
+    expect(transferred.body).toEqual({ sourceAvailable: 6, destinationAvailable: 4 });
+  });
+
+  it("rejects a same-warehouse transfer (422)", async () => {
+    const app = wire();
+    await app.inventory.receive({ productId: "product-7", warehouseId: "wh-1", quantity: 10 });
+
+    const response = await app.inventory.transfer({
+      productId: "product-7",
+      sourceWarehouseId: "wh-1",
+      destinationWarehouseId: "wh-1",
+      quantity: 1,
+    });
+    expect(response.status).toBe(422);
+  });
+
+  it("rejects transferring more than available (409)", async () => {
+    const app = wire();
+    await app.inventory.receive({ productId: "product-8", warehouseId: "wh-1", quantity: 3 });
+
+    const response = await app.inventory.transfer({
+      productId: "product-8",
+      sourceWarehouseId: "wh-1",
+      destinationWarehouseId: "wh-2",
+      quantity: 5,
+    });
+    expect(response.status).toBe(409);
+  });
+
+  it("registers a warehouse, rejects a duplicate code, then deactivates it", async () => {
+    const app = wire();
+
+    const registered = await app.warehouse.register({ code: "WH-EAST", name: "East DC" });
     expect(registered.status).toBe(201);
-    const warehouseId = (registered.body as { warehouseId: string }).warehouseId;
+    const { warehouseId } = registered.body as { warehouseId: string };
 
-    expect((await app.warehouses.register({ code: "main", name: "Dup" })).status).toBe(409);
-    expect((await app.warehouses.register({ code: "bad code", name: "X" })).status).toBe(422);
+    const duplicate = await app.warehouse.register({ code: "WH-EAST", name: "East DC (dup)" });
+    expect(duplicate.status).toBe(409);
 
-    expect((await app.warehouses.deactivate({ warehouseId })).status).toBe(200);
-    expect((await app.warehouses.deactivate({ warehouseId })).status).toBe(409);
+    const invalid = await app.warehouse.register({ code: "", name: "Nameless" });
+    expect(invalid.status).toBe(422);
 
-    await app.drainOutbox();
+    const deactivated = await app.warehouse.deactivate({ warehouseId });
+    expect(deactivated.status).toBe(200);
+    expect((deactivated.body as { status: string }).status).toBe("inactive");
+
+    const count = await app.drainOutbox();
     expect(app.deliveredEventTypes).toContain("inventory.warehouse.registered");
     expect(app.deliveredEventTypes).toContain("inventory.warehouse.deactivated");
+    expect(count).toBeGreaterThan(0);
+  });
+
+  it("rejects deactivating an already-inactive warehouse (409)", async () => {
+    const app = wire();
+    const registered = await app.warehouse.register({ code: "WH-WEST", name: "West DC" });
+    const { warehouseId } = registered.body as { warehouseId: string };
+    await app.warehouse.deactivate({ warehouseId });
+
+    const second = await app.warehouse.deactivate({ warehouseId });
+    expect(second.status).toBe(409);
   });
 });

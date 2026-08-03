@@ -7,10 +7,9 @@ import { PaymentTransitioned } from "../domain/events/payment-transitioned.event
 import { PaymentWebhookReceived } from "../domain/events/payment-webhook-received.event";
 import { RefundTransitioned } from "../domain/events/refund-transitioned.event";
 
-/** Maps Payments domain events to integration events. */
+/** Maps Payments domain events to integration events. `PaymentTransitioned`/`RefundTransitioned` map dynamically to their canonical `payments.intent.<status>`/`payments.refund.<state>` types. */
 export class PaymentEventTranslator implements IntegrationEventTranslator {
   translate(event: DomainEvent): IntegrationEventDescriptor | undefined {
-    // Legacy saga path (consumed by the Orders payments-captured consumer) — kept unchanged.
     if (event instanceof PaymentCaptured) {
       return {
         type: "payments.payment_intent.captured",
@@ -35,12 +34,11 @@ export class PaymentEventTranslator implements IntegrationEventTranslator {
         payload: event.data,
       };
     }
-    // Explicit lifecycle — one canonical type per validated transition.
     if (event instanceof PaymentTransitioned) {
       return {
-        type: `payments.intent.${event.data.status}`,
+        type: `payments.intent.${event.data.toStatus}`,
         eventVersion: 1,
-        aggregateType: "intent",
+        aggregateType: "payment_intent",
         payload: event.data,
       };
     }
@@ -48,7 +46,7 @@ export class PaymentEventTranslator implements IntegrationEventTranslator {
       return {
         type: `payments.refund.${event.data.state}`,
         eventVersion: 1,
-        aggregateType: "refund",
+        aggregateType: "payment_intent",
         payload: event.data,
       };
     }
@@ -56,7 +54,7 @@ export class PaymentEventTranslator implements IntegrationEventTranslator {
       return {
         type: "payments.webhook.received",
         eventVersion: 1,
-        aggregateType: "webhook",
+        aggregateType: "payment_intent",
         payload: event.data,
       };
     }
@@ -64,17 +62,11 @@ export class PaymentEventTranslator implements IntegrationEventTranslator {
   }
 }
 
-/**
- * The canonical integration events Payments publishes (runtime-verified by `paymentsModule`). Every type is
- * `<context>.<aggregate>.<event>`. Payments publishes payment-lifecycle facts only — no order/price/tax/
- * shipping/inventory events (those belong to the owning contexts).
- */
-export const PAYMENTS_PUBLISHED_EVENTS = [
-  // legacy saga path
+/** Published-event contract for the Payments context (validated fail-closed by `paymentsModule()`), 18 types: legacy 3 + 11 intent statuses + 3 refund states + 1 webhook. */
+export const PAYMENTS_PUBLISHED_EVENTS: readonly string[] = [
   "payments.payment_intent.captured",
   "payments.payment_intent.failed",
   "payments.payment_intent.refunded",
-  // explicit intent lifecycle
   "payments.intent.created",
   "payments.intent.processing",
   "payments.intent.authorized",
@@ -86,9 +78,8 @@ export const PAYMENTS_PUBLISHED_EVENTS = [
   "payments.intent.partially_refunded",
   "payments.intent.refunded",
   "payments.intent.closed",
-  // refunds + webhooks
   "payments.refund.requested",
   "payments.refund.completed",
   "payments.refund.failed",
   "payments.webhook.received",
-] as const;
+];

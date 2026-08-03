@@ -3,15 +3,11 @@ import type { PaymentStatusValue } from "../value-objects/payment-status";
 
 export interface PaymentTransitionedData {
   readonly orderRef: string;
-  readonly status: PaymentStatusValue;
-  readonly amountMinor: number;
-  readonly currency: string;
+  readonly fromStatus: PaymentStatusValue;
+  readonly toStatus: PaymentStatusValue;
 }
 
-/**
- * Raised on every validated payment-intent lifecycle transition. The translator maps it to the canonical
- * `payments.intent.<status>` type (created/authorized/capture_requested/captured/failed/cancelled/expired).
- */
+/** Raised on every validated lifecycle transition (Sprint 4.8). The translator maps this to `payments.intent.<status>`. */
 export class PaymentTransitioned extends DomainEvent {
   readonly eventName = "payment.transitioned";
   readonly data: PaymentTransitionedData;

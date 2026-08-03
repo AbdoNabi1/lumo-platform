@@ -1,9 +1,11 @@
 import type { Coupon } from "./coupon";
 
-/** Persistence port for {@link Coupon}. The optional `tx` scopes the call to the caller's transaction (ADR-0003). */
+/** Persistence port for {@link Coupon}. Implemented in infrastructure. The optional `tx` scopes the call to the caller's transaction (ADR-0003). */
 export interface CouponRepository {
   save(coupon: Coupon, tx?: unknown): Promise<void>;
   findById(id: string, tx?: unknown): Promise<Coupon | null>;
-  /** Looks a coupon up by its (normalized) code within the tenant — used to redeem by code. */
+  /** Looks up a coupon by its normalized code — the primary redemption-time lookup. */
   findByCode(code: string, tx?: unknown): Promise<Coupon | null>;
+  /** Whether a redemption with this idempotency key has already been recorded for this coupon. */
+  hasRedemption(couponId: string, idempotencyKey: string, tx?: unknown): Promise<boolean>;
 }

@@ -1,32 +1,33 @@
-import { ValidationError, ValueObject } from "@platform/domain";
+import { Guard, type ValidationError, ValueObject } from "@platform/domain";
 import { err, ok, type Result } from "@platform/types";
 
-interface ShipmentReferenceProps {
-  /** Shipping's own shipment id (opaque to Fulfillment). Fulfillment never learns the carrier — that
-   *  is Shipping's exclusive concern (Integration Sprint architecture correction, 2026-07-26); it only
-   *  holds the reference it needs to know a shipment exists and was requested. */
-  readonly shipmentRef: string;
+interface CarrierReferenceProps {
+  readonly carrier: string;
+  readonly carrierShipmentId: string;
 }
 
-/** A reference to the shipment Shipping created on Fulfillment's request — carrier-agnostic by design. */
-export class ShipmentReference extends ValueObject<ShipmentReferenceProps> {
-  static create(shipmentRef: string): Result<ShipmentReference, ValidationError> {
-    if (shipmentRef.trim().length === 0) {
-      return err(
-        new ValidationError("Invalid shipment reference", [
-          { field: "shipmentRef", message: "required" },
-        ]),
-      );
-    }
-    return ok(new ShipmentReference({ shipmentRef: shipmentRef.trim() }));
+/**
+ * Identifies a shipment at a specific carrier. Carrier-agnostic by construction — multiple carriers
+ * are a composition/config choice (`ShippingProviderPort` implementations), never domain logic.
+ */
+export class CarrierReference extends ValueObject<CarrierReferenceProps> {
+  static create(
+    carrier: string,
+    carrierShipmentId: string,
+  ): Result<CarrierReference, ValidationError> {
+    const guardedCarrier = Guard.againstEmpty(carrier, "carrier");
+    if (!guardedCarrier.ok) return err(guardedCarrier.error);
+    const guardedShipmentId = Guard.againstEmpty(carrierShipmentId, "carrierShipmentId");
+    if (!guardedShipmentId.ok) return err(guardedShipmentId.error);
+    return ok(new CarrierReference({ carrier, carrierShipmentId }));
   }
 
-  static from(shipmentRef: string): ShipmentReference {
-    return new ShipmentReference({ shipmentRef });
+  get carrier(): string {
+    return this.props.carrier;
   }
 
-  get shipmentRef(): string {
-    return this.props.shipmentRef;
+  get carrierShipmentId(): string {
+    return this.props.carrierShipmentId;
   }
 }
 
@@ -34,21 +35,11 @@ interface TrackingNumberProps {
   readonly value: string;
 }
 
-/** A carrier tracking number (a reference — Fulfillment never queries the carrier itself, only via ports). */
+/** A carrier-issued tracking number — an opaque string, never parsed against a carrier-specific format (carrier-agnostic). */
 export class TrackingNumber extends ValueObject<TrackingNumberProps> {
   static create(value: string): Result<TrackingNumber, ValidationError> {
-    if (value.trim().length === 0) {
-      return err(
-        new ValidationError("Invalid tracking number", [
-          { field: "trackingNumber", message: "required" },
-        ]),
-      );
-    }
-    return ok(new TrackingNumber({ value: value.trim() }));
-  }
-
-  static from(value: string): TrackingNumber {
-    return new TrackingNumber({ value });
+    const guarded = Guard.againstEmpty(value, "trackingNumber");
+    return guarded.ok ? ok(new TrackingNumber({ value })) : err(guarded.error);
   }
 
   get value(): string {

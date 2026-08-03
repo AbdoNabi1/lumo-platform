@@ -1,41 +1,18 @@
-import { ValidationError, ValueObject } from "@platform/domain";
+import { Guard, type ValidationError, ValueObject } from "@platform/domain";
 import { err, ok, type Result } from "@platform/types";
 
 interface RecipientProps {
-  /** Bare id of the recipient in Identity (into Identity — never an FK; Identity owns customer data). */
-  readonly recipientRef: string;
-  /**
-   * An opaque, channel-specific destination handle/token the provider resolves at send time (a device-token
-   * ref, a contact handle, a webhook target ref). **Never raw contact PII** — the real email/phone is resolved
-   * by the provider adapter from `recipientRef` (ADR-0006 PII minimization).
-   */
-  readonly destinationRef?: string;
+  readonly customerRef: string;
 }
 
-/** Who a notification is addressed to — references only, never raw contact PII (Identity owns customer data). */
+/** Who a notification is for — a bare reference only, never a contact address/PII (ADR-0006). The provider resolves the real address at send time. */
 export class Recipient extends ValueObject<RecipientProps> {
-  static create(recipientRef: string, destinationRef?: string): Result<Recipient, ValidationError> {
-    if (recipientRef.trim().length === 0) {
-      return err(
-        new ValidationError("Invalid recipient", [{ field: "recipientRef", message: "required" }]),
-      );
-    }
-    return ok(
-      new Recipient({
-        recipientRef: recipientRef.trim(),
-        ...(destinationRef !== undefined ? { destinationRef } : {}),
-      }),
-    );
+  static create(customerRef: string): Result<Recipient, ValidationError> {
+    const guarded = Guard.againstEmpty(customerRef, "customerRef");
+    return guarded.ok ? ok(new Recipient({ customerRef })) : err(guarded.error);
   }
 
-  static from(props: RecipientProps): Recipient {
-    return new Recipient(props);
-  }
-
-  get recipientRef(): string {
-    return this.props.recipientRef;
-  }
-  get destinationRef(): string | undefined {
-    return this.props.destinationRef;
+  get customerRef(): string {
+    return this.props.customerRef;
   }
 }

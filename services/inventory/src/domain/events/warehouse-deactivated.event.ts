@@ -4,7 +4,7 @@ export interface WarehouseDeactivatedData {
   readonly code: string;
 }
 
-/** Raised when a warehouse is deactivated (terminal — Inventory never hard-deletes a location). */
+/** Raised when a warehouse is deactivated (no longer eligible for new stock operations). */
 export class WarehouseDeactivated extends DomainEvent {
   readonly eventName = "inventory.warehouse.deactivated";
   readonly data: WarehouseDeactivatedData;

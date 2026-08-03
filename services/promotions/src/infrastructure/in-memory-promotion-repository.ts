@@ -7,21 +7,27 @@ export interface InMemoryPromotionRepositoryDeps {
   readonly context: EventContext;
 }
 
-/** In-memory `PromotionRepository`. Writes the aggregate's events to the outbox on save. */
+/** In-memory `PromotionRepository`. Persists the aggregate and writes events to the outbox on save. */
 export class InMemoryPromotionRepository implements PromotionRepository {
   private readonly store = new Map<string, Promotion>();
-  private readonly deps: InMemoryPromotionRepositoryDeps;
+  private readonly outbox: OutboxWriter;
+  private readonly context: EventContext;
 
   constructor(deps: InMemoryPromotionRepositoryDeps) {
-    this.deps = deps;
+    this.outbox = deps.outbox;
+    this.context = deps.context;
   }
 
   async save(promotion: Promotion, tx?: unknown): Promise<void> {
     this.store.set(promotion.id.toString(), promotion);
-    await this.deps.outbox.write(promotion.pullDomainEvents(), this.deps.context, tx);
+    await this.outbox.write(promotion.pullDomainEvents(), this.context, tx);
   }
 
   async findById(id: string): Promise<Promotion | null> {
     return this.store.get(id) ?? null;
+  }
+
+  async findActive(): Promise<readonly Promotion[]> {
+    return [...this.store.values()].filter((promotion) => promotion.status.value === "active");
   }
 }

@@ -6,10 +6,10 @@
 model Cart {
   id          String   @id @db.Uuid
   tenantId    String   @map("tenant_id")
-  customerRef String?  @map("customer_ref") // bare id into Identity — never an FK
-  sessionRef  String?  @map("session_ref") // guest session owner (bare ref); one of customer_ref/session_ref set
+  customerRef String?  @map("customer_ref") // bare id into Identity — never an FK; null for a guest cart (Sprint 4.5)
+  sessionRef  String   @map("session_ref") // bare session reference — present for guest and customer carts alike
   currency    String
-  status      String // active | locked | saved | checked_out | abandoned | expired (domain-enforced)
+  status      String // active | checked_out | abandoned | locked | saved | expired (domain-enforced)
   version     Int      @default(0)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
@@ -17,20 +17,23 @@ model Cart {
   items CartItem[]
 
   @@index([tenantId, customerRef, status])
+  @@index([tenantId, sessionRef])
   @@index([tenantId, status, updatedAt]) // abandonment sweeps
   @@map("carts")
   @@schema("cart")
 }
 
 model CartItem {
-  id                   String @id @db.Uuid
-  tenantId             String @map("tenant_id")
-  cartId               String @map("cart_id") @db.Uuid
-  productRef           String @map("product_ref") // bare id into Catalog — never an FK
+  id                   String  @id @db.Uuid
+  tenantId             String  @map("tenant_id")
+  cartId               String  @map("cart_id") @db.Uuid
+  productRef           String  @map("product_ref") // bare id into Catalog — never an FK
   quantity             Int
-  unitPriceAmountMinor Int    @map("unit_price_amount_minor") // pricing snapshot (from Pricing)
-  inventorySnapshot    Int?   @map("inventory_snapshot") // available-stock snapshot (from Inventory)
-  metadata             Json?  // free-form line metadata (gift note, personalization)
+  unitPriceAmountMinor Int     @map("unit_price_amount_minor")
+  /// Inventory's `available` snapshot at add-time (Sprint 4.5, caller-supplied — never computed here).
+  inventorySnapshot    Json?   @map("inventory_snapshot")
+  /// Free-form caller metadata (e.g. selected variant options), stored verbatim (Sprint 4.5).
+  metadata             Json?
 
   cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
 

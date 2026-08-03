@@ -1,12 +1,7 @@
 import type { CursorPage, Paginated } from "@platform/types";
 import type { InventoryItem } from "./inventory-item";
 
-/**
- * Persistence port for {@link InventoryItem}. Implemented in infrastructure. The optional `tx` scopes
- * the call to the caller's transaction (ADR-0003). `list` reuses `@platform/repository`'s cursor
- * pagination (Sprint 7.0 gap-only enrichment). No `delete`/`search`: an inventory item is stock
- * accounting, not a catalog-style browsable entity — see `docs/platform/COMMERCE_MODEL.md`.
- */
+/** Persistence port for {@link InventoryItem}. Implemented in infrastructure. The optional `tx` scopes the call to the caller's transaction (ADR-0003). */
 export interface InventoryItemRepository {
   save(item: InventoryItem, tx?: unknown): Promise<void>;
   findById(id: string, tx?: unknown): Promise<InventoryItem | null>;
@@ -16,9 +11,6 @@ export interface InventoryItemRepository {
     warehouseId: string,
     tx?: unknown,
   ): Promise<InventoryItem | null>;
-  /** Every item row for a product, across all warehouses (stock-availability aggregation). */
-  findByProduct(productId: string, tx?: unknown): Promise<readonly InventoryItem[]>;
-  list(page: CursorPage, tx?: unknown): Promise<Paginated<InventoryItem>>;
   /**
    * Looks up the item owning an existing reservation by `(itemId, reference)` — scaffolding for
    * A3's saga-activity idempotency (Sprint A0 precondition). Returns the item so a caller can
@@ -30,4 +22,6 @@ export interface InventoryItemRepository {
     reference: string,
     tx?: unknown,
   ): Promise<InventoryItem | null>;
+  /** Cursor-paginated listing (Sprint 7.0: generic list, by design — no free-text field exists, so no `search`). */
+  list(page: CursorPage, tx?: unknown): Promise<Paginated<InventoryItem>>;
 }

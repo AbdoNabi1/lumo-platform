@@ -1,23 +1,24 @@
-// `fulfillment` schema — FulfillmentOrder (services/fulfillment).
-// Fulfillment owns the fulfillment + shipment lifecycle only. Status is domain-enforced; the composite state
-// (items, shipment packages, carrier reference, attempt log) is stored as JSONB on the single row — read as a
-// unit. It reserves/moves no stock, modifies no order, captures no payment, and calculates no price/tax/shipping
-// cost. `order_ref` is a bare id into Orders (never an FK, D-002); card/rate data never appears here.
+// `fulfillment` schema — FulfillmentOrder (services/fulfillment). Source of truth for how an order
+// is fulfilled and shipped (carrier reference, tracking, packages, delivery status, attempts).
+// Carrier-agnostic: `carrier_reference` identifies the shipment at whichever carrier
+// `ShippingProviderPort` was configured for, never a provider-specific table.
 
 model FulfillmentOrder {
-  id               String    @id @db.Uuid
-  tenantId         String    @map("tenant_id")
-  orderRef         String    @map("order_ref") // bare id into Orders — never an FK
-  status           String // created|reservation_*|picking_*|packing_*|shipment_*|tracking_assigned|in_transit|out_for_delivery|delivered|delivery_failed|returned|cancelled|closed (domain-enforced)
-  carrierReference Json      @default("{}") @map("carrier_reference") // { shipmentRef } — Fulfillment never learns the carrier (Shipping owns it exclusively); ({} = unset)
-  trackingNumber   String?   @map("tracking_number")
-  items            Json      @default("[]") // FulfillmentItem[] snapshots
-  packages         Json      @default("[]") // ShipmentPackage[] snapshots
-  deliveredAt      DateTime? @map("delivered_at")
-  attempts         Json      @default("[]") // append-only FulfillmentAttempt[] (attempt/audit log)
-  version          Int       @default(0)
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id")
+  orderRef  String   @map("order_ref") // bare id into Orders — never an FK
+  items     Json // FulfillmentItem[] snapshot: [{ productRef, quantity }]
+  status    String // 18-value lifecycle union (domain-enforced, see FulfillmentStatusValue)
+  /// `{}`-means-unset (Sprint 4.6/4.8 convention) — never actually NULL.
+  carrierReference  Json      @default("{}") @map("carrier_reference")
+  trackingNumber    String?   @map("tracking_number")
+  packages          Json      @default("[]")
+  deliveredAt       DateTime? @map("delivered_at")
+  version           Int       @default(0)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  attempts FulfillmentAttempt[]
 
   @@index([tenantId, orderRef])
   @@index([tenantId, status])
@@ -25,14 +26,30 @@ model FulfillmentOrder {
   @@schema("fulfillment")
 }
 
-/// Carrier-webhook idempotency ledger (ADR-0005 inbox family): the unique (tenant, carrier, event) makes
-/// carrier webhook processing replay-safe — a duplicate insert is rejected so the handler no-ops. Never updated.
+/// Append-only lifecycle-attempt log (Sprint 4.9) — retry-safe observability trail, never rewritten.
+model FulfillmentAttempt {
+  id                 String   @id @db.Uuid
+  tenantId           String   @map("tenant_id")
+  fulfillmentOrderId String   @map("fulfillment_order_id") @db.Uuid
+  kind               String
+  outcome            String
+  reference          String?
+  occurredAt         DateTime @map("occurred_at")
+
+  fulfillmentOrder FulfillmentOrder @relation(fields: [fulfillmentOrderId], references: [id], onDelete: Restrict)
+
+  @@index([fulfillmentOrderId])
+  @@map("fulfillment_attempts")
+  @@schema("fulfillment")
+}
+
+/// Replay-safe carrier-webhook dedup (Sprint 4.9) — unique per (tenant, carrier, webhook_event_id).
 model ProcessedCarrierWebhook {
   id             String   @id @db.Uuid
   tenantId       String   @map("tenant_id")
   carrier        String
   webhookEventId String   @map("webhook_event_id")
-  processedAt    DateTime @default(now()) @map("processed_at")
+  receivedAt     DateTime @default(now()) @map("received_at")
 
   @@unique([tenantId, carrier, webhookEventId])
   @@map("processed_carrier_webhooks")

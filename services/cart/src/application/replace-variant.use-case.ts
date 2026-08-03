@@ -14,12 +14,13 @@ export interface ReplaceVariantInput {
   readonly quantity: number;
   readonly unitPriceAmountMinor: number;
   readonly currency: string;
-  readonly inventorySnapshot?: number;
-  readonly metadata?: Record<string, string>;
+  readonly inventoryAvailable?: number;
+  readonly metadata?: Readonly<Record<string, unknown>>;
 }
 
 export interface ReplaceVariantOutput {
   readonly cartId: string;
+  readonly totalAmountMinor: number;
 }
 
 export interface ReplaceVariantDeps {
@@ -28,7 +29,7 @@ export interface ReplaceVariantDeps {
   readonly idGenerator: IdGenerator;
 }
 
-/** Swaps a cart line's variant for another, capturing fresh caller-supplied snapshots. */
+/** Replaces a cart line's product (e.g. a different variant selection) with a fresh quantity/price snapshot. */
 export class ReplaceVariant implements UseCase<
   ReplaceVariantInput,
   ReplaceVariantOutput,
@@ -50,27 +51,26 @@ export class ReplaceVariant implements UseCase<
 
     return this.deps.unitOfWork.run<Result<ReplaceVariantOutput, DomainError>>(async (tx) => {
       const cart = await this.deps.carts.findById(input.cartId, tx);
-      if (cart === null) return err(new NotFoundError("Cart not found"));
+      if (cart === null) {
+        return err(new NotFoundError("Cart not found"));
+      }
+
       try {
         cart.replaceItemVariant(
+          UniqueEntityId.from(this.deps.idGenerator.generate()),
           input.oldProductId,
           newProductRef.value,
           quantity.value,
-          {
-            unitPrice: unitPrice.value,
-            ...(input.inventorySnapshot !== undefined
-              ? { inventorySnapshot: input.inventorySnapshot }
-              : {}),
-            ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
-          },
-          UniqueEntityId.from(this.deps.idGenerator.generate()),
+          unitPrice.value,
+          { inventoryAvailable: input.inventoryAvailable, metadata: input.metadata },
         );
       } catch (error) {
         if (isDomainError(error)) return err(error);
         throw error;
       }
+
       await this.deps.carts.save(cart, tx);
-      return ok({ cartId: cart.id.toString() });
+      return ok({ cartId: cart.id.toString(), totalAmountMinor: cart.totalAmount().amountMinor });
     });
   }
 }

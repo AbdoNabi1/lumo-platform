@@ -5,7 +5,7 @@ import type {
 import type {
   AdvanceNotification,
   AdvanceNotificationInput,
-  NotificationRef,
+  NotificationIdInput,
   QueueNotification,
   RetryNotification,
   SendNotification,
@@ -36,18 +36,23 @@ export class NotificationsController {
   async create(input: CreateNotificationInput): Promise<ControllerResponse> {
     return present(await this.deps.createNotification.execute(input), 201);
   }
-  async queue(input: NotificationRef): Promise<ControllerResponse> {
+
+  async queue(input: NotificationIdInput): Promise<ControllerResponse> {
     return present(await this.deps.queueNotification.execute(input), 200);
   }
-  async send(input: NotificationRef): Promise<ControllerResponse> {
+
+  async send(input: NotificationIdInput): Promise<ControllerResponse> {
     return present(await this.deps.sendNotification.execute(input), 200);
   }
-  async retry(input: NotificationRef): Promise<ControllerResponse> {
+
+  async retry(input: NotificationIdInput): Promise<ControllerResponse> {
     return present(await this.deps.retryNotification.execute(input), 200);
   }
+
   async advance(input: AdvanceNotificationInput): Promise<ControllerResponse> {
     return present(await this.deps.advanceNotification.execute(input), 200);
   }
+
   async callback(input: RecordProviderCallbackInput): Promise<ControllerResponse> {
     return present(await this.deps.recordProviderCallback.execute(input), 200);
   }

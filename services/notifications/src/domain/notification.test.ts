@@ -1,126 +1,118 @@
 import { describe, expect, it } from "vitest";
 import { BusinessRuleError, UniqueEntityId } from "@platform/domain";
-import { Notification } from "./notification";
 import { DeliveryPolicy } from "./value-objects/delivery-policy";
 import { NotificationChannel } from "./value-objects/notification-channel";
 import { NotificationTemplate } from "./value-objects/notification-template";
+import { Notification } from "./notification";
 import { Recipient } from "./value-objects/recipient";
 
-const AT = new Date("2026-07-12T00:00:00.000Z");
-
 function channel(value: string): NotificationChannel {
-  const c = NotificationChannel.create(value);
-  if (!c.ok) throw new Error("fixture");
-  return c.value;
+  const result = NotificationChannel.create(value);
+  if (!result.ok) throw new Error("invalid fixture");
+  return result.value;
 }
 
-function build(
-  overrides: { channels?: NotificationChannel[]; maxAttempts?: number; expiresAt?: Date } = {},
-): Notification {
-  const recipient = Recipient.create("cust-1", "dest-1");
-  const template = NotificationTemplate.create(
-    "order.shipped",
-    "Hi {{name}}, order {{orderId}} shipped",
-    { subjectTemplate: "Order {{orderId}}" },
+function recipient(): Recipient {
+  const result = Recipient.create("customer-1");
+  if (!result.ok) throw new Error("invalid fixture");
+  return result.value;
+}
+
+function template(): NotificationTemplate {
+  const result = NotificationTemplate.create(
+    "order-shipped",
+    "Hi {{name}}, your order {{orderRef}} shipped!",
+    "Order {{orderRef}} shipped",
   );
-  const policy = DeliveryPolicy.create({
-    maxAttempts: overrides.maxAttempts ?? 3,
-    backoffBaseMs: 1000,
-    maxBackoffMs: 60000,
-    ...(overrides.expiresAt ? { expiresAt: overrides.expiresAt } : {}),
-  });
-  if (!recipient.ok || !template.ok || !policy.ok) throw new Error("fixture");
-  const n = Notification.create(
-    UniqueEntityId.from("n1"),
-    {
-      sourceRef: "orders.order.paid",
-      idempotencyKey: "k1",
-      recipient: recipient.value,
-      channels: overrides.channels ?? [channel("email")],
-      template: template.value,
-      variables: { name: "Sam", orderId: "o-9" },
-      policy: policy.value,
-    },
-    "e0",
-    AT,
+  if (!result.ok) throw new Error("invalid fixture");
+  return result.value;
+}
+
+function notification(channels: readonly NotificationChannel[] = [channel("email")]): Notification {
+  return Notification.create(
+    UniqueEntityId.from("notif-1"),
+    "idem-1",
+    "order-1",
+    recipient(),
+    channels,
+    template(),
+    { name: "Ada", orderRef: "order-1" },
+    DeliveryPolicy.create(2),
   );
-  n.pullDomainEvents();
-  return n;
 }
 
 describe("Notification", () => {
-  it("is created and emits notifications.notification.created", () => {
-    const n = build();
+  it("starts at created and raises no events until the first transition", () => {
+    const n = notification();
     expect(n.status.value).toBe("created");
-    expect(() =>
-      Notification.create(
-        UniqueEntityId.from("x"),
-        {
-          sourceRef: "s",
-          idempotencyKey: "k",
-          recipient: Recipient.from({ recipientRef: "c" }),
-          channels: [],
-          template: NotificationTemplate.from({
-            templateKey: "t",
-            locale: "en",
-            bodyTemplate: "b",
-          }),
-          variables: {},
-          policy: DeliveryPolicy.from({
-            maxAttempts: 1,
-            backoffBaseMs: 0,
-            maxBackoffMs: 0,
-            expiresAt: null,
-          }),
-        },
-        "e",
-        AT,
-      ),
-    ).toThrow(BusinessRuleError);
+    expect(n.pullDomainEvents()).toHaveLength(0);
+
+    n.queue("evt-1", new Date(0));
+    expect(n.status.value).toBe("queued");
+    const events = n.pullDomainEvents();
+    expect(events).toHaveLength(1);
+    expect(events[0]?.eventName).toBe("notification.transitioned");
   });
 
-  it("renders the template with variable substitution", () => {
-    const rendered = build().render();
-    expect(rendered.body).toBe("Hi Sam, order o-9 shipped");
-    expect(rendered.subject).toBe("Order o-9");
+  it("renders the template's variable substitution", () => {
+    const n = notification();
+    const rendered = n.render();
+    expect(rendered.body).toBe("Hi Ada, your order order-1 shipped!");
+    expect(rendered.subject).toBe("Order order-1 shipped");
   });
 
-  it("walks queue → sent → delivered and records attempts + history", () => {
-    const n = build();
-    n.queue("e1", AT);
-    n.markSent("e2", AT, "pmsg-1");
-    n.markDelivered("e3", AT);
-    expect(n.status.value).toBe("delivered");
-    expect(n.deliveredAt).toEqual(AT);
+  it("runs queue -> sent -> delivered", () => {
+    const n = notification();
+    n.queue("evt-1", new Date(0));
+    n.markSent("provider-ref-1", "evt-2", new Date(0));
+    expect(n.status.value).toBe("sent");
     expect(n.attempts).toHaveLength(1);
-    expect(n.history.length).toBeGreaterThan(3);
+
+    n.markDelivered("evt-3", new Date(1_000));
+    expect(n.status.value).toBe("delivered");
+    expect(n.deliveredAt).toEqual(new Date(1_000));
   });
 
-  it("retries onto a fallback channel, then dead-letters when the budget is exhausted", () => {
-    const n = build({ channels: [channel("email"), channel("sms")], maxAttempts: 2 });
-    n.queue("e1", AT);
-    n.markFailed("e2", AT, "smtp-timeout"); // attempt 1
-    expect(n.currentChannel.value).toBe("email");
-    n.retry("e3", AT); // 1 < 2 → retrying, advance to sms
+  it("advances to a fallback channel on retry, then dead-letters once attempts are exhausted", () => {
+    const n = notification([channel("email"), channel("sms")]);
+    n.queue("evt-1", new Date(0));
+    n.markSent("provider-ref-1", "evt-2", new Date(0));
+    n.markFailed("bounced", "evt-3", new Date(0));
+    expect(n.channelIndex).toBe(0);
+
+    n.retry("evt-4", new Date(0));
     expect(n.status.value).toBe("retrying");
+    expect(n.channelIndex).toBe(1);
     expect(n.currentChannel.value).toBe("sms");
-    n.queue("e4", AT);
-    n.markFailed("e5", AT, "sms-reject"); // attempt 2
-    n.retry("e6", AT); // 2 >= 2 → dead_letter
+
+    n.markSent("provider-ref-2", "evt-5", new Date(0));
+    n.markFailed("bounced again", "evt-6", new Date(0));
+    n.retry("evt-7", new Date(0));
     expect(n.status.value).toBe("dead_letter");
-    expect(n.attempts).toHaveLength(2);
   });
 
-  it("expires on retry when past the policy expiry", () => {
-    const n = build({ expiresAt: new Date("2026-07-11T00:00:00.000Z") });
-    n.queue("e1", AT);
-    n.markFailed("e2", AT);
-    n.retry("e3", AT);
+  it("expires on retry once past the policy's expiry", () => {
+    const policyWithExpiry = DeliveryPolicy.create(5, new Date(500));
+    const n = Notification.create(
+      UniqueEntityId.from("notif-2"),
+      "idem-2",
+      "order-2",
+      recipient(),
+      [channel("email")],
+      template(),
+      { name: "Ada", orderRef: "order-2" },
+      policyWithExpiry,
+    );
+    n.queue("evt-1", new Date(0));
+    n.markSent("provider-ref-1", "evt-2", new Date(0));
+    n.markFailed("bounced", "evt-3", new Date(0));
+
+    n.retry("evt-4", new Date(1_000));
     expect(n.status.value).toBe("expired");
   });
 
-  it("rejects an invalid transition (delivered from created)", () => {
-    const n = build();
-    expect(() => n.transition("delivered", "e", AT)).toThrow(BusinessRuleError);
+  it("rejects an illegal transition (e.g. created -> sent directly, 409)", () => {
+    const n = notification();
+    expect(() => n.transition("sent", "evt-1", new Date(0))).toThrow(BusinessRuleError);
   });
 });

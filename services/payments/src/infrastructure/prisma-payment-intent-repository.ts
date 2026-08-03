@@ -1,6 +1,7 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
 import { ConcurrencyError } from "@platform/utils";
+import type { Prisma } from "@prisma/client";
 import type { PaymentIntent } from "../domain/payment-intent";
 import type { PaymentIntentRepository } from "../domain/payment-intent-repository";
 import { PaymentIntentMapper } from "./payment-intent.mapper";
@@ -14,10 +15,10 @@ export interface PrismaPaymentIntentRepositoryDeps {
 }
 
 /**
- * Production `PaymentIntentRepository` on the `payments` schema. Charges/refunds are append-only
- * (`skipDuplicates`, PK = entity id — the financial trail is never rewritten). Optimistic
- * locking + same-transaction outbox per ADR-0003. Only `psp_token` is stored — card data never
- * touches this schema (G-27).
+ * Production `PaymentIntentRepository` on the `payments` schema. Charges/refunds/attempts are
+ * append-only (`skipDuplicates`, PK = entity id — the financial trail is never rewritten).
+ * Optimistic locking + same-transaction outbox per ADR-0003. Only `psp_token`/`payment_method`
+ * (tokenized) are stored — card data never touches this schema (G-27).
  */
 export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
   private readonly deps: PrismaPaymentIntentRepositoryDeps;
@@ -30,15 +31,22 @@ export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
     const client = this.requireTx(tx);
     const tenantId = this.deps.tenantId;
     const intentId = intent.id.toString();
+    const row = PaymentIntentMapper.toIntentRow(intent, tenantId);
 
     if (intent.version === 0) {
       await client.paymentIntent.create({
-        data: PaymentIntentMapper.toIntentRow(intent, tenantId),
+        data: { ...row, paymentMethod: row.paymentMethod as Prisma.InputJsonValue },
       });
     } else {
       const updated = await client.paymentIntent.updateMany({
         where: { id: intentId, tenantId, version: intent.version },
-        data: { ...PaymentIntentMapper.toIntentUpdate(intent), version: { increment: 1 } },
+        data: {
+          status: row.status,
+          pspReference: row.pspReference,
+          paymentMethod: row.paymentMethod as Prisma.InputJsonValue,
+          authorizedAmountMinor: row.authorizedAmountMinor,
+          version: { increment: 1 },
+        },
       });
       if (updated.count === 0) {
         throw new ConcurrencyError(
@@ -54,6 +62,10 @@ export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
     if (refunds.length > 0) {
       await client.refund.createMany({ data: refunds, skipDuplicates: true });
     }
+    const attempts = PaymentIntentMapper.toAttemptRows(intent, tenantId);
+    if (attempts.length > 0) {
+      await client.paymentAttempt.createMany({ data: attempts, skipDuplicates: true });
+    }
 
     await this.deps.outbox.write(intent.pullDomainEvents(), this.deps.context, client);
   }
@@ -65,9 +77,16 @@ export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
       include: {
         charges: { orderBy: { occurredAt: "asc" } },
         refunds: { orderBy: { occurredAt: "asc" } },
+        attempts: { orderBy: { occurredAt: "asc" } },
       },
     });
-    return row === null ? null : PaymentIntentMapper.toDomain(row, row.charges, row.refunds);
+    if (row === null) return null;
+    return PaymentIntentMapper.toDomain(
+      { ...row, paymentMethod: row.paymentMethod as unknown as { token: string; brand?: string } },
+      row.charges,
+      row.refunds,
+      row.attempts,
+    );
   }
 
   /** Scaffolding for A3's saga-activity idempotency (Sprint A0 precondition); not yet called by any use case. */
@@ -78,9 +97,16 @@ export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
       include: {
         charges: { orderBy: { occurredAt: "asc" } },
         refunds: { orderBy: { occurredAt: "asc" } },
+        attempts: { orderBy: { occurredAt: "asc" } },
       },
     });
-    return row === null ? null : PaymentIntentMapper.toDomain(row, row.charges, row.refunds);
+    if (row === null) return null;
+    return PaymentIntentMapper.toDomain(
+      { ...row, paymentMethod: row.paymentMethod as unknown as { token: string; brand?: string } },
+      row.charges,
+      row.refunds,
+      row.attempts,
+    );
   }
 
   private requireTx(tx: unknown): TransactionClient {

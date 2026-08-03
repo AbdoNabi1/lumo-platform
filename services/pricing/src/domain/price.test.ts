@@ -16,71 +16,56 @@ function productRef(): ProductRef {
   return ref.value;
 }
 
-function must<T>(r: { ok: boolean; value?: T }): T {
-  if (!r.ok || r.value === undefined) throw new Error("invalid fixture");
-  return r.value;
-}
-
-const AT = new Date("2026-06-30T00:00:00.000Z");
-
-function priceFixture(): Price {
-  return must(
-    Price.create(UniqueEntityId.from("price-1"), "list-1", productRef(), { amount: usd(1999) }),
-  );
-}
-
 describe("Price", () => {
-  it("creates a draft with base + optional compare-at/cost (same currency)", () => {
-    const price = must(
-      Price.create(UniqueEntityId.from("p"), "list-1", productRef(), {
-        amount: usd(1999),
-        compareAt: usd(2499),
-        cost: usd(800),
-      }),
-    );
-    expect(price.status).toBe("draft");
-    expect(price.amount.amountMinor).toBe(1999);
-    expect(price.compareAt?.amountMinor).toBe(2499);
-    expect(price.cost?.amountMinor).toBe(800);
-  });
-
-  it("rejects a compare-at in a different currency (422)", () => {
-    const eur = Money.create(2499, "EUR");
-    if (!eur.ok) throw new Error("fixture");
-    const r = Price.create(UniqueEntityId.from("p"), "list-1", productRef(), {
-      amount: usd(1999),
-      compareAt: eur.value,
-    });
-    expect(r.ok).toBe(false);
-  });
-
-  it("rejects an inverted effective window (422)", () => {
-    const r = Price.create(UniqueEntityId.from("p"), "list-1", productRef(), {
-      amount: usd(1999),
-      effectiveFrom: new Date("2026-07-10T00:00:00.000Z"),
-      effectiveTo: new Date("2026-07-01T00:00:00.000Z"),
-    });
-    expect(r.ok).toBe(false);
-  });
-
   it("emits price.changed when the amount changes", () => {
-    const price = priceFixture();
-    expect(price.change(usd(1799), { compareAt: usd(1999) }, "evt-1", AT).ok).toBe(true);
+    const price = Price.create(UniqueEntityId.from("price-1"), "list-1", productRef(), usd(1999));
+    price.change(usd(1799), "evt-1", new Date("2026-06-30T00:00:00.000Z"));
+
     expect(price.amount.amountMinor).toBe(1799);
-    expect(price.compareAt?.amountMinor).toBe(1999);
     const events = price.pullDomainEvents();
     expect(events).toHaveLength(1);
     expect(events[0]?.eventName).toBe("price.changed");
   });
 
-  it("publishes once and reports a future window as scheduled", () => {
-    const price = priceFixture();
-    expect(price.setEffectiveWindow(new Date("2026-07-10T00:00:00.000Z")).ok).toBe(true);
-    expect(price.publish("evt-p", AT).ok).toBe(true);
+  it("rejects a compare-at in a different currency (base-currency-guarded)", () => {
+    const eur = Money.create(1500, "EUR");
+    if (!eur.ok) throw new Error("invalid fixture");
+    expect(() =>
+      Price.create(UniqueEntityId.from("price-2"), "list-1", productRef(), usd(1999), {
+        compareAt: eur.value,
+      }),
+    ).toThrow(BusinessRuleError);
+  });
+
+  it("rejects a cost in a different currency on change (base-currency-guarded)", () => {
+    const price = Price.create(UniqueEntityId.from("price-3"), "list-1", productRef(), usd(1999));
+    const eur = Money.create(500, "EUR");
+    if (!eur.ok) throw new Error("invalid fixture");
+    expect(() => price.change(usd(1799), "evt-1", new Date(0), { cost: eur.value })).toThrow(
+      BusinessRuleError,
+    );
+  });
+
+  it("rejects an inverted effective window", () => {
+    const price = Price.create(UniqueEntityId.from("price-4"), "list-1", productRef(), usd(1999));
+    expect(() => price.setEffectiveWindow(new Date("2026-08-01"), new Date("2026-07-01"))).toThrow(
+      BusinessRuleError,
+    );
+  });
+
+  it("publishes a draft price and rejects double publish", () => {
+    const price = Price.create(UniqueEntityId.from("price-5"), "list-1", productRef(), usd(1999));
+    expect(price.status).toBe("draft");
+    price.publish("evt-1", new Date(0));
     expect(price.status).toBe("published");
-    expect(price.isScheduled(AT)).toBe(true);
-    expect(price.pullDomainEvents().at(-1)?.eventName).toBe("price.published");
-    expect(price.publish("evt-p2", AT).ok).toBe(false); // already published
+    expect(() => price.publish("evt-2", new Date(0))).toThrow(BusinessRuleError);
+  });
+
+  it("reports isScheduled when the effective window starts in the future", () => {
+    const price = Price.create(UniqueEntityId.from("price-6"), "list-1", productRef(), usd(1999));
+    price.setEffectiveWindow(new Date("2026-08-01"), undefined);
+    expect(price.isScheduled(new Date("2026-07-01"))).toBe(true);
+    expect(price.isScheduled(new Date("2026-09-01"))).toBe(false);
   });
 });
 
