@@ -4,6 +4,7 @@ import { wireCheckout } from "@platform/checkout";
 import { wireComponents } from "@platform/components";
 import { wireContent } from "@platform/content";
 import type { AccessControl, AuditTrail, Clock, IdGenerator } from "@platform/contracts";
+import { wireCoupons } from "@platform/coupons";
 import type { EventSerializer } from "@platform/domain-events";
 import { wireExperience } from "@platform/experience";
 import { wireFinance } from "@platform/finance";
@@ -33,6 +34,7 @@ import { CartAdminController } from "./interfaces/cart.admin-controller";
 import { CheckoutAdminController } from "./interfaces/checkout.admin-controller";
 import { ComponentsAdminController } from "./interfaces/components.admin-controller";
 import { ContentAdminController } from "./interfaces/content.admin-controller";
+import { CouponsAdminController } from "./interfaces/coupons.admin-controller";
 import { CustomersAdminController } from "./interfaces/customers.admin-controller";
 import { ExperienceAdminController } from "./interfaces/experience.admin-controller";
 import { FinanceAdminController } from "./interfaces/finance.admin-controller";
@@ -118,6 +120,8 @@ export interface WiredAdmin {
   readonly finance: FinanceAdminController;
   /** Content Blocks screen → Content (Sprint 5.4 — Content's first admin-transport wiring). */
   readonly content: ContentAdminController;
+  /** Coupons screen → Coupons (Sprint S1 — Coupons' first admin-transport wiring). */
+  readonly coupons: CouponsAdminController;
   /** Localization screen → Localization (Sprint 5.4 — Localization's first admin-transport wiring). */
   readonly localization: LocalizationAdminController;
   /** SEO screen → SEO (Sprint 5.4 — SEO's first admin-transport wiring). */
@@ -187,6 +191,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const returns = wireReturns(deps);
   const notifications = wireNotifications(deps);
   const content = wireContent(deps);
+  const coupons = wireCoupons(deps);
   const localization = wireLocalization(deps);
   const seo = wireSeo(deps);
   const components = wireComponents(deps);
@@ -216,6 +221,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     returns,
     notifications,
     content,
+    coupons,
     localization,
     seo,
     components,
@@ -263,6 +269,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
       guard,
     }),
     content: new ContentAdminController({ content: content.content, guard }),
+    coupons: new CouponsAdminController({ coupons: coupons.coupons, guard }),
     localization: new LocalizationAdminController({
       localization: localization.localization,
       guard,

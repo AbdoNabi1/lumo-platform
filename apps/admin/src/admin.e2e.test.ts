@@ -110,6 +110,30 @@ describe("admin wiring (end to end)", () => {
     expect((await admin.orders.refundOrder(staff, { orderId })).status).toBe(409);
   });
 
+  it("drives the Coupons screen through create, advance, and redeem", async () => {
+    const admin = wire();
+
+    const created = await admin.coupons.create(staff, {
+      code: "WELCOME10",
+      promotionRef: "promotion-1",
+      multiUse: true,
+    });
+    expect(created.status).toBe(201);
+    const couponId = (created.body as { couponId: string }).couponId;
+
+    const redeemed = await admin.coupons.redeem(staff, {
+      code: "WELCOME10",
+      customerRef: "customer-1",
+      idempotencyKey: "idem-1",
+    });
+    expect(redeemed.status).toBe(200);
+    expect((redeemed.body as { duplicate: boolean }).duplicate).toBe(false);
+
+    const disabled = await admin.coupons.advance(staff, { couponId, toStatus: "disabled" });
+    expect(disabled.status).toBe(200);
+    expect((disabled.body as { status: string }).status).toBe("disabled");
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

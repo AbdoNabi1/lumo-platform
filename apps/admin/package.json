@@ -21,6 +21,7 @@
     "@platform/components": "workspace:*",
     "@platform/content": "workspace:*",
     "@platform/contracts": "workspace:*",
+    "@platform/coupons": "workspace:*",
     "@platform/domain-events": "workspace:*",
     "@platform/experience": "workspace:*",
     "@platform/finance": "workspace:*",

@@ -74,6 +74,9 @@ importers:
       '@platform/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@platform/coupons':
+        specifier: workspace:*
+        version: link:../../services/coupons
       '@platform/domain-events':
         specifier: workspace:*
         version: link:../../packages/domain-events
