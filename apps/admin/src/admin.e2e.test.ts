@@ -944,6 +944,51 @@ describe("admin wiring (end to end)", () => {
     expect(registryExplorer.status).toBe(200);
   });
 
+  it("drives the Security (Secrets) screen through rotation scheduling, due-rotation, emergency revoke, and lineage", async () => {
+    const admin = wire();
+
+    const principal = await admin.securityIdentity.registerPrincipal(staff, {
+      externalId: "svc-secrets-test",
+      kind: "service_account",
+      displayName: "Secrets Test Worker",
+    });
+    expect(principal.status).toBe(201);
+
+    const issued = await admin.securityIdentity.issueCredential(staff, {
+      principalExternalId: "svc-secrets-test",
+      kind: "api_key",
+      material: "initial-secret-material",
+    });
+    expect(issued.status).toBe(201);
+    const credentialId = (issued.body as { id: string }).id;
+
+    const scheduled = await admin.securitySecrets.scheduleCredentialRotation(staff, {
+      credentialId,
+      intervalDays: 90,
+      graceSeconds: 3600,
+    });
+    expect(scheduled.status).toBe(200);
+    expect((scheduled.body as { rotationDueAt: string | null }).rotationDueAt).not.toBeNull();
+
+    const dueRotated = await admin.securitySecrets.rotateDueCredentials(staff);
+    expect(dueRotated.status).toBe(200);
+    expect((dueRotated.body as { rotated: number }).rotated).toBe(0);
+
+    const lineage = await admin.securitySecrets.getCredentialLineage(staff, { credentialId });
+    expect(lineage.status).toBe(200);
+    expect((lineage.body as { chain: readonly { id: string }[] }).chain).toHaveLength(1);
+
+    const emergencyRevoked = await admin.securitySecrets.emergencyRevokeCredentials(staff, {
+      principalExternalId: "svc-secrets-test",
+      reason: "suspected leak",
+    });
+    expect(emergencyRevoked.status).toBe(200);
+    expect((emergencyRevoked.body as { revoked: number }).revoked).toBe(1);
+
+    const secretExplorer = await admin.securitySecrets.secretExplorer(staff);
+    expect(secretExplorer.status).toBe(200);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),
