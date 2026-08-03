@@ -166,6 +166,61 @@ importers:
         specifier: ^2.1.4
         version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
 
+  apps/collector:
+    dependencies:
+      '@platform/clock':
+        specifier: workspace:*
+        version: link:../../packages/clock
+      '@platform/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@platform/domain-events':
+        specifier: workspace:*
+        version: link:../../packages/domain-events
+      '@platform/health':
+        specifier: workspace:*
+        version: link:../../packages/health
+      '@platform/id':
+        specifier: workspace:*
+        version: link:../../packages/id
+      '@platform/kafka':
+        specifier: workspace:*
+        version: link:../../packages/kafka
+      '@platform/messaging':
+        specifier: workspace:*
+        version: link:../../packages/messaging
+      '@platform/tracking':
+        specifier: workspace:*
+        version: link:../../packages/tracking
+      '@platform/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
+      fastify:
+        specifier: ^5.1.0
+        version: 5.9.0
+    devDependencies:
+      '@platform/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@platform/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: ^22.7.5
+        version: 22.20.0
+      eslint:
+        specifier: ^9.13.0
+        version: 9.39.4(jiti@2.7.0)
+      tsx:
+        specifier: ^4.19.1
+        version: 4.22.4
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@22.20.0)(lightningcss@1.32.0)(terser@5.48.0)
+
   apps/runtime:
     dependencies:
       '@opentelemetry/api':
