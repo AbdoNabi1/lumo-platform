@@ -75,9 +75,9 @@ intelligence + orchestration substrate that **owns no business data**.
 
 - **A shared AI library only (like the Rule Engine), no context** — rejected: the copilot sessions,
   prompt library, AI memory, suggestion lifecycle, and provider/safety config are stateful and need an
-  owner; a library alone can't hold them. (The provider/prompt/safety *substrate* is library-like; the
+  owner; a library alone can't hold them. (The provider/prompt/safety _substrate_ is library-like; the
   stateful artifacts make it a context.)
-- **Put AI skills inside each domain context, no central platform** — rejected: the domain AI *ports*
+- **Put AI skills inside each domain context, no central platform** — rejected: the domain AI _ports_
   do stay per-context, but the copilot, cross-domain skills, store-health synthesis, prompt library,
   memory, provider abstraction, and safety need a central owner to avoid N re-implementations.
 - **Provider-agnostic by default (drop Claude default)** — rejected: contradicts growth/10 (Claude

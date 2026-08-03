@@ -23,19 +23,19 @@
 
 ## 1. Context placement & boundaries
 
-| Responsibility | Owner | Note |
-|---|---|---|
-| Feed generation, channel mapping, export rules, field/availability/pricing/image transformation, scheduling **policy**, sync status | **Feed engine** (`@platform/feed-engine`, schema `feed`) — this sprint | arch 03 + docs 10B/18 |
-| Product / variant / category / attribute truth | **Catalog** | Read-only projection source; never mutated |
-| Availability | **Inventory** | Read model projection |
-| Price / sale price / tax | **Pricing** | Read model projection |
-| Images / video / 360 | **Media** | Read model projection (CDN URLs) |
-| Channel **connection**: OAuth2, Vault secrets, token refresh, webhook ingestion, HTTP push | **Integrations Hub** (arch 11, growth/03 §3.3) | **Deferred / out of scope**; referenced by bare `connectionRef` |
-| Recommendations | **Recommendations** | Not involved |
+| Responsibility                                                                                                                      | Owner                                                                  | Note                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Feed generation, channel mapping, export rules, field/availability/pricing/image transformation, scheduling **policy**, sync status | **Feed engine** (`@platform/feed-engine`, schema `feed`) — this sprint | arch 03 + docs 10B/18                                           |
+| Product / variant / category / attribute truth                                                                                      | **Catalog**                                                            | Read-only projection source; never mutated                      |
+| Availability                                                                                                                        | **Inventory**                                                          | Read model projection                                           |
+| Price / sale price / tax                                                                                                            | **Pricing**                                                            | Read model projection                                           |
+| Images / video / 360                                                                                                                | **Media**                                                              | Read model projection (CDN URLs)                                |
+| Channel **connection**: OAuth2, Vault secrets, token refresh, webhook ingestion, HTTP push                                          | **Integrations Hub** (arch 11, growth/03 §3.3)                         | **Deferred / out of scope**; referenced by bare `connectionRef` |
+| Recommendations                                                                                                                     | **Recommendations**                                                    | Not involved                                                    |
 
 **Hard rule (arch 03 §2):** the Feed engine reads other contexts **only via projection ports fed by
 CDC read models** — it imports no Catalog/Media/Pricing/Inventory package and writes none of them.
-Catalog stays the single source of truth; a feed is a *derived, transformed representation*.
+Catalog stays the single source of truth; a feed is a _derived, transformed representation_.
 
 ```mermaid
 flowchart LR
@@ -62,17 +62,17 @@ cross-context references are bare ids (ADR-0001). **No implementation — this i
 
 ### 2.1 Aggregate `CatalogChannel` — one external destination's feed configuration
 
-| Field | Type (VO) | Notes |
-|---|---|---|
-| `id` | `ChannelId` | |
-| `tenantId` | string | ADR-0008 |
-| `channelType` | `ChannelType` | meta / google / tiktok / snapchat / pinterest / custom_xml / custom_csv / custom_api (immutable after create) |
-| `status` | `ChannelStatus` | draft / enabled / disabled / error — **configuration state, not OAuth** |
-| `mappingProfileId` | `MappingProfileId` | the field-mapping profile (§4) |
-| `schedule` | `Schedule` | manual / hourly / daily / weekly (realtime future) |
-| `settings` | `ChannelSettings` | format, country, language, currency, taxMode, include/exclude rules |
-| `connectionRef?` | bare id | → Integrations-Hub connector (deferred; real credentials/OAuth) |
-| `createdAt` / `updatedAt` / `version` | | |
+| Field                                 | Type (VO)          | Notes                                                                                                         |
+| ------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `id`                                  | `ChannelId`        |                                                                                                               |
+| `tenantId`                            | string             | ADR-0008                                                                                                      |
+| `channelType`                         | `ChannelType`      | meta / google / tiktok / snapchat / pinterest / custom_xml / custom_csv / custom_api (immutable after create) |
+| `status`                              | `ChannelStatus`    | draft / enabled / disabled / error — **configuration state, not OAuth**                                       |
+| `mappingProfileId`                    | `MappingProfileId` | the field-mapping profile (§4)                                                                                |
+| `schedule`                            | `Schedule`         | manual / hourly / daily / weekly (realtime future)                                                            |
+| `settings`                            | `ChannelSettings`  | format, country, language, currency, taxMode, include/exclude rules                                           |
+| `connectionRef?`                      | bare id            | → Integrations-Hub connector (deferred; real credentials/OAuth)                                               |
+| `createdAt` / `updatedAt` / `version` |                    |                                                                                                               |
 
 - **Invariants:** `channelType` immutable; `settings` valid for `channelType` (format allowed by
   channel, §9); a channel may not be `enabled` without a `mappingProfileId`; disabling is always
@@ -81,18 +81,18 @@ cross-context references are bare ids (ADR-0001). **No implementation — this i
 
 ### 2.2 Aggregate `CatalogFeed` — one generated feed snapshot (doc 18 §13)
 
-| Field | Type (VO) | Notes |
-|---|---|---|
-| `id` | `FeedId` | |
-| `channelId` | `ChannelId` | ref |
-| `version` | `FeedVersion` | monotonic per channel |
-| `format` | `ExportFormat` | json / xml / csv / tsv |
-| `status` | `SyncStatus` | pending → running → completed / failed / retrying / cancelled |
-| `generatedAt` | Date | |
-| `recordCount` | int | items in the snapshot |
-| `packageKey?` | `StorageKey` | object-storage ref to the export package (bare) |
-| `checksum?` | `Checksum` | package integrity |
-| `diagnostics` | `DiagnosticsSummary` | item error/warning counts by code (doc 18 §12) |
+| Field         | Type (VO)            | Notes                                                         |
+| ------------- | -------------------- | ------------------------------------------------------------- |
+| `id`          | `FeedId`             |                                                               |
+| `channelId`   | `ChannelId`          | ref                                                           |
+| `version`     | `FeedVersion`        | monotonic per channel                                         |
+| `format`      | `ExportFormat`       | json / xml / csv / tsv                                        |
+| `status`      | `SyncStatus`         | pending → running → completed / failed / retrying / cancelled |
+| `generatedAt` | Date                 |                                                               |
+| `recordCount` | int                  | items in the snapshot                                         |
+| `packageKey?` | `StorageKey`         | object-storage ref to the export package (bare)               |
+| `checksum?`   | `Checksum`           | package integrity                                             |
+| `diagnostics` | `DiagnosticsSummary` | item error/warning counts by code (doc 18 §12)                |
 
 - **Invariants:** immutable once `completed` (snapshot); status transitions follow the state machine
   (§12); `recordCount`/`packageKey` set only on `completed`.
@@ -100,16 +100,16 @@ cross-context references are bare ids (ADR-0001). **No implementation — this i
 
 ### 2.3 Aggregate `ProductExport` — per-product change-detection record (doc 18 §13)
 
-| Field | Type (VO) | Notes |
-|---|---|---|
-| `id` | `ProductExportId` | |
-| `productRef` | bare id | Catalog product/variant id — **not a Product copy** |
-| `channelId` | `ChannelId` | ref |
-| `exportedVersion` | `FeedVersion` | the snapshot it last shipped in |
-| `exportHash` | `ProductHash` | hash of the canonical projection at last export |
-| `exportStatus` | `ExportStatus` | pending / exported / skipped / failed |
-| `lastExportedAt` | Date | |
-| `diagnostics?` | `ItemDiagnostics` | per-item issues (blocks only this item, doc 18 §12) |
+| Field             | Type (VO)         | Notes                                               |
+| ----------------- | ----------------- | --------------------------------------------------- |
+| `id`              | `ProductExportId` |                                                     |
+| `productRef`      | bare id           | Catalog product/variant id — **not a Product copy** |
+| `channelId`       | `ChannelId`       | ref                                                 |
+| `exportedVersion` | `FeedVersion`     | the snapshot it last shipped in                     |
+| `exportHash`      | `ProductHash`     | hash of the canonical projection at last export     |
+| `exportStatus`    | `ExportStatus`    | pending / exported / skipped / failed               |
+| `lastExportedAt`  | Date              |                                                     |
+| `diagnostics?`    | `ItemDiagnostics` | per-item issues (blocks only this item, doc 18 §12) |
 
 - **Purpose:** the diff unit — if `hash(currentProjection) ≠ exportHash`, the item is in the delta set
   to (re)export. Enables incremental sync without duplicating Product data.
@@ -176,13 +176,13 @@ same-transaction outbox write; `WHERE id + tenant_id + version` → `Concurrency
 A `MappingProfile` (per channel, config — **not code**, doc 18 §5/6) is an ordered list of
 `MappingRule`s over the `CanonicalProduct`, producing a `ChannelRecord`:
 
-| Rule kind | Behavior |
-|---|---|
-| `rename` | canonical field → channel field name (`name → title`) |
-| `remove` | drop a field for this channel |
+| Rule kind  | Behavior                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| `rename`   | canonical field → channel field name (`name → title`)                                               |
+| `remove`   | drop a field for this channel                                                                       |
 | `computed` | derive a value (e.g. `sale_price_effective_date` from promo window; `custom_label_0` = margin tier) |
-| `default` | value when the source is missing (`condition = new`) |
-| `format` | currency/locale/number/date formatting, unit normalization, truncation to channel limits |
+| `default`  | value when the source is missing (`condition = new`)                                                |
+| `format`   | currency/locale/number/date formatting, unit normalization, truncation to channel limits            |
 
 Profiles are seeded per channel (Google/Meta/TikTok/Snap/Pinterest) and versioned with the channel
 (replayable, doc 18 §6). Unmapped required fields raise an item diagnostic (block that item only).
@@ -199,24 +199,24 @@ Each stage is pure and independently testable; item-level failures isolate the i
 
 ### 6.1 Canonical → channel field map (baseline; per-channel profile overrides)
 
-| Canonical | Google (baseline) | Meta | TikTok |
-|---|---|---|---|
-| variant id / parent id | `id` / `item_group_id` | `id` / `item_group_id` | `sku_id` / `spu_id` |
-| title | `title` | `title` | `title` |
-| description | `description` | `description` | `description` |
-| brand | `brand` | `brand` | `brand` |
-| gtin / mpn | `gtin` / `mpn` | `gtin` / `mpn` | `gtin` / `mpn` |
-| availability | `availability` | `availability` | `availability` |
-| condition | `condition` | `condition` | `condition` |
-| price / sale price | `price` / `sale_price` | `price` / `sale_price` | `price` / `sale_price` |
-| currency | (in price) | `currency` | `currency` |
-| product URL / mobile URL | `link` / `mobile_link` | `url` | `landing_url` |
-| main / additional images | `image_link` / `additional_image_link` | `image_url` / `additional_image_urls` | `image_url` / `additional_image` |
-| color / size / material | `color` / `size` / `material` | `color` / `size` / `material` | `color` / `size` / `material` |
-| gender / age group | `gender` / `age_group` | `gender` / `age_group` | `gender` / `age_group` |
-| shipping weight | `shipping_weight` | `shipping_weight` | `shipping_weight` |
-| custom labels 0..4 | `custom_label_0..4` | — | — |
-| taxonomy | `google_product_category` + `product_type` | `fb_product_category` | `category` |
+| Canonical                | Google (baseline)                          | Meta                                  | TikTok                           |
+| ------------------------ | ------------------------------------------ | ------------------------------------- | -------------------------------- |
+| variant id / parent id   | `id` / `item_group_id`                     | `id` / `item_group_id`                | `sku_id` / `spu_id`              |
+| title                    | `title`                                    | `title`                               | `title`                          |
+| description              | `description`                              | `description`                         | `description`                    |
+| brand                    | `brand`                                    | `brand`                               | `brand`                          |
+| gtin / mpn               | `gtin` / `mpn`                             | `gtin` / `mpn`                        | `gtin` / `mpn`                   |
+| availability             | `availability`                             | `availability`                        | `availability`                   |
+| condition                | `condition`                                | `condition`                           | `condition`                      |
+| price / sale price       | `price` / `sale_price`                     | `price` / `sale_price`                | `price` / `sale_price`           |
+| currency                 | (in price)                                 | `currency`                            | `currency`                       |
+| product URL / mobile URL | `link` / `mobile_link`                     | `url`                                 | `landing_url`                    |
+| main / additional images | `image_link` / `additional_image_link`     | `image_url` / `additional_image_urls` | `image_url` / `additional_image` |
+| color / size / material  | `color` / `size` / `material`              | `color` / `size` / `material`         | `color` / `size` / `material`    |
+| gender / age group       | `gender` / `age_group`                     | `gender` / `age_group`                | `gender` / `age_group`           |
+| shipping weight          | `shipping_weight`                          | `shipping_weight`                     | `shipping_weight`                |
+| custom labels 0..4       | `custom_label_0..4`                        | —                                     | —                                |
+| taxonomy                 | `google_product_category` + `product_type` | `fb_product_category`                 | `category`                       |
 
 Educational-toy attributes (age band months, learning outcomes, safety certs) map to `age_group` +
 `custom_label_*` (doc 18 §5-7).
@@ -250,6 +250,7 @@ rendered per channel/locale requirement. Price never originates here — project
 Pricing.
 
 ### Export formats
+
 `FeedSerializer` renders `ChannelRecord[]` to **JSON**, **XML** (RSS 2.0 / ATOM per channel), **CSV**,
 **TSV**; large feeds are chunked/paginated per channel limits (doc 18 §4). The bytes are the
 `ExportPackage`, stored via `ExportPackageStore`.
@@ -275,14 +276,14 @@ status only — never customer data; product titles are catalog content, exclude
 outbox-driven (ADR-0003). **Reserved here; added to doc 20 §1.1 only when the translator is
 implemented** (not this sprint).
 
-| Requested | Designed (corrected) | Trigger |
-|---|---|---|
-| `catalog.channel.connected` | **`feed.channel.connected`** | channel configured/enabled |
-| `catalog.channel.disconnected` | **`feed.channel.disconnected`** | channel disabled |
-| `catalog.feed.generated` | **`feed.feed.generated`** | snapshot completed (`snapshot` offered as alt aggregate token) |
-| `catalog.feed.failed` | **`feed.feed.failed`** | generation failed |
-| `catalog.export.completed` | **`feed.export.completed`** | product export succeeded |
-| `catalog.export.failed` | **`feed.export.failed`** | product export failed |
+| Requested                      | Designed (corrected)            | Trigger                                                        |
+| ------------------------------ | ------------------------------- | -------------------------------------------------------------- |
+| `catalog.channel.connected`    | **`feed.channel.connected`**    | channel configured/enabled                                     |
+| `catalog.channel.disconnected` | **`feed.channel.disconnected`** | channel disabled                                               |
+| `catalog.feed.generated`       | **`feed.feed.generated`**       | snapshot completed (`snapshot` offered as alt aggregate token) |
+| `catalog.feed.failed`          | **`feed.feed.failed`**          | generation failed                                              |
+| `catalog.export.completed`     | **`feed.export.completed`**     | product export succeeded                                       |
+| `catalog.export.failed`        | **`feed.export.failed`**        | product export failed                                          |
 
 > **Why not `catalog.*`:** the Catalog context owns `catalog.*` published language; feed events belong
 > to the Feed engine (arch 22 §2, ADR-0004). Using `catalog.*` would mis-attribute ownership.
@@ -302,15 +303,15 @@ RouteDefinitions (`@platform/http`, D-047) behind `AdminGuard` permissions (ADR-
 (net-new operator surface → approval, growth/03 §5). Permissions split `feeds:manage` (channel CRUD),
 `feeds:generate`, `feeds:read`.
 
-| Admin action | Method / path (v1) | Permission |
-|---|---|---|
-| Create Channel | `POST /feed-channels` | `feeds:manage` |
-| Update Channel | `PATCH /feed-channels/:id` | `feeds:manage` |
-| Delete Channel | `DELETE /feed-channels/:id` | `feeds:manage` |
-| Generate Feed | `POST /feed-channels/:id/feeds` | `feeds:generate` |
-| Retry Feed | `POST /feeds/:id/retry` | `feeds:generate` |
-| Download Feed | `GET /feeds/:id/package` | `feeds:read` |
-| Feed History | `GET /feed-channels/:id/feeds` | `feeds:read` |
+| Admin action   | Method / path (v1)              | Permission       |
+| -------------- | ------------------------------- | ---------------- |
+| Create Channel | `POST /feed-channels`           | `feeds:manage`   |
+| Update Channel | `PATCH /feed-channels/:id`      | `feeds:manage`   |
+| Delete Channel | `DELETE /feed-channels/:id`     | `feeds:manage`   |
+| Generate Feed  | `POST /feed-channels/:id/feeds` | `feeds:generate` |
+| Retry Feed     | `POST /feeds/:id/retry`         | `feeds:generate` |
+| Download Feed  | `GET /feeds/:id/package`        | `feeds:read`     |
+| Feed History   | `GET /feed-channels/:id/feeds`  | `feeds:read`     |
 
 ## 15. Folder structure & package boundaries
 
@@ -364,31 +365,31 @@ the projection ports (read models). No app imports; transport lives in `apps/adm
 ## 17. Risks & trade-offs
 
 1. **Read-model dependency (G-8).** The projection ports need CDC read models that don't exist yet.
-   *Mitigation:* ports are contracts; the domain + pipeline are testable against fixture projections;
+   _Mitigation:_ ports are contracts; the domain + pipeline are testable against fixture projections;
    data wiring is a named, deferred dependency — never faked.
-2. **Real channel push needs the Integrations Hub** (OAuth/HTTP). *Mitigation:* `ChannelSyncPort` is a
+2. **Real channel push needs the Integrations Hub** (OAuth/HTTP). _Mitigation:_ `ChannelSyncPort` is a
    port only; push + OAuth are explicitly out of scope.
-3. **Event-ownership correction** (`catalog.*` → `feed.*`). *Mitigation:* ADR-0015 pins it; prevents a
+3. **Event-ownership correction** (`catalog.*` → `feed.*`). _Mitigation:_ ADR-0015 pins it; prevents a
    published-language mis-attribution that would be expensive to unwind later.
-4. **Feed size / channel limits** (chunking, item-level isolation). *Mitigation:* pipeline isolates
+4. **Feed size / channel limits** (chunking, item-level isolation). _Mitigation:_ pipeline isolates
    item failures; serializer chunks per channel limit (doc 18 §4).
-5. **Taxonomy drift** (Google/Meta categories change). *Mitigation:* versioned config; unmapped
+5. **Taxonomy drift** (Google/Meta categories change). _Mitigation:_ versioned config; unmapped
    category blocks only affected items (doc 18 §7).
-6. **No-Catalog-mutation guarantee.** *Mitigation:* read-only projection ports; arch fitness rule
+6. **No-Catalog-mutation guarantee.** _Mitigation:_ read-only projection ports; arch fitness rule
    forbids importing Catalog/Media/Pricing/Inventory from `@platform/feed-engine`.
 7. **Infra reality:** object storage + Temporal + Prisma `feed` schema all need the Docker host
    (unavailable). Implementation milestones inherit those gates — reported honestly.
 
 ## 18. Implementation plan (milestones — for a later, approved sprint)
 
-| # | Milestone | Depends on | Notes |
-|---|---|---|---|
-| **M2.5a** | **This design + ADR-0015 + D-053 + doc-22 row** | — | **Governance gate. Approval required.** No code. |
-| **M2.5b** | Feed engine **domain**: aggregates, VOs, services (mapping/pipeline/serializers/mappers/diff/validator), events, ports, repo ports | approval | Pure domain — offline-testable against fixture projections |
-| **M2.5c** | **Application** use cases (channel CRUD, generate/retry/cancel) + event translator | M2.5b | Offline-testable |
-| **M2.5d** | **Persistence**: additive `feed` schema + migration + mappers + Prisma repos + `ExportPackageStore` (object storage) | M2.5c | Inherits Docker/Postgres/MinIO gate |
-| **M2.5e** | **Admin commands + composition** (RouteDefinitions + AdminGuard + `apps/admin` + `apps/runtime`) | M2.5d | No new UI (approval) |
-| **— deferred —** | Projection read models (G-8), channel-sync adapters + OAuth (Integrations Hub), Temporal scheduling, realtime, webhook diagnostics reconciliation | future sprints + ADRs | Named, not built |
+| #                | Milestone                                                                                                                                         | Depends on            | Notes                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------- |
+| **M2.5a**        | **This design + ADR-0015 + D-053 + doc-22 row**                                                                                                   | —                     | **Governance gate. Approval required.** No code.           |
+| **M2.5b**        | Feed engine **domain**: aggregates, VOs, services (mapping/pipeline/serializers/mappers/diff/validator), events, ports, repo ports                | approval              | Pure domain — offline-testable against fixture projections |
+| **M2.5c**        | **Application** use cases (channel CRUD, generate/retry/cancel) + event translator                                                                | M2.5b                 | Offline-testable                                           |
+| **M2.5d**        | **Persistence**: additive `feed` schema + migration + mappers + Prisma repos + `ExportPackageStore` (object storage)                              | M2.5c                 | Inherits Docker/Postgres/MinIO gate                        |
+| **M2.5e**        | **Admin commands + composition** (RouteDefinitions + AdminGuard + `apps/admin` + `apps/runtime`)                                                  | M2.5d                 | No new UI (approval)                                       |
+| **— deferred —** | Projection read models (G-8), channel-sync adapters + OAuth (Integrations Hub), Temporal scheduling, realtime, webhook diagnostics reconciliation | future sprints + ADRs | Named, not built                                           |
 
 ---
 

@@ -12,11 +12,11 @@ this sprint is **additive** — it does not rebuild Catalog (that would violate 
 
 Mapping the mission's scope to reality:
 
-| Scope item | State | Action |
-| --- | --- | --- |
-| Product, ProductVariant, Brand, Category, ProductOption | already implemented | reused, untouched |
-| **ProductMedia** | `MediaRef` VO + create-time media existed, but **no media lifecycle** | **built**: attach / detach / reorder |
-| **ProductAttribute** | not present | **STOPPED — architecture conflict (see §3)** |
+| Scope item                                              | State                                                                 | Action                                       |
+| ------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------- |
+| Product, ProductVariant, Brand, Category, ProductOption | already implemented                                                   | reused, untouched                            |
+| **ProductMedia**                                        | `MediaRef` VO + create-time media existed, but **no media lifecycle** | **built**: attach / detach / reorder         |
+| **ProductAttribute**                                    | not present                                                           | **STOPPED — architecture conflict (see §3)** |
 
 ## 2. What was built (ProductMedia lifecycle + runtime integration)
 
@@ -24,15 +24,15 @@ Catalog owns the media **association + display order** (which assets represent a
 the asset bytes are owned by the Media/storage context — Catalog holds bare `assetId` refs (ADR-0001), never
 an FK. This is product information, so it is legitimately Catalog-owned.
 
-| Layer | Artifacts |
-| --- | --- |
-| Domain | `Product.attachMedia` (unique-guard), `Product.detachMedia`, `Product.reorderMedia` (exact-permutation guard); 3 events `product.media_attached` / `_detached` / `_reordered` |
-| Application | `AttachMedia`, `DetachMedia`, `ReorderMedia` use cases (unit-of-work + `isDomainError` catch, mirroring `AddVariant`) |
-| Ports / Repos / Persistence / Mappers | **No change needed** — media persists through the existing `mediaRefs String[]` column and the existing `ProductMapper.toProductUpdate` optimistic-lock path. No schema/migration change. |
-| Event translation | `CatalogEventTranslator` extended → `catalog.product.media_attached` / `_detached` / `_reordered`; `CATALOG_PUBLISHED_EVENTS` contract exported (15 types) |
-| HTTP API | `ProductController` + `ProductsAdminController` gained the three actions; 3 versioned zod routes: `POST /products/:id/media`, `DELETE /products/:id/media/:assetId`, `PUT /products/:id/media` (permission `products:update`) |
-| Runtime | `catalogModule()` (validates `DATABASE_URL` + published-event contract, fail-closed) registered in `createPlatformRuntime()`; `@platform/catalog` added to `apps/runtime` deps |
-| Tests | domain (`product.test.ts` media block), e2e flow (`catalog.e2e.test.ts`), runtime module boot, admin OpenAPI surface |
+| Layer                                 | Artifacts                                                                                                                                                                                                                     |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain                                | `Product.attachMedia` (unique-guard), `Product.detachMedia`, `Product.reorderMedia` (exact-permutation guard); 3 events `product.media_attached` / `_detached` / `_reordered`                                                 |
+| Application                           | `AttachMedia`, `DetachMedia`, `ReorderMedia` use cases (unit-of-work + `isDomainError` catch, mirroring `AddVariant`)                                                                                                         |
+| Ports / Repos / Persistence / Mappers | **No change needed** — media persists through the existing `mediaRefs String[]` column and the existing `ProductMapper.toProductUpdate` optimistic-lock path. No schema/migration change.                                     |
+| Event translation                     | `CatalogEventTranslator` extended → `catalog.product.media_attached` / `_detached` / `_reordered`; `CATALOG_PUBLISHED_EVENTS` contract exported (15 types)                                                                    |
+| HTTP API                              | `ProductController` + `ProductsAdminController` gained the three actions; 3 versioned zod routes: `POST /products/:id/media`, `DELETE /products/:id/media/:assetId`, `PUT /products/:id/media` (permission `products:update`) |
+| Runtime                               | `catalogModule()` (validates `DATABASE_URL` + published-event contract, fail-closed) registered in `createPlatformRuntime()`; `@platform/catalog` added to `apps/runtime` deps                                                |
+| Tests                                 | domain (`product.test.ts` media block), e2e flow (`catalog.e2e.test.ts`), runtime module boot, admin OpenAPI surface                                                                                                          |
 
 Requirements honored: multi-tenant (unchanged tenant scoping), optimistic locking + versioned aggregates
 (existing `version` path), read-model-friendly + outbox-ready + analytics-compatible (media events flow the
@@ -42,7 +42,7 @@ existing outbox/translator), **no Inventory / Pricing / Checkout logic**.
 
 Merchant-defined custom attributes are owned by the **metafield engine (ADR-0011)**: typed
 `MetafieldDefinition` + `metafield_values` per owner schema (`catalog.product_metafields`), values only ever
-against a definition — *"no schemaless bags."* ADR-0011 **explicitly rejects "jsonb bag on each entity"** and
+against a definition — _"no schemaless bags."_ ADR-0011 **explicitly rejects "jsonb bag on each entity"** and
 states the implementation **lands with the storefront/read-model phase … no speculative build**.
 
 Therefore a Catalog-owned `ProductAttribute` would either (a) be the exact jsonb-bag alternative ADR-0011

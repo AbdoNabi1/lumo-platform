@@ -1,6 +1,6 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { PagesTransitioned, type PagesEventName } from "./events/pages-transitioned.event";
-import { RoutePath } from "./value-objects/route-path";
+import { type RoutePath } from "./value-objects/route-path";
 
 /** The kind of page. Closed set — new surfaces are added deliberately, not via free-text. */
 export type PageKind = "landing" | "marketing" | "store" | "blog" | "static" | "system";

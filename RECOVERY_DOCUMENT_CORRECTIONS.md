@@ -29,7 +29,7 @@ plan's structure but should be fixed so the documents stay trustworthy as "singl
     ed3654d feat(infrastructure): complete Sprint 0.2 infrastructure foundation
   ```
   Also present but likewise not in the document's list:
-  `bf748f8 Merge branch 'main' of https://github.com/AbdoNabi1/lumo-platform` (this one *is* mentioned
+  `bf748f8 Merge branch 'main' of https://github.com/AbdoNabi1/lumo-platform` (this one _is_ mentioned
   in the doc's list, but `ed3654d` — the oldest commit in the repository, tagged `sprint-0.2` — is not).
 - **Corrected statement:** The real committed history at `HEAD` is 21 commits, not 19. The list in §0
   should be prefixed with `ed3654d feat(infrastructure): complete Sprint 0.2 infrastructure foundation`
@@ -64,7 +64,7 @@ plan's structure but should be fixed so the documents stay trustworthy as "singl
     830138acca9e378d8d2fe570d2a5a8cec14662a7 docs(platform): add Sprint A0 frozen baseline record
   ```
 - **Corrected statement:** `sprint-a0-complete` is an annotated tag pointing at `2dc8e0b` (the commit
-  that actually implements Sprint A0), one commit *before* `HEAD`. `830138a` (`HEAD`) is the following,
+  that actually implements Sprint A0), one commit _before_ `HEAD`. `830138a` (`HEAD`) is the following,
   untagged, docs-only commit that records the freeze. The two hashes should not be presented as if the
   tag marks `HEAD` — it marks `HEAD`'s parent.
 - **Changes recovery order?** No — both commits are already-committed, already in the "do not touch"
@@ -81,7 +81,7 @@ plan's structure but should be fixed so the documents stay trustworthy as "singl
 - **Document:** `GOVERNANCE_HISTORY_RECOVERY_ANALYSIS.md`
 - **Section:** §7 (table: "Does Governance belong in the recovery plan as its own milestone?") and §9
   ("Can recovery be completed without modifying the hook at all?")
-- **Original statement:** §7's table: `.husky/pre-commit, .husky/commit-msg (the actual hook scripts) | No, ever | git ls-tree -r HEAD -- .husky empty; no commit history for the path exists`. §9: "Since `.husky/` has *never* been committed (§7), a fresh worktree has **no hook file to invoke at all** for early commits."
+- **Original statement:** §7's table: `.husky/pre-commit, .husky/commit-msg (the actual hook scripts) | No, ever | git ls-tree -r HEAD -- .husky empty; no commit history for the path exists`. §9: "Since `.husky/` has _never_ been committed (§7), a fresh worktree has **no hook file to invoke at all** for early commits."
 - **Evidence from Git:**
   ```
   git ls-tree -r HEAD -- .husky
@@ -110,18 +110,18 @@ plan's structure but should be fixed so the documents stay trustworthy as "singl
   `.husky/pre-commit` (`node scripts/governance/run.mjs`) and everything under `scripts/governance/`
   itself (confirmed separately: `git ls-tree -r HEAD -- scripts/governance` is empty).
 - **Changes recovery order?** No.
-- **Changes milestone boundaries?** No — the governance *addition* (the second hook line + the script
+- **Changes milestone boundaries?** No — the governance _addition_ (the second hook line + the script
   suite + baselines) is still correctly identified elsewhere as entirely uncommitted and still needing
   its own milestone.
 - **Changes governance positioning?** **Partially.** The document's ultimate conclusion in
   `GOVERNANCE_POSITION_IN_HISTORY.md` — Governance cannot land before milestone E2 — is unaffected,
   because that conclusion rests on `FF-TRACK-01`'s comment text narrating the Browser SDK's completed
   architecture as settled fact (independently verified accurate, see Discrepancy 4's evidence), not on
-  `.husky`'s commit history. What changes is the *stated justification* for why a worktree-based
+  `.husky`'s commit history. What changes is the _stated justification_ for why a worktree-based
   execution strategy is safe before Governance's milestone lands: the reasoning "no hook file exists at
-  all that early, so nothing runs" is false. The correct reasoning is "the *base* hook (`lint-staged`
+  all that early, so nothing runs" is false. The correct reasoning is "the _base_ hook (`lint-staged`
   only) already exists from Sprint 0.2 onward and will run on every commit in a worktree from the very
-  first milestone; only the *governance* line is absent until Governance's own milestone adds it."
+  first milestone; only the _governance_ line is absent until Governance's own milestone adds it."
 - **Changes implementation strategy?** Minor. Anyone executing the worktree strategy should expect
   `pnpm lint-staged` to run and potentially reformat staged files on every commit from the first
   milestone onward (as it already did, correctly, in the prior Tier-9 staging attempt this document
@@ -141,7 +141,7 @@ plan's structure but should be fixed so the documents stay trustworthy as "singl
 - **Changes recovery order?** No.
 - **Changes milestone boundaries?** No.
 - **Changes governance positioning?** Same partial impact as Discrepancy 3 — the E2 floor stands, the
-  "no enforcement at all before Governance" framing needs to become "no *governance* enforcement before
+  "no enforcement at all before Governance" framing needs to become "no _governance_ enforcement before
   Governance; lint-staged enforcement already exists from Sprint 0.2."
 - **Changes implementation strategy?** Same note as Discrepancy 3.
 
@@ -248,20 +248,20 @@ plan's structure but should be fixed so the documents stay trustworthy as "singl
 
 ## Summary Table
 
-| # | Document(s) | Severity | Changes recovery order? | Changes milestone boundaries? | Changes governance positioning? | Changes implementation strategy? |
-|---|---|---|---|---|---|---|
-| 1 | REPOSITORY_HISTORY_RECOVERY.md §0 | Low | No | No | No | No |
-| 2 | REPOSITORY_HISTORY_RECOVERY.md §0 | Low | No | No | No | No |
-| 3 | GOVERNANCE_HISTORY_RECOVERY_ANALYSIS.md §7/§9 | **High** (internally self-contradictory) | No | No | **Partial** — reasoning changes, E2-floor conclusion holds | Minor — expect lint-staged to run from the first worktree commit |
-| 4 | GOVERNANCE_POSITION_IN_HISTORY.md §5/§7 | **High** | No | No | **Partial** — same as #3 | Minor — same as #3 |
-| 5 | GOVERNANCE_POSITION_IN_HISTORY.md §5 | **Medium** | No | **Yes** — 7 subdirectories under `packages/tracking/src/` have no assigned tier | No | Yes — re-derive K7/E1/E2's file list at execution time |
-| 6 | REPOSITORY_HISTORY_RECOVERY.md §0 | Low | No | No (minor scope note re: `scripts/governance` package) | No | No |
-| 7 | REPOSITORY_HISTORY_RECOVERY.md §0 | Low | No | No | No | No |
+| #   | Document(s)                                   | Severity                                 | Changes recovery order? | Changes milestone boundaries?                                                   | Changes governance positioning?                            | Changes implementation strategy?                                 |
+| --- | --------------------------------------------- | ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- |
+| 1   | REPOSITORY_HISTORY_RECOVERY.md §0             | Low                                      | No                      | No                                                                              | No                                                         | No                                                               |
+| 2   | REPOSITORY_HISTORY_RECOVERY.md §0             | Low                                      | No                      | No                                                                              | No                                                         | No                                                               |
+| 3   | GOVERNANCE_HISTORY_RECOVERY_ANALYSIS.md §7/§9 | **High** (internally self-contradictory) | No                      | No                                                                              | **Partial** — reasoning changes, E2-floor conclusion holds | Minor — expect lint-staged to run from the first worktree commit |
+| 4   | GOVERNANCE_POSITION_IN_HISTORY.md §5/§7       | **High**                                 | No                      | No                                                                              | **Partial** — same as #3                                   | Minor — same as #3                                               |
+| 5   | GOVERNANCE_POSITION_IN_HISTORY.md §5          | **Medium**                               | No                      | **Yes** — 7 subdirectories under `packages/tracking/src/` have no assigned tier | No                                                         | Yes — re-derive K7/E1/E2's file list at execution time           |
+| 6   | REPOSITORY_HISTORY_RECOVERY.md §0             | Low                                      | No                      | No (minor scope note re: `scripts/governance` package)                          | No                                                         | No                                                               |
+| 7   | REPOSITORY_HISTORY_RECOVERY.md §0             | Low                                      | No                      | No                                                                              | No                                                         | No                                                               |
 
 **Net assessment:** the recovery plan's overall tier structure, dependency graph, and Governance's
 earliest-valid-placement conclusion (after milestone E2) all survive this reconciliation pass intact —
 none of the seven discrepancies overturns them. What does need attention before those specific
-milestones are executed: (a) the `.husky` history claim's *reasoning* (Discrepancies 3–4) should be
+milestones are executed: (a) the `.husky` history claim's _reasoning_ (Discrepancies 3–4) should be
 corrected wherever it's cited as justification for the worktree strategy being "zero-enforcement" early
 on, and (b) K7/E1/E2's file scope (Discrepancy 5) should be re-checked against the real 13-subdirectory
 `packages/tracking/src/` tree before that milestone is staged, so the 7 currently-unassigned

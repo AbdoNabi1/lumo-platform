@@ -28,8 +28,8 @@ Grounding this in the frozen architecture is decisive (same discipline as ADR-00
   §2.3), never a Catalog mutation, never a Product duplicate.
 - **growth/03 (CONTRACT) §3.3** places the channel **connectors** (OAuth2, Vault secrets, token
   refresh, webhook ingestion, HTTP push) in the **Integrations Hub** (arch 11 plugin/adapter model) —
-  "feed channels managed by the Feed Engine," i.e. the Feed Engine owns feed *content*, the
-  Integrations Hub owns the *connection*.
+  "feed channels managed by the Feed Engine," i.e. the Feed Engine owns feed _content_, the
+  Integrations Hub owns the _connection_.
 
 So the requested capability already has a home, and its OAuth/HTTP half is explicitly another
 context's job — both of which the sprint puts out of scope ("No OAuth, No HTTP clients").
@@ -43,7 +43,7 @@ Catalog**, that **never mutates Catalog and never duplicates Product** — becau
 already exactly that. Specifically:
 
 1. **Domain model (tactical, this sprint) reconciled with doc 18:**
-   - **`CatalogChannel`** (aggregate) — one external destination's *feed configuration*: `channelType`,
+   - **`CatalogChannel`** (aggregate) — one external destination's _feed configuration_: `channelType`,
      `status` (configuration/enablement state — **not** an OAuth connection), mapping-profile ref,
      `schedule`, `settings` (format, country, language, currency, tax mode, include rules), and a bare
      `connectionRef` to an Integrations-Hub connector (deferred — the real credential/OAuth link).
@@ -122,7 +122,7 @@ of this ADR** — it enriches the design (detail in `docs/implementation/SPRINT_
 - **A new "Catalog Syndication" bounded context** (as literally requested) — rejected: it duplicates
   the arch-03 Feed engine context and docs 10B/18, would need an arch-03 change it cannot justify
   (the responsibility already has an owner), and would fragment feed ownership. "Catalog Syndication"
-  is adopted as the *product/layer name* for the Feed engine context instead; renaming the arch-03
+  is adopted as the _product/layer name_ for the Feed engine context instead; renaming the arch-03
   context outright is offered as an option but not recommended (doc churn for no capability gain).
 - **Putting syndication inside the Catalog context** — rejected: violates the sprint's own rule
   ("never mutate Catalog / never duplicate Product") and arch 03 (Catalog owns product truth, not

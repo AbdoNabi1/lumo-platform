@@ -21,8 +21,9 @@ work may add policies, targets, quota states, or collaborators through the exist
 the enforcement architecture. Any redesign requires a new ADR superseding this one.
 
 Frozen elements:
+
 1. **Immutable policy pipeline** (`POLICY_PIPELINE`, `Object.freeze`d): Platform Override → Merchant Override →
-   Subscription → Feature Definition → Runtime Flag → Allow/Deny. The guard *orders and enforces*; it never
+   Subscription → Feature Definition → Runtime Flag → Allow/Deny. The guard _orders and enforces_; it never
    re-implements a tier (Licensing decides, Feature Registry defines, Usage measures, Feature Flags gate).
 2. **PEP/PDP separation via ports:** `EntitlementPort` (decision), `PolicyPort` (runtime policy), `UsageQuotaPort`
    (quota), `AuditTrail` (`@platform/contracts`, owned by Audit), optional `EntitlementCache` (deterministic

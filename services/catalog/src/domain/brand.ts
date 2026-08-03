@@ -22,10 +22,13 @@ export class Brand extends AggregateRoot<BrandProps> {
   static create(id: UniqueEntityId, props: NewBrand, eventId: string, occurredAt: Date): Brand {
     const brand = new Brand({ name: props.name, slug: props.slug, logo: props.logo }, id);
     brand.addDomainEvent(
-      new BrandCreated({ eventId, aggregateId: id, occurredAt }, {
-        name: props.name,
-        slug: props.slug.value,
-      }),
+      new BrandCreated(
+        { eventId, aggregateId: id, occurredAt },
+        {
+          name: props.name,
+          slug: props.slug.value,
+        },
+      ),
     );
     return brand;
   }
@@ -41,7 +44,13 @@ export class Brand extends AggregateRoot<BrandProps> {
     return new Brand({ name, slug, logo }, id, version);
   }
 
-  update(name: string, slug: Slug, logo: MediaRef | undefined, eventId: string, occurredAt: Date): void {
+  update(
+    name: string,
+    slug: Slug,
+    logo: MediaRef | undefined,
+    eventId: string,
+    occurredAt: Date,
+  ): void {
     this.props.name = name;
     this.props.slug = slug;
     this.props.logo = logo;
@@ -53,7 +62,10 @@ export class Brand extends AggregateRoot<BrandProps> {
   /** Marks the brand deleted (soft-delete is a persistence concern; this only raises the event). */
   delete(eventId: string, occurredAt: Date): void {
     this.addDomainEvent(
-      new BrandDeleted({ eventId, aggregateId: this.id, occurredAt }, { slug: this.props.slug.value }),
+      new BrandDeleted(
+        { eventId, aggregateId: this.id, occurredAt },
+        { slug: this.props.slug.value },
+      ),
     );
   }
 

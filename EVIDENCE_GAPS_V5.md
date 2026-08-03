@@ -33,7 +33,7 @@ mandate is to freeze an honest plan, not to claim perfection.
   as already existing when a later sprint arrived, but none says when or by whom they were first
   written.
 - **`packages/entitlement/{package.json,tsconfig.json}` and `packages/registry/{package.json,
-  tsconfig.json}`** — real new content is confirmed for the packages overall, but these two specific
+tsconfig.json}`** — real new content is confirmed for the packages overall, but these two specific
   boilerplate files are never individually quoted by any report; Medium confidence, not High.
 - **A1g's aggregate confidence (Medium)** — every one of ~36 per-context reports documents its own
   slice, but no single report documents the aggregate `admin-routes.ts` delta as one deliverable;
@@ -55,7 +55,7 @@ self-contradiction) was corrected in the V5 document set — see `REVIEW_FINDING
 - `packages/http/{server.ts,index.ts}`'s `HttpMetricsSink` fragment.
 - `services/finance`'s `ShippingRateCard`/`ShippingRate`/`QuoteShippingRates` cluster.
 - `apps/runtime/src/{diagnostics.ts,shutdown.ts,module.ts,module.test.ts,modules/**,platform.ts,
-  platform.smoke.test.ts}`.
+platform.smoke.test.ts}`.
 - `apps/runtime/src/purchase/**` (R2, in its entirety).
 - Phase 6.1's un-audited remainder (~15 files).
 - `services/orders/src/interfaces/payment-captured.consumer.ts`'s exact creation sprint.

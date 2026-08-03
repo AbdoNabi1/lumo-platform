@@ -1,4 +1,4 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { PromotionTransitioned, type PromotionEventName } from "./events/promotion-transitioned.event";
 import type { PromotionReward, PromotionRule } from "./value-objects/promotion-rule";
 import { canTransitionPromotion, PromotionStatus, type PromotionStatusValue } from "./value-objects/promotion-status";

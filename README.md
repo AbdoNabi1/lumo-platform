@@ -47,16 +47,16 @@ PostgreSQL · Redis · Redpanda (Kafka) · Ory Hydra/Kratos/Keto · Docker · Gi
 
 ## Structure
 
-| Path                     | What                                                                     |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `apps/storefront`        | Next.js customer-facing app                                              |
-| `apps/admin`             | Admin JSON API facade (embedded in the Runtime API) + frozen UI prototype |
-| `apps/runtime`           | Composition root: API / worker / scheduler entrypoints                   |
-| `apps/collector`         | Tracking event collector service                                        |
-| `services/*`             | Bounded-context business logic (catalog, orders, payments, ...)          |
-| `packages/*`             | Shared `@platform/*` packages (http, db, auth, contracts, ui, ...)       |
-| `infrastructure/docker`  | Dockerfiles + compose (base infra + runtime overlay)                     |
-| `docs/*`                 | Architecture, ADRs, UI (frozen), platform specs, implementation reports |
+| Path                    | What                                                                      |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `apps/storefront`       | Next.js customer-facing app                                               |
+| `apps/admin`            | Admin JSON API facade (embedded in the Runtime API) + frozen UI prototype |
+| `apps/runtime`          | Composition root: API / worker / scheduler entrypoints                    |
+| `apps/collector`        | Tracking event collector service                                          |
+| `services/*`            | Bounded-context business logic (catalog, orders, payments, ...)           |
+| `packages/*`            | Shared `@platform/*` packages (http, db, auth, contracts, ui, ...)        |
+| `infrastructure/docker` | Dockerfiles + compose (base infra + runtime overlay)                      |
+| `docs/*`                | Architecture, ADRs, UI (frozen), platform specs, implementation reports   |
 
 Full map: [docs/development/FOLDER_STRUCTURE.md](docs/development/FOLDER_STRUCTURE.md) ·
 Workspaces: [docs/development/WORKSPACE_GUIDE.md](docs/development/WORKSPACE_GUIDE.md) ·

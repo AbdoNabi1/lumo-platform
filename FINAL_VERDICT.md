@@ -4,7 +4,7 @@
 
 Not A: two independently-confirmed, real defects exist that would mislead execution if frozen
 as-is (see below). Not C: no finding this review produced shows the underlying attribution history
-is *wrong* at the level that matters for safety — every context-to-milestone mapping actually
+is _wrong_ at the level that matters for safety — every context-to-milestone mapping actually
 spot-checked against a primary source (Finance, Analytics, Catalog, all of N1-N4, most of K1-K7,
 most of P1-P4/R1-R3) held up exactly as V4 stated. The defects found are citation-integrity and
 internal-consistency problems, not proof of misattributed code.
@@ -29,13 +29,13 @@ internal-consistency problems, not proof of misattributed code.
    marked "no sprint report backs it" when a report actually does.
 
 Either of these, left uncorrected, would carry a real risk into execution — not a risk that the
-*wrong* milestone would get credit (the underlying sprint/context mapping is intact), but a risk
+_wrong_ milestone would get credit (the underlying sprint/context mapping is intact), but a risk
 that files get committed on citations that collapse under any future audit, repeating exactly the
 failure ERRATA-1 first caught and this whole V4 phase exists to prevent.
 
 ## Why not C (not a critical-attribution-error situation requiring the whole plan be discarded)
 
-- No review pass found a case where a file was shown to *actually* belong to a different milestone
+- No review pass found a case where a file was shown to _actually_ belong to a different milestone
   than V4 claimed (the closest is the H-5 misattribution, which is a wrong-report citation, not a
   wrong-milestone-family attribution — the R3/Sprint-9 timeframe and Security-hardening timeframe
   are adjacent, and the file's real owner is still identifiable and correctable, not indeterminate).

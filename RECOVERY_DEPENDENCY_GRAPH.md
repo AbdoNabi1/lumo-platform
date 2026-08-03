@@ -90,16 +90,16 @@ flowchart TB
 
 ### Confirmed hard edges not previously explicit in V2's diagram
 
-| Edge | Evidence |
-|---|---|
-| **K4 → K6** (`packages/usage` depends on `packages/registry`) | Real `package.json`: `@platform/usage`'s dependency list includes `@platform/registry`. V2 treated K1–K7 as largely parallel within Tier 0; this is a genuine internal Tier-0 ordering constraint (K4 before K6). |
-| **K5 → K7** | Already stated in V2 ("K7 needs K5") — reconfirmed directly: `packages/tracking`'s `package.json` lists `@platform/expression` and `@platform/rules`. |
-| **K5 → N (customer-360)** and **K7 → N** | V2's graph shows only "K0 → N" generically. Real `package.json`: `services/customer-360` depends on `@platform/expression`, `@platform/rules` (K5) **and** `@platform/tracking` (K7) directly — not previously drawn as an explicit edge. Matches `customer-360.prisma`'s own header ("matching @platform/tracking's identity-graph invariant") and the reuse-relationship `CUSTOMER360_ARCHITECTURE_AUDIT.md` describes throughout. |
-| **K4 → P2** (`services/security` depends on `packages/registry`) | Real `package.json`. V2's graph shows P2 depending on "Tier 0, P1" without naming which Tier-0 package specifically. |
-| **K4 → P1** (`services/feature-registry` depends on `packages/entitlement`) | Real `package.json`, matches V2's citation of ADR-0029/0030. |
-| **K6 → G5** (`services/licensing` depends on `packages/usage`) | Matches V2 exactly; reconfirmed directly. |
-| **T1 → T2** (`services/analytics` depends on `@platform/clickhouse`, same kernel package as `services/finance`) | Both T1 and T2 depend on the same Tier−1 clean package, not on each other's service package — T1→T2's real dependency is architectural (Analytics' KPI catalog references Finance's definitions by convention, not by import), reconfirmed below under Soft Edges. |
-| **K7 → E2** (`apps/storefront` depends on `@platform/tracking`) | Real `package.json`. Confirms E2's storefront relationship, previously stated as "likely" in V1/V2. |
+| Edge                                                                                                            | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **K4 → K6** (`packages/usage` depends on `packages/registry`)                                                   | Real `package.json`: `@platform/usage`'s dependency list includes `@platform/registry`. V2 treated K1–K7 as largely parallel within Tier 0; this is a genuine internal Tier-0 ordering constraint (K4 before K6).                                                                                                                                                                                                                    |
+| **K5 → K7**                                                                                                     | Already stated in V2 ("K7 needs K5") — reconfirmed directly: `packages/tracking`'s `package.json` lists `@platform/expression` and `@platform/rules`.                                                                                                                                                                                                                                                                                |
+| **K5 → N (customer-360)** and **K7 → N**                                                                        | V2's graph shows only "K0 → N" generically. Real `package.json`: `services/customer-360` depends on `@platform/expression`, `@platform/rules` (K5) **and** `@platform/tracking` (K7) directly — not previously drawn as an explicit edge. Matches `customer-360.prisma`'s own header ("matching @platform/tracking's identity-graph invariant") and the reuse-relationship `CUSTOMER360_ARCHITECTURE_AUDIT.md` describes throughout. |
+| **K4 → P2** (`services/security` depends on `packages/registry`)                                                | Real `package.json`. V2's graph shows P2 depending on "Tier 0, P1" without naming which Tier-0 package specifically.                                                                                                                                                                                                                                                                                                                 |
+| **K4 → P1** (`services/feature-registry` depends on `packages/entitlement`)                                     | Real `package.json`, matches V2's citation of ADR-0029/0030.                                                                                                                                                                                                                                                                                                                                                                         |
+| **K6 → G5** (`services/licensing` depends on `packages/usage`)                                                  | Matches V2 exactly; reconfirmed directly.                                                                                                                                                                                                                                                                                                                                                                                            |
+| **T1 → T2** (`services/analytics` depends on `@platform/clickhouse`, same kernel package as `services/finance`) | Both T1 and T2 depend on the same Tier−1 clean package, not on each other's service package — T1→T2's real dependency is architectural (Analytics' KPI catalog references Finance's definitions by convention, not by import), reconfirmed below under Soft Edges.                                                                                                                                                                   |
+| **K7 → E2** (`apps/storefront` depends on `@platform/tracking`)                                                 | Real `package.json`. Confirms E2's storefront relationship, previously stated as "likely" in V1/V2.                                                                                                                                                                                                                                                                                                                                  |
 
 ### A1g's real dependency set is narrower than V2 stated
 
@@ -118,8 +118,8 @@ Tiers 1–7 including Tier 6/Event-Tracking and R1–R3). The **real, extracted*
 
 **Correction to V2 §5: A1g's real, compilable hard-dependency floor is Tiers 1–5 plus P1/P2 — not
 "nearly the entire recovery sequence."** Tier 6 (Event/Tracking) and R1–R3 are not required for
-`apps/admin` to compile. (V2's broader statement was about the *admin-routes.ts import graph*
-transitively requiring everything *it* imports to exist as files on disk during the uncommitted
+`apps/admin` to compile. (V2's broader statement was about the _admin-routes.ts import graph_
+transitively requiring everything _it_ imports to exist as files on disk during the uncommitted
 period — that observation is still true and unaffected; this correction is specifically about
 `apps/admin`'s own package-level `workspace:*` dependency declarations, the literal graph Objective
 3 asks to rebuild from.)
@@ -132,13 +132,13 @@ build; it would break architectural narrative/attribution clarity, which is why 
 them anyway — that ordering choice is preserved in `EXECUTION_TIMELINE.md`, just re-labeled as soft
 rather than hard.
 
-| Soft edge | Evidence | Why it's soft, not hard |
-|---|---|---|
-| **T2 (Analytics) ← G3 (Reporting)** | `reporting.prisma` header: "references the semantic metric/dimension catalog Analytics owns." | `services/reporting`'s `package.json` has **no** dependency on `@platform/analytics`. The reference is a data-catalog convention (metric/dimension IDs), not an import. |
-| **C7 (Orders) ← G1 (Promotions/Coupons/Loyalty)** | `commerce_growth_sprint51` migration header: "Coupons/Loyalty reference Orders (C7) by bare id only." | Confirmed bare-id reference pattern, explicitly named as such in the migration's own header comment — no compile dependency exists or was ever claimed to. |
-| **C7 (Orders) ← G2 (Reviews)** | `customer_experience_sprint52` migration header: "Orders decides the verified-purchase snapshot." | Same bare-id/event pattern — `services/reviews`' `package.json` has no `@platform/orders` dependency. |
-| **C4 (Pricing) ← G1 (Promotions)** | `commerce_growth_sprint51` header: "Ownership (arch 03): Pricing owns prices; Promotions only DETERMINE a discount." | Same — no compile dependency. |
-| **C2 (Catalog) ← G2 (Search/Recommendations)** | `customer_experience_sprint52` header, `recommendations.prisma`/`search.prisma` headers: "owns NO products — Catalog is the source of truth." | Same pattern, reference by id over the shared search index (ADR-0020), no import. |
+| Soft edge                                         | Evidence                                                                                                                                      | Why it's soft, not hard                                                                                                                                                 |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **T2 (Analytics) ← G3 (Reporting)**               | `reporting.prisma` header: "references the semantic metric/dimension catalog Analytics owns."                                                 | `services/reporting`'s `package.json` has **no** dependency on `@platform/analytics`. The reference is a data-catalog convention (metric/dimension IDs), not an import. |
+| **C7 (Orders) ← G1 (Promotions/Coupons/Loyalty)** | `commerce_growth_sprint51` migration header: "Coupons/Loyalty reference Orders (C7) by bare id only."                                         | Confirmed bare-id reference pattern, explicitly named as such in the migration's own header comment — no compile dependency exists or was ever claimed to.              |
+| **C7 (Orders) ← G2 (Reviews)**                    | `customer_experience_sprint52` migration header: "Orders decides the verified-purchase snapshot."                                             | Same bare-id/event pattern — `services/reviews`' `package.json` has no `@platform/orders` dependency.                                                                   |
+| **C4 (Pricing) ← G1 (Promotions)**                | `commerce_growth_sprint51` header: "Ownership (arch 03): Pricing owns prices; Promotions only DETERMINE a discount."                          | Same — no compile dependency.                                                                                                                                           |
+| **C2 (Catalog) ← G2 (Search/Recommendations)**    | `customer_experience_sprint52` header, `recommendations.prisma`/`search.prisma` headers: "owns NO products — Catalog is the source of truth." | Same pattern, reference by id over the shared search index (ADR-0020), no import.                                                                                       |
 
 ## Migration-derived confirmations (every "inferred" entry in V2 §3a is now Confirmed)
 
@@ -148,50 +148,50 @@ comment line — none required inference from filename convention alone. This co
 previously-"inferred" rows in V2 §3a to **Confirmed**, and resolves both of V2 §8's two open
 migration-ownership gaps:
 
-- **`20260722000000_commerce_core_p7_0`** — header reads verbatim: *"gap-only sprint... this
+- **`20260722000000_commerce_core_p7_0`** — header reads verbatim: _"gap-only sprint... this
   migration covers only the genuine new/missing pieces: the Collection aggregate + soft-delete
-  columns Pricing was missing."* **Resolved: this is not a new tier.** It is a patch, split across
+  columns Pricing was missing."_ **Resolved: this is not a new tier.** It is a patch, split across
   **C2** (Collection aggregate, Catalog) and **C4** (Pricing soft-delete columns) — both already
   covered as extended scope in `PATCH_OWNERSHIP_MATRIX.md` Part A.
-- **`20260722010000_customer_360_durable_storage`** — header reads verbatim: *"Phase 9 Operational
-  Hardening — Customer 360 durable storage (Workstream 1)."* **Resolved: this is R3, not N1–N4**,
+- **`20260722010000_customer_360_durable_storage`** — header reads verbatim: _"Phase 9 Operational
+  Hardening — Customer 360 durable storage (Workstream 1)."_ **Resolved: this is R3, not N1–N4**,
   confirmed independently by both the migration's own header and `SPRINT_9_OPERATIONAL_HARDENING_
-  REPORT.md` §1's matching "Workstream 1" description (`wireCustomer360`'s Prisma branch, 13 Prisma
+REPORT.md` §1's matching "Workstream 1" description (`wireCustomer360`'s Prisma branch, 13 Prisma
   adapters newly wired) — despite the filename's `customer_360` prefix suggesting N-tier.
 
 Full per-migration confirmation table (27 migrations; `20260704000000_init` and
 `20260726000000_sprint_a0_preconditions` are Tier −1/frozen, not part of any milestone):
 
-| Migration | Owner | Header excerpt |
-|---|---|---|
-| `20260710000000_catalog_sprint1` | C2 | "Sprint 1 (Catalog Core)" |
-| `20260711000000_finance_sprint31` | T1 | "Sprint 3.1 (Finance Platform, ADR-0024 / D-075)" |
-| `20260712000000_identity_access_sprint41` | C1 | "Sprint 4.1 (Identity Core)" |
-| `20260712010000_inventory_warehouse_sprint43` | C3 | "Sprint 4.3 (Inventory Core)" |
-| `20260712020000_pricing_core_sprint44` | C4 | "Sprint 4.4 (Pricing Core)" |
-| `20260712030000_cart_core_sprint45` | C5 | "Sprint 4.5 (Cart Core)" |
-| `20260712040000_checkout_core_sprint46` | C6 | "Sprint 4.6 (Checkout Core)" |
-| `20260712050000_orders_core_sprint47` | C7 | "Sprint 4.7 (Orders Core)" |
-| `20260712060000_payments_core_sprint48` | C8 | "Sprint 4.8 (Payments Core)" |
-| `20260712070000_fulfillment_core_sprint49` | C9 | "Sprint 4.9 (Fulfillment Core)" |
-| `20260712080000_shipping_core_sprint410` | C10 | "Sprint 4.10 (Shipping Core)" |
-| `20260712090000_returns_core_sprint411` | C11 | "Sprint 4.11 (Returns/RMA Core)" |
-| `20260712100000_notifications_core_sprint412` | C12 | "Sprint 4.12 (Notifications Core)" |
-| `20260713010000_commerce_growth_sprint51` | G1 | "Sprint 5.1 (Commerce Growth Platform)" |
-| `20260713020000_customer_experience_sprint52` | G2 | "Sprint 5.2 (Customer Experience Platform)" |
-| `20260713030000_platform_intelligence_sprint53` | G3 | "Sprint 5.3 (Platform Intelligence & Operations)" |
-| `20260713040000_experience_platform_sprint54` | G4 | "Sprint 5.4 — Experience Platform" |
-| `20260713050000_saas_foundation_sprint55` | G5 | "Sprint 5.5 — SaaS Foundation" |
-| `20260713060000_saas_refinements_sprint56` | G5 (patch) | "Sprint 5.6 — SaaS refinements" |
-| `20260714000000_feature_registry_p1_1` | P1 | "P1.1 Enterprise Control Plane — Feature Registry (ADR-0027)" |
-| `20260714010000_feature_registry_hardening_p1_1_1` | P1 (patch) | "P1.1.1 Feature Registry Hardening" |
-| `20260718000000_security_platform_p2_0` | P2 | "Phase-2 hardening G-SEC-1 — Security Platform durable persistence" |
-| `20260718100000_security_consent_projection` | P2 (patch) | "Phase-2 hardening H-2 (G-SEC-4) — Security consent projection" |
-| `20260718110000_security_identity_projection` | P2 (patch) | "Phase-2 hardening H-2 (G-SEC-4)" |
-| `20260719000000_security_session_federation` | P4 | "P2.0.3 external session federation (ADR-0031)" |
-| `20260719120000_tracking_platform_p5_m6` | E1 | "P5 Universal Event & Tracking Platform (ADR-0032, M6/M6.6)" |
-| `20260722000000_commerce_core_p7_0` | **C2 + C4 (split)** | resolved above |
-| `20260722010000_customer_360_durable_storage` | **R3** | resolved above |
+| Migration                                          | Owner               | Header excerpt                                                      |
+| -------------------------------------------------- | ------------------- | ------------------------------------------------------------------- |
+| `20260710000000_catalog_sprint1`                   | C2                  | "Sprint 1 (Catalog Core)"                                           |
+| `20260711000000_finance_sprint31`                  | T1                  | "Sprint 3.1 (Finance Platform, ADR-0024 / D-075)"                   |
+| `20260712000000_identity_access_sprint41`          | C1                  | "Sprint 4.1 (Identity Core)"                                        |
+| `20260712010000_inventory_warehouse_sprint43`      | C3                  | "Sprint 4.3 (Inventory Core)"                                       |
+| `20260712020000_pricing_core_sprint44`             | C4                  | "Sprint 4.4 (Pricing Core)"                                         |
+| `20260712030000_cart_core_sprint45`                | C5                  | "Sprint 4.5 (Cart Core)"                                            |
+| `20260712040000_checkout_core_sprint46`            | C6                  | "Sprint 4.6 (Checkout Core)"                                        |
+| `20260712050000_orders_core_sprint47`              | C7                  | "Sprint 4.7 (Orders Core)"                                          |
+| `20260712060000_payments_core_sprint48`            | C8                  | "Sprint 4.8 (Payments Core)"                                        |
+| `20260712070000_fulfillment_core_sprint49`         | C9                  | "Sprint 4.9 (Fulfillment Core)"                                     |
+| `20260712080000_shipping_core_sprint410`           | C10                 | "Sprint 4.10 (Shipping Core)"                                       |
+| `20260712090000_returns_core_sprint411`            | C11                 | "Sprint 4.11 (Returns/RMA Core)"                                    |
+| `20260712100000_notifications_core_sprint412`      | C12                 | "Sprint 4.12 (Notifications Core)"                                  |
+| `20260713010000_commerce_growth_sprint51`          | G1                  | "Sprint 5.1 (Commerce Growth Platform)"                             |
+| `20260713020000_customer_experience_sprint52`      | G2                  | "Sprint 5.2 (Customer Experience Platform)"                         |
+| `20260713030000_platform_intelligence_sprint53`    | G3                  | "Sprint 5.3 (Platform Intelligence & Operations)"                   |
+| `20260713040000_experience_platform_sprint54`      | G4                  | "Sprint 5.4 — Experience Platform"                                  |
+| `20260713050000_saas_foundation_sprint55`          | G5                  | "Sprint 5.5 — SaaS Foundation"                                      |
+| `20260713060000_saas_refinements_sprint56`         | G5 (patch)          | "Sprint 5.6 — SaaS refinements"                                     |
+| `20260714000000_feature_registry_p1_1`             | P1                  | "P1.1 Enterprise Control Plane — Feature Registry (ADR-0027)"       |
+| `20260714010000_feature_registry_hardening_p1_1_1` | P1 (patch)          | "P1.1.1 Feature Registry Hardening"                                 |
+| `20260718000000_security_platform_p2_0`            | P2                  | "Phase-2 hardening G-SEC-1 — Security Platform durable persistence" |
+| `20260718100000_security_consent_projection`       | P2 (patch)          | "Phase-2 hardening H-2 (G-SEC-4) — Security consent projection"     |
+| `20260718110000_security_identity_projection`      | P2 (patch)          | "Phase-2 hardening H-2 (G-SEC-4)"                                   |
+| `20260719000000_security_session_federation`       | P4                  | "P2.0.3 external session federation (ADR-0031)"                     |
+| `20260719120000_tracking_platform_p5_m6`           | E1                  | "P5 Universal Event & Tracking Platform (ADR-0032, M6/M6.6)"        |
+| `20260722000000_commerce_core_p7_0`                | **C2 + C4 (split)** | resolved above                                                      |
+| `20260722010000_customer_360_durable_storage`      | **R3**              | resolved above                                                      |
 
 ## Prisma schema header confirmations
 

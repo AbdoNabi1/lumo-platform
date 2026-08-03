@@ -19,7 +19,7 @@ Levels/catalog only).
 **Part 2 (Migration Center)** — migrate a merchant's store from Shopify/WooCommerce/Magento/BigCommerce/
 OpenCart/Salla/Zid/… into Lumo: choose scope, auto-map fields, validate, import, optionally keep both
 platforms in sync during a transition, then a launch checklist + rollback. Grounding shows **no
-existing context owns this**: the Integration Hub owns ongoing *connectors/sync*, not inbound import
+existing context owns this**: the Integration Hub owns ongoing _connectors/sync_, not inbound import
 orchestration + mapping + validation + rollback + launch checklist; the Workflow engine (platform/01)
 is a generic execution primitive, not the migration domain; Catalog/Identity/Orders own their data but
 not cross-platform import. Migration is a substantial, distinct domain with a clear orchestrator shape.
@@ -70,11 +70,11 @@ and Customer 360 (platform/03).
 ## Alternatives considered
 
 - **Fold Migration into the Integration Hub** — rejected: the Integration Hub owns ongoing outbound/
-  bidirectional *connectors/sync*; migration is a one-time inbound *import + transitional dual-run* with
-  its own mapping/validation/rollback/launch-checklist/report domain. Migration *uses* Integration-Hub
+  bidirectional _connectors/sync_; migration is a one-time inbound _import + transitional dual-run_ with
+  its own mapping/validation/rollback/launch-checklist/report domain. Migration _uses_ Integration-Hub
   connectors for extraction but is a different bounded language.
 - **Fold Migration into the Workflow engine** — rejected: Workflow is the generic durable-execution
-  primitive Migration *runs on*, not the migration domain (scope/mapping/validation/launch).
+  primitive Migration _runs on_, not the migration domain (scope/mapping/validation/launch).
 - **Let Migration write context tables directly** (faster import) — rejected hard: violates
   no-cross-context-write (arch 03 §2.2, ADR-0001), would couple every context's schema to the importer,
   and breaks additive-only + rollback-via-owning-context.

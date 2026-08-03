@@ -1,4 +1,4 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { MediaLibraryChanged, type MediaLibraryEventName } from "./events/media-library-changed.event";
 
 export type FolderStatus = "active" | "archived";

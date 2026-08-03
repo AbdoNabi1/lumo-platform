@@ -24,10 +24,10 @@ second implementation of any of them.
 
 ## 2. The two ledgers plus one cache, plus one configuration table
 
-| Store | Table | Written by | Never |
-| --- | --- | --- | --- |
-| **Attribute history** (`AttributeHistoryStore`) | `customer_360.computed_attribute_snapshots` | `UpdateComputedAttributeProjection`, `RebuildComputedAttributes` | updated or deleted — one row per snapshot, forever |
-| **Current cache** (`AttributeStore`) | `customer_360.computed_attribute_cache` | same two use cases | treated as durable — it is a disposable, rebuildable projection |
+| Store                                           | Table                                         | Written by                                                             | Never                                                                                               |
+| ----------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Attribute history** (`AttributeHistoryStore`) | `customer_360.computed_attribute_snapshots`   | `UpdateComputedAttributeProjection`, `RebuildComputedAttributes`       | updated or deleted — one row per snapshot, forever                                                  |
+| **Current cache** (`AttributeStore`)            | `customer_360.computed_attribute_cache`       | same two use cases                                                     | treated as durable — it is a disposable, rebuildable projection                                     |
 | **Definitions** (`AttributeDefinitionRegistry`) | `customer_360.computed_attribute_definitions` | authored configuration (seed/migration, not a use case in this engine) | evaluated as if it were per-identifier state — it is shared configuration, read by every evaluation |
 
 This mirrors the Profile Engine's own ledger/cache split (`CUSTOMER_PROFILE_MODEL.md` §2) exactly,
@@ -108,7 +108,7 @@ graph (validating it is acyclic and free of unregistered dependencies — a conf
 anywhere in the registry is surfaced immediately, even outside a given run's own scope), computes the
 affected closure when a caller names `changed` attribute ids, and delegates ordered evaluation to
 `EvaluateAttributeGraph`. Deliberately simple over "maximally lazy": the closure is computed once, up
-front, from the dependency *declarations*, not expanded incrementally as evaluations turn out to
+front, from the dependency _declarations_, not expanded incrementally as evaluations turn out to
 actually change a value — a few more attributes may be re-evaluated than a perfectly lazy fixpoint
 would touch, but never anything outside the true dependents closure, and `applyAttributeUpdate`'s
 no-op guard (§6) makes the extra evaluation cheap rather than merely harmless.
@@ -165,7 +165,7 @@ cache, isolating one identifier's failure from the rest.
 `customer360.attribute.created.v1` / `.updated.v1` / `.rebuilt.v1` — see
 [20-events-catalog.md §1.1](../architecture/20-events-catalog.md). No attribute **value** on the wire
 — the same ADR-0006 discipline the other three engines' own events already follow, heightened here: a
-computed attribute is often itself a derived score/segment/flag *about* a person, exactly the kind of
+computed attribute is often itself a derived score/segment/flag _about_ a person, exactly the kind of
 fact that must never leak onto an integration event. `AttributeUpdated` is raised only when
 `applyAttributeUpdate` reports a real change (`applied: true`), never for a no-op re-evaluation — a
 downstream consumer subscribing to trigger its own recompute sees exactly one event per real change.

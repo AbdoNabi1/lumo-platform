@@ -22,13 +22,13 @@ app (`@platform/admin`) gains a Finance screen facade + v1 routes (additive).
 
 ## Verification (offline gates — the two that run on this host)
 
-| Gate | Command | Result |
-|---|---|---|
-| Typecheck | `tsc -p services/finance --noEmit` | **PASS** (0 errors) |
-| Unit tests | `vitest run` (finance) | **PASS — 121/121, 11 files** (+3 integration tests gated/skipped) |
-| Admin app | `vitest run` (`@platform/admin`) | **PASS — 16/16** (incl. 6 finance HTTP e2e) |
-| Prisma client | `prisma generate` (`@platform/db`) | **PASS** (finance models generated offline) |
-| Cross-package | `tsc` `@platform/db` + `@platform/catalog` + `@platform/admin` | **PASS** (additive) |
+| Gate          | Command                                                        | Result                                                            |
+| ------------- | -------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Typecheck     | `tsc -p services/finance --noEmit`                             | **PASS** (0 errors)                                               |
+| Unit tests    | `vitest run` (finance)                                         | **PASS — 121/121, 11 files** (+3 integration tests gated/skipped) |
+| Admin app     | `vitest run` (`@platform/admin`)                               | **PASS — 16/16** (incl. 6 finance HTTP e2e)                       |
+| Prisma client | `prisma generate` (`@platform/db`)                             | **PASS** (finance models generated offline)                       |
+| Cross-package | `tsc` `@platform/db` + `@platform/catalog` + `@platform/admin` | **PASS** (additive)                                               |
 
 `eslint`/`turbo`/Docker gates remain host-blocked (unchanged from Sprint 3.0C); nothing was faked. The
 integration suite is honestly gated on `DATABASE_URL_TEST` (skipped here). The finance package is
@@ -115,7 +115,7 @@ Additive; finance **129/129** (+5 gated: 3 Prisma, 2 ClickHouse), admin **17/17*
 catalog typecheck 0.
 
 - **Real pagination** on the `ReadModelStore` port (additive — `put/get/list` unchanged): a `query(model,
-  {filter, sort, order, limit, cursor})` returning `ReadModelPage<T>` (`items`, opaque `nextCursor`,
+{filter, sort, order, limit, cursor})` returning `ReadModelPage<T>` (`items`, opaque `nextCursor`,
   `total`). Shared `paginateRows` (filter → sort → cursor) + `clampLimit` (≤200) + `ReadModelCursor`.
   Implemented in `InMemoryReadModelStore` (offline-tested: filter/sort/cursor/empty-page).
 - **ClickHouse `ReadModelStore` adapter** — reuses the shared `@platform/clickhouse` client (no bespoke
@@ -124,7 +124,7 @@ catalog typecheck 0.
   query parameter** (no SQL-injection surface); `migrate()` provisions the table. Honestly gated on
   `CLICKHOUSE_URL_TEST` (skipped offline).
 - **`QueryReadModel` use case** (`finance:read`) + controller + admin facade + the `GET /finance/read-
-  models` route now applies the validated `dimension`/`periodKey`/`sort`/`order`/`limit`/`cursor` params
+models` route now applies the validated `dimension`/`periodKey`/`sort`/`order`/`limit`/`cursor` params
   (HTTP e2e: 200 paged empty result + 422 on `limit>200`).
 
 ### Architectural finding (Rule 1 search-before-create + Rule 11)
@@ -165,7 +165,7 @@ OpenAPI; e2e tested)**. Next milestones, in order:
   `PrismaUnitOfWork`/`PrismaOutboxStore`) — no bespoke persistence.
 - **M8 — Admin HTTP surface — DONE.** Framework-agnostic `FinanceController` + presenter (delegation
   only); `wireFinance` composition root (in-memory + Prisma slices, ports defaulted); `FinanceAdmin
-  controller` facade (AdminGuard: RBAC + immutable audit, subject derived from principal — never the
+controller` facade (AdminGuard: RBAC + immutable audit, subject derived from principal — never the
   body); 18 typed v1 `RouteDefinition`s with zod validation, permissions (`finance:manage`/`finance:read`),
   idempotency flags, cursor-pagination DTO; wired into `apps/admin` composition + route registry + OpenAPI
   (generated from the same zod schemas). Reused `@platform/http`, `AdminGuard`, `AllowAllAccessControl`,

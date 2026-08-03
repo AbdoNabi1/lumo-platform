@@ -3,7 +3,7 @@ import { NotificationTransitioned } from "./events/notification-transitioned.eve
 import { DeliveryAttempt } from "./delivery-attempt";
 import { NotificationEvent, type NotificationEventKind } from "./notification-event";
 import type { DeliveryPolicy } from "./value-objects/delivery-policy";
-import { NotificationChannel } from "./value-objects/notification-channel";
+import { type NotificationChannel } from "./value-objects/notification-channel";
 import { canTransitionNotification, NotificationStatus, type NotificationStatusValue } from "./value-objects/notification-status";
 import type { NotificationTemplate } from "./value-objects/notification-template";
 import type { RenderedContent } from "./value-objects/rendered-content";

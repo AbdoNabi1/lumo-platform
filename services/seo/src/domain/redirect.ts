@@ -1,4 +1,4 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { SeoChanged, type SeoEventName } from "./events/seo-changed.event";
 import { redirectStatusCode, type RedirectKind } from "./value-objects/seo";
 

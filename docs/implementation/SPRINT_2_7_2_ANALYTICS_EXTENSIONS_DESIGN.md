@@ -16,23 +16,23 @@
 
 ## Coverage: every Part → existing decision
 
-| Part | Already designed in | Notes |
-|---|---|---|
-| 1 Editable built-in reports | **D-065/D-066** | built-in = editable template + immutable `defaultSnapshot` + `RestoreDefault` |
-| 2 Report templates (Overview…AI/Custom) | **D-064/D-065/D-066** | editable `ReportTemplate` categories; unlimited custom |
-| 3 UTM Analytics | **D-065/D-066** + Attribution (arch 17) | **delta:** add `first_touch`/`last_touch`/`referrer` UTM dimensions (§Delta) |
-| 4 Marketing Spend Center | **D-066** | all channels + custom + CSV + historical/currency; **delta:** `BulkEditSpend` |
-| 5 Marketing KPIs | **D-065/D-066** (semantic metrics) | **delta:** add `cpc`/`cpm`/`ctr`/`ltv_cac`/`blended_roas`/`incremental_roas` MetricDefinitions (§Delta) |
-| 6 Unlimited dimensions | **D-064/D-065/D-066** | no hardcoded limit — semantic dimensions |
-| 7 Purchase Journey (save templates) | **D-065/D-066** | `JourneyDefinition` + journey templates |
-| 8 Funnel Builder | **D-065/D-066** | unlimited steps/conditions/comparisons |
-| 9 Drill Down | **D-065/D-066** | dimension expansion |
-| 10 Drill Through (read-only) | **D-065/D-066** | into owning contexts' read APIs, read-only |
-| 11 Saved Reports (move/tag/version/…) | **D-066** | folders/tags/versions/favorite/pin/share/clone |
-| 12 Dashboard Builder | **D-066** | drag-and-drop/resize/leaderboards/heatmaps/themes/multiple |
-| 13 Scheduling | **D-066** | hourly…custom-cron; Email/Slack/Discord; WhatsApp future |
-| 14 AI Analytics | **Sprint 2.5** (AI Platform) | explains only, never modifies |
-| 15 Tracking | **Sprint 2.1** | canonical events only |
+| Part                                    | Already designed in                     | Notes                                                                                                   |
+| --------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1 Editable built-in reports             | **D-065/D-066**                         | built-in = editable template + immutable `defaultSnapshot` + `RestoreDefault`                           |
+| 2 Report templates (Overview…AI/Custom) | **D-064/D-065/D-066**                   | editable `ReportTemplate` categories; unlimited custom                                                  |
+| 3 UTM Analytics                         | **D-065/D-066** + Attribution (arch 17) | **delta:** add `first_touch`/`last_touch`/`referrer` UTM dimensions (§Delta)                            |
+| 4 Marketing Spend Center                | **D-066**                               | all channels + custom + CSV + historical/currency; **delta:** `BulkEditSpend`                           |
+| 5 Marketing KPIs                        | **D-065/D-066** (semantic metrics)      | **delta:** add `cpc`/`cpm`/`ctr`/`ltv_cac`/`blended_roas`/`incremental_roas` MetricDefinitions (§Delta) |
+| 6 Unlimited dimensions                  | **D-064/D-065/D-066**                   | no hardcoded limit — semantic dimensions                                                                |
+| 7 Purchase Journey (save templates)     | **D-065/D-066**                         | `JourneyDefinition` + journey templates                                                                 |
+| 8 Funnel Builder                        | **D-065/D-066**                         | unlimited steps/conditions/comparisons                                                                  |
+| 9 Drill Down                            | **D-065/D-066**                         | dimension expansion                                                                                     |
+| 10 Drill Through (read-only)            | **D-065/D-066**                         | into owning contexts' read APIs, read-only                                                              |
+| 11 Saved Reports (move/tag/version/…)   | **D-066**                               | folders/tags/versions/favorite/pin/share/clone                                                          |
+| 12 Dashboard Builder                    | **D-066**                               | drag-and-drop/resize/leaderboards/heatmaps/themes/multiple                                              |
+| 13 Scheduling                           | **D-066**                               | hourly…custom-cron; Email/Slack/Discord; WhatsApp future                                                |
+| 14 AI Analytics                         | **Sprint 2.5** (AI Platform)            | explains only, never modifies                                                                           |
+| 15 Tracking                             | **Sprint 2.1**                          | canonical events only                                                                                   |
 
 **Conclusion:** the analytics BI platform (2.6→2.7.2) is now fully specified within the Analytics
 context. Further analytics "extension" sprints would be repetition of D-064/065/066/067.
@@ -56,28 +56,28 @@ those documents' §3–§16 apply unchanged.
 1. **Architecture** — unchanged (D-064 §1 / D-066 §1): semantic-layer-driven, read-model-only, ClickHouse.
 2. **Bounded-context placement** — **Analytics** (extend); reuse Attribution/AI-Platform/Integration-Hub/
    Notifications/Customer-360. **No new context.**
-3–6. **Aggregates / entities / VOs / repositories** — as D-064/D-065/D-066, **plus** the 6 new
+   3–6. **Aggregates / entities / VOs / repositories** — as D-064/D-065/D-066, **plus** the 6 new
    `MetricDefinition`s + 3 UTM `DimensionDefinition`s + `BulkEditSpend` above (additive rows in the
    existing catalogs; no new aggregate).
-7. **Application services** — as D-066 §7, **plus** `BulkEditSpend` and the new metric/dimension
+3. **Application services** — as D-066 §7, **plus** `BulkEditSpend` and the new metric/dimension
    registrations.
-8. **Domain events** — as D-064/D-065/D-066 (`analytics.*`); reporting actions = canonical tracking
+4. **Domain events** — as D-064/D-065/D-066 (`analytics.*`); reporting actions = canonical tracking
    (Sprint 2.1). No new event families.
-9. **Read/write boundaries** — unchanged: read-model only over business data; drill-through read-only;
+5. **Read/write boundaries** — unchanged: read-model only over business data; drill-through read-only;
    Marketing Spend is Analytics's own data; AI explains only.
-10. **Database additions** — none new beyond D-066 (`analytics` schema); the new metrics/dimensions are
-    **rows** in `metric_definitions`/`dimension_definitions`, not schema changes.
-11. **API surface** — as D-066 §11 (semantic queries only, no SQL); `BulkEditSpend` route added; **no
-    existing public API modified.**
-12. **Risks** — as D-064/D-065/D-066: semantic-consistency (new KPIs compose canonical bases —
-    `blended`/`incremental` ROAS defined once), spend integrity (bulk edits audited/versioned),
-    read-model-only, child-data exclusion, ClickHouse/connector deps deferred.
-13. **ADR impact** — **none new** (extends Analytics; analytics/01 governs; changing a governed metric
-    still needs an ADR — the 6 additions are *new* definitions, not changes to existing ones).
-14. **Decision-log** — **D-067** (this).
-15. **Sprint roadmap** — folds into the D-064/D-065/D-066 Analytics build (M1–M4); the delta is a small
+6. **Database additions** — none new beyond D-066 (`analytics` schema); the new metrics/dimensions are
+   **rows** in `metric_definitions`/`dimension_definitions`, not schema changes.
+7. **API surface** — as D-066 §11 (semantic queries only, no SQL); `BulkEditSpend` route added; **no
+   existing public API modified.**
+8. **Risks** — as D-064/D-065/D-066: semantic-consistency (new KPIs compose canonical bases —
+   `blended`/`incremental` ROAS defined once), spend integrity (bulk edits audited/versioned),
+   read-model-only, child-data exclusion, ClickHouse/connector deps deferred.
+9. **ADR impact** — **none new** (extends Analytics; analytics/01 governs; changing a governed metric
+   still needs an ADR — the 6 additions are _new_ definitions, not changes to existing ones).
+10. **Decision-log** — **D-067** (this).
+11. **Sprint roadmap** — folds into the D-064/D-065/D-066 Analytics build (M1–M4); the delta is a small
     addition in M1 (register 6 metrics + 3 dimensions + `BulkEditSpend`).
-16. **Future extensions** — as prior docs: data-driven attribution, forecast ML, reverse-ETL, a
+12. **Future extensions** — as prior docs: data-driven attribution, forecast ML, reverse-ETL, a
     dedicated Finance context for spend/COGS/margin, AI-authored reports (proposes-only).
 
 ## 14 (detail) — Decision-log update: D-067

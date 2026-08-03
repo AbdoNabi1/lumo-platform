@@ -25,7 +25,7 @@ trust, supply-chain (SBOM/scanning/signing), and runtime (container/K8s) protect
 rule — is that the security **enforcement lives in infrastructure** (service mesh, WAF/CDN, Vault, CI
 scanners, Falco, arch 14) and the platform **defines the policy, ingests the signals, scores posture,
 and runs the SOC/incident** over them. Enforcement is provisioned by GitOps/infra (out of scope); the
-security *context* governs + observes it.
+security _context_ governs + observes it.
 
 ## Decision
 
@@ -75,8 +75,8 @@ Layer-1 shared services.
   strictly advisory. Store Security shrinks to genuinely store-specific concerns.
 - **Negative / trade-offs:** a new Layer-1 context is real surface (bounded to policy/posture/SOC/
   incident/scan — owns no enforcement); it depends on infra signal feeds (mesh/WAF/CDN/Vault/CI/Falco)
-  + observability (G-8, deferred). Compliance/pentest are process+tech — the context tracks posture and
-  orchestrates, it does not replace external audit/legal. Backup/DR remains infrastructure.
+  - observability (G-8, deferred). Compliance/pentest are process+tech — the context tracks posture and
+    orchestrates, it does not replace external audit/legal. Backup/DR remains infrastructure.
 - **Follow-ups:** doc 22 gains a `Platform Security` row + recasts `Security`→`Store Security`; this
   **refines ADR-0021's Security portion** (Performance context unaffected); `platform_security.*`/
   `store_security.*` events land in doc 20 with translators; the infra signal wiring (mesh/WAF/CI/Falco/
@@ -86,7 +86,7 @@ Layer-1 shared services.
 ## Alternatives considered
 
 - **One combined Security context** (ADR-0021 as-is) — refined, not kept: conflates the platform-wide
-  *authority* with store-specific *consumers*; the two-layer split is what the sprint mandates.
+  _authority_ with store-specific _consumers_; the two-layer split is what the sprint mandates.
 - **Platform Security reimplements WAF/DDoS/mesh/scanning** — rejected hard: that is infrastructure
   (forbidden to modify) and duplicates it; Platform Security defines policy + observes + orchestrates,
   the infra executes.

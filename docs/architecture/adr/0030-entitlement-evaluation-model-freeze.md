@@ -8,7 +8,7 @@
 
 ## Context
 
-The frozen EntitlementGuard (ADR-0029) enforces decisions but was a black box: consumers could not see *why* a
+The frozen EntitlementGuard (ADR-0029) enforces decisions but was a black box: consumers could not see _why_ a
 decision was made, simulate a decision without side effects, trace the pipeline, or observe metrics. Enterprise,
 AI, Marketplace, Workflow and SDK use cases all require the layer to be explainable, observable, debuggable and
 simulation-ready — additively, without redesigning enforcement.
@@ -20,6 +20,7 @@ Future work may add policies/targets/quota-states/signals; it may **never** rede
 redesign requires a new ADR superseding this one.
 
 Frozen elements (all in `@platform/entitlement`, all reusing the one evaluation pipeline):
+
 1. **Policy Explanation read model** (`EntitlementExplanation`, `explainDecision`) — a pure, deterministic projection
    of a decision (decision/reason/required-plan/current-plan/missing-capability/missing-dependency/quota-status/
    merchant-override/platform-override/feature-flag-status/evaluated-at/decision-id). No business logic.

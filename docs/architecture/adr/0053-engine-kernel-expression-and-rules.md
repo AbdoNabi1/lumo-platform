@@ -11,13 +11,13 @@
 ## Context
 
 The Architecture Freeze names the Engine Kernel a P0 to be ratified **before P1 code**, and the Vision Report
-calls a forked condition language *the #1 duplication risk* on the platform. It was never drafted. P1–P4
+calls a forked condition language _the #1 duplication risk_ on the platform. It was never drafted. P1–P4
 shipped without it, and two condition evaluators now exist independently, each **inside a bounded context**:
 
-| Evaluator | Location | Domain |
-|---|---|---|
-| `ExpressionEvaluator` | `services/analytics/src/engine/expression-evaluator.ts` | arithmetic over metric values |
-| `PolicyExpressionEvaluator` | `services/security/src/domain/policy-expression.ts` | boolean policy fragments |
+| Evaluator                   | Location                                                | Domain                        |
+| --------------------------- | ------------------------------------------------------- | ----------------------------- |
+| `ExpressionEvaluator`       | `services/analytics/src/engine/expression-evaluator.ts` | arithmetic over metric values |
+| `PolicyExpressionEvaluator` | `services/security/src/domain/policy-expression.ts`     | boolean policy fragments      |
 
 P5's destination router needs conditional routing (`IF value > 1000 → Meta, TikTok; skip Pinterest`).
 `@platform/tracking` may import neither evaluator — a platform package importing a bounded context inverts
@@ -34,7 +34,7 @@ that forks makes consolidation harder.
 
 2. **`@platform/rules` — rule and rule-set evaluation built on it.** A `Rule` pairs a condition
    (an `Expression`) with an opaque, caller-defined outcome; a `RuleSet` orders rules by priority and
-   evaluates them `first_match` or `all_matches`. The kernel knows nothing about what an outcome *means* —
+   evaluates them `first_match` or `all_matches`. The kernel knows nothing about what an outcome _means_ —
    routing decisions, policy effects and segment membership are all the caller's types.
 
 3. **Kernel guarantees, enforced structurally rather than documented.** The evaluator is **pure,
@@ -63,7 +63,7 @@ that forks makes consolidation harder.
 
 7. **Migration is deliberate and deferred.** Security's `PolicyExpressionEvaluator` and Analytics'
    `ExpressionEvaluator` are **left untouched** by this ADR. Both are frozen-context code (Constitution
-   Rule 16) serving working behaviour, and Analytics' evaluator is *arithmetic* — a different concern from
+   Rule 16) serving working behaviour, and Analytics' evaluator is _arithmetic_ — a different concern from
    boolean conditions. Each migrates later, behaviour-preserving, under its own change; this ADR forbids new
    forks rather than mandating an immediate rewrite. Consolidating them now would be a >3-package refactor
    (Rule 14) with no current requirement (Rule 5).

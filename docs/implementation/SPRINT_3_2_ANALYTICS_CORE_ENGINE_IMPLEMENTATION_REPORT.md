@@ -15,11 +15,11 @@ business read models by **string name/field**, never by import.
 
 ## Verification (offline gates)
 
-| Gate | Result |
-|---|---|
-| `tsc -p services/analytics --noEmit` | **PASS (0 errors)** |
-| `vitest run` | **PASS — 17/17** (+1 ClickHouse integration test honestly gated on `CLICKHOUSE_URL_TEST`) |
-| Architecture boundary | **PASS** — Analytics declares no dependency on any business context |
+| Gate                                 | Result                                                                                    |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `tsc -p services/analytics --noEmit` | **PASS (0 errors)**                                                                       |
+| `vitest run`                         | **PASS — 17/17** (+1 ClickHouse integration test honestly gated on `CLICKHOUSE_URL_TEST`) |
+| Architecture boundary                | **PASS** — Analytics declares no dependency on any business context                       |
 
 ## What shipped (every named component)
 
@@ -47,16 +47,16 @@ business read models by **string name/field**, never by import.
 
 ## Architectural decisions (decision log)
 
-1. **Aggregation lives once, in `AggregationEngine`; the read store returns raw rows.** *Rejected:*
+1. **Aggregation lives once, in `AggregationEngine`; the read store returns raw rows.** _Rejected:_
    pushing `GROUP BY` into ClickHouse SQL — that would duplicate aggregation logic between SQL and code
-   (Rule 2). *Tradeoff:* app-tier aggregation; a future optimization can push down GROUP BY behind the
+   (Rule 2). _Tradeoff:_ app-tier aggregation; a future optimization can push down GROUP BY behind the
    same port without changing the semantic layer.
 2. **Calculated metrics are a small typed AST, not a formula string / `eval`.** Safe (Rule 7), analyzable
    (dependency resolver, cycle detection), and sufficient for financial KPIs.
 3. **Cross-context KPIs (ROAS/MER/CAC/LTV:CAC) are registered as canonical formulas** referencing base
    metrics owned by Marketing-Spend/Customer contexts that are **not yet published**. They resolve to a
    clean `NotFound` at query time until those contexts register their read models — the formula has one
-   home now; nothing is faked (tested). *Rejected:* fabricating spend/customer read models (Rule 12);
+   home now; nothing is faked (tested). _Rejected:_ fabricating spend/customer read models (Rule 12);
    defining the ratios inside Finance (D-064 domain ownership).
 4. **Contribution Margin / EBITDA omitted** — they would either duplicate `gross_profit` (contribution
    margin = revenue − COGS = Finance's gross profit, no variable-cost split) or need depreciation/

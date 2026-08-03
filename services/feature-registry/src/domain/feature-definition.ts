@@ -1,4 +1,4 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { FeatureRegistryChanged, type FeatureRegistryEventName } from "./events/feature-registry-changed.event";
 import {
   normalizeAiMetadata,

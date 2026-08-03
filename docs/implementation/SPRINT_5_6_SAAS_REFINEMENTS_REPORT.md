@@ -4,6 +4,7 @@ _Incremental, backward-compatible refinements to the Sprint-5.5 SaaS Foundation.
 ownership boundary was broken; every change is an ADR-governed addition._
 
 ## ADR updates applied (additive addenda)
+
 - **ADR-0018 addendum 2** — 5-tier feature evaluation pipeline; `MerchantCapabilities` operational override aggregate
   (distinct from `Subscription`); `PlanSections` explicit domain objects; subscription lifecycle (pause/resume/
   renewal-schedule/grace/retry/cancellation-reason/preview); canonical `UsageResource` registry.
@@ -37,12 +38,14 @@ ownership boundary was broken; every change is an ADR-governed addition._
    platform staff via `POST /platform/kpis`.
 
 ## Ownership verification (no duplication)
+
 `MerchantCapabilities` (operational overrides) is separated from `Subscription` (commercial entitlements) as
 instructed. Developer feature flags (Experimentation) untouched. Usage generation stays in producing contexts;
 Licensing + Platform Console only consume. White-label config stays in Tenancy/Workspace (not Identity, not Theme).
 Platform Console owns no aggregates.
 
 ## Gates
+
 - **Typecheck** green: `@platform/usage`, `@platform/platform-console`, `services/tenancy`, `services/licensing`,
   `apps/runtime`, `apps/admin`.
 - **Tests**: usage 4 · tenancy 7 · licensing 10 · platform-console 2 · runtime 20 (36 modules) · admin 19 (OpenAPI
@@ -52,10 +55,12 @@ Platform Console owns no aggregates.
 - **Duplication** (jscpd): 2.47% tokens (< 3.2%).
 
 ## Persistence
+
 Additive migration `20260713060000_saas_refinements_sprint56` — `workspaces.config`, subscription lifecycle columns,
 new `merchant_capabilities` table. Nothing dropped/renamed.
 
 ## Deferred work
+
 Independent per-section plan versioning + the visual Plan Builder UI; the `EntitlementGuard` pipeline seam wired into
 guarded commands; an explicit Platform-Emergency-Override aggregate (currently a resolver input); real Payments/
 Finance billing adapters + renewal/trial schedulers; the full Platform Console app + Merchant 360 + Operations Center

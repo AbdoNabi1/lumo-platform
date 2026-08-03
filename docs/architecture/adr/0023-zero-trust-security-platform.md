@@ -102,11 +102,11 @@ The 20 non-negotiable **Security Design Principles** (ratified as CONTRACT
   sync/async split. Deterministic policy auto-enforces (fast, safe); AI stays advisory.
 - **Negative / trade-offs:** a real-time zero-trust decision on the hot path must stay cached/edge/
   non-blocking (deep analysis is async) — an explicit performance contract. The engine depends on infra
-  + auth + rule-engine + observability signals (G-8, deferred). Attack simulation must be sandboxed
-  (never production). Threat-intel feeds are external dependencies.
+  - auth + rule-engine + observability signals (G-8, deferred). Attack simulation must be sandboxed
+    (never production). Threat-intel feeds are external dependencies.
 - **Follow-ups:** doc 22 replaces the Platform/Store rows with the 3-layer `Security` context;
   `security.*` events land in doc 20 with translators; the sync zero-trust evaluator's edge/cache design
-  + async enrichment + threat-intel feeds are deferred build milestones; ADR-0022 is superseded.
+  - async enrichment + threat-intel feeds are deferred build milestones; ADR-0022 is superseded.
 
 ## Alternatives considered
 
@@ -129,7 +129,7 @@ without architectural change. What P2.0 builds and — critically — the **froz
 duplicate**:
 
 **Security OWNS** (net-new, no prior owner): the unified **Principal** model (human principals are a
-*reference* to Identity's user via `subjectRef` — no PII stored; **non-human** principals — service
+_reference_ to Identity's user via `subjectRef` — no PII stored; **non-human** principals — service
 account / machine / api_key / robot / partner / marketplace / ai — are fully owned); **Credential**
 lifecycle (issue → rotate → revoke → expire; never stores a secret value — only a KMS key reference +
 non-reversible fingerprint); **Session** lifecycle (establish → refresh-with-rotation → revoke →
@@ -149,7 +149,7 @@ and the canonical **`security.*` event catalog** + console/SOC **read models**.
 **Security does NOT own / does NOT duplicate** (enforcement lives where it already lives):
 Identity owns **human User/Customer/Organization/Membership and Consent** — Security references them via
 `IdentityDirectoryPort` / `ConsentPort` (read-only) and emits **no** consent events; `@platform/
-entitlement` owns **enforcement** (EntitlementGuard PEP) — Security *decides*, it does not enforce;
+entitlement` owns **enforcement** (EntitlementGuard PEP) — Security _decides_, it does not enforce;
 `@platform/auth` owns **Kratos/Keto/JWT** — reused via ports; `@platform/secrets` owns the **secret
 provider** — extended only with `KmsPort`/`HsmPort` interfaces (providers deferred); `services/licensing`
 owns plans; `packages/usage` owns usage; `services/feature-registry`+`packages/registry` own features/

@@ -18,14 +18,14 @@ Both run in CI (`.github/workflows/validate.yml`, matrix `[typecheck, lint, arch
 
 ## Checks (`run.mjs`)
 
-| Rule | Enforces |
-|---|---|
+| Rule                                                                | Enforces                                                                                                                  |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `explicit-any` / `ts-ignore` / `ts-expect-error` / `eslint-disable` | Constitution Art. 8 — no `any`, no suppressions (code is comment/string‑stripped so JSDoc/strings aren't false positives) |
-| `event-naming` | FF‑ARCH‑07 — integration event types published by `*event-translator*` are `<context>.<aggregate>.<event>` |
-| `tenant-scoping` | FF‑SEC‑05 — every business Prisma model has `tenant_id` (ADR‑0008); platform infra tables allowlisted |
-| `barrel-export` | A package declaring `exports["."]`/`types`/`main` must have the file (leaf apps skipped) |
-| `governance-docs` | The six `docs/governance/` documents exist |
-| `adr-status` (WARN) | Every `docs/architecture/adr/NNNN-*.md` carries a Status |
+| `event-naming`                                                      | FF‑ARCH‑07 — integration event types published by `*event-translator*` are `<context>.<aggregate>.<event>`                |
+| `tenant-scoping`                                                    | FF‑SEC‑05 — every business Prisma model has `tenant_id` (ADR‑0008); platform infra tables allowlisted                     |
+| `barrel-export`                                                     | A package declaring `exports["."]`/`types`/`main` must have the file (leaf apps skipped)                                  |
+| `governance-docs`                                                   | The six `docs/governance/` documents exist                                                                                |
+| `adr-status` (WARN)                                                 | Every `docs/architecture/adr/NNNN-*.md` carries a Status                                                                  |
 
 Architecture/boundary/cycle enforcement lives in `.dependency-cruiser.cjs` (run via `pnpm arch`);
 duplicate‑code detection is `jscpd` (`.jscpd.json`, run via `pnpm dup`); secrets/dependency‑audit/license
@@ -44,7 +44,7 @@ requires a one‑line justification and is a governance decision (Constitution A
 
 `api-stability.test.mjs` builds the public API surface of **all 75 workspace packages** through the
 TypeScript compiler. Its real inputs are therefore every package's source — but Turbo's cache key can
-only see files in *this* directory, and a Turbo package configuration cannot declare inputs outside
+only see files in _this_ directory, and a Turbo package configuration cannot declare inputs outside
 its own package (`../../packages/*/src/**` is not supported). The choice was a cache key that lies
 or no cache at all.
 

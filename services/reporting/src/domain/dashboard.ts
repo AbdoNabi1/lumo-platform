@@ -1,4 +1,4 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { ReportingTransitioned, type ReportingEventName } from "./events/reporting-transitioned.event";
 import { canTransitionDashboard, DashboardStatus, type DashboardStatusValue } from "./value-objects/statuses";
 

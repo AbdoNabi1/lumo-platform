@@ -14,7 +14,7 @@
 >
 > **Guardrails:** additive only; reuse all prior security architecture; **AI proposes-only**; owns no
 > enforcement; **infrastructure / Docker / K8s / public APIs / Feature-Flags API untouched** (kill
-> switches *consume* the existing flag mechanism, they do not modify its API).
+> switches _consume_ the existing flag mechanism, they do not modify its API).
 
 ---
 
@@ -43,32 +43,32 @@ flowchart TB
 
 ## 2. New governance components (additive to the Security context)
 
-| Component | Part | Reuses |
-|---|---|---|
-| **SecureSdlcGate** | 1 | Security ScannerEngine (ADR-0023) + CI (arch 0.8) |
-| **SecurityFitnessFunction** registry | 2 | dependency-cruiser + custom lints (arch 0.8) |
-| **CryptoProvider** (agility abstraction) | 3 | doc 27 KMS/HSM ports; arch 14 |
-| **DataClassification** policy | 4 | arch 03 §3 + ADR-0006 |
-| **TenantIsolationScan** | 5 | ADR-0008 (tenant-scoping/RLS) |
-| **KillSwitch** | 6 | arch 12 feature-flag kill-switch + Feature Library (Sprint 2.3) |
-| **ChaosSecurityScenario** | 7 | ADR-0023 AttackSimulation/ScannerEngine |
-| **StoreSecurityScore** | 8 | ADR-0023 SecurityScore |
-| **SecurityAdvisory** (extended) | 9 | ADR-0023 AiSecurityEngine + AI Platform (Sprint 2.5) |
-| **EvidencePackage / DigitalEvidenceVault** | 10 | ADR-0023 Incident evidence + ADR-0009 WORM |
-| **ComplianceReadiness** | 11 | ADR-0023 ComplianceStatus + doc 27 CompliancePackPort |
+| Component                                  | Part | Reuses                                                          |
+| ------------------------------------------ | ---- | --------------------------------------------------------------- |
+| **SecureSdlcGate**                         | 1    | Security ScannerEngine (ADR-0023) + CI (arch 0.8)               |
+| **SecurityFitnessFunction** registry       | 2    | dependency-cruiser + custom lints (arch 0.8)                    |
+| **CryptoProvider** (agility abstraction)   | 3    | doc 27 KMS/HSM ports; arch 14                                   |
+| **DataClassification** policy              | 4    | arch 03 §3 + ADR-0006                                           |
+| **TenantIsolationScan**                    | 5    | ADR-0008 (tenant-scoping/RLS)                                   |
+| **KillSwitch**                             | 6    | arch 12 feature-flag kill-switch + Feature Library (Sprint 2.3) |
+| **ChaosSecurityScenario**                  | 7    | ADR-0023 AttackSimulation/ScannerEngine                         |
+| **StoreSecurityScore**                     | 8    | ADR-0023 SecurityScore                                          |
+| **SecurityAdvisory** (extended)            | 9    | ADR-0023 AiSecurityEngine + AI Platform (Sprint 2.5)            |
+| **EvidencePackage / DigitalEvidenceVault** | 10   | ADR-0023 Incident evidence + ADR-0009 WORM                      |
+| **ComplianceReadiness**                    | 11   | ADR-0023 ComplianceStatus + doc 27 CompliancePackPort           |
 
 ## 3. Aggregates (new, `security` schema — additive)
 
-| Aggregate | Purpose |
-|---|---|
-| **SecureSdlcGate** | a security gate (`SdlcGateType`: threat_model/design_review/dep_scan/secret_scan/sast/dast/container_scan/iac_scan/sbom/approval) + `required` + `status`; **no feature reaches prod without required gates** |
-| **SecurityFitnessFunction** | an architecture security rule + severity + CI-enforcement (Part 2 list) |
-| **TenantIsolationScan** | continuous isolation verification: findings (cross-tenant access), `IsolationScore`, reports |
-| **KillSwitch** | per-`KillSwitchTarget` (ai/integrations/checkout/payments/recommendations/search/feeds/api/storefront/admin) + `mode` (emergency_disable/read_only/maintenance/recovery) — **toggles existing flags** |
-| **ChaosSecurityScenario** | a sandboxed security simulation (`ChaosScenarioType`) → report; **never production** |
-| **EvidencePackage** _(immutable)_ | per-incident forensic package: logs/requests/responses/headers/events/hashes/screenshots + evidence timeline — WORM + hash-chained |
-| **ComplianceReadiness** _(read model)_ | per-framework (SOC2/ISO27001/PCI/GDPR/CCPA/HIPAA-future) readiness + gaps + report |
-| **StoreSecurityScore** _(read model)_ | per-merchant score across passwords/MFA/tracking/API/fraud/integrations/permissions/checkout/admin/config/AI-exposure + recommendations |
+| Aggregate                              | Purpose                                                                                                                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SecureSdlcGate**                     | a security gate (`SdlcGateType`: threat_model/design_review/dep_scan/secret_scan/sast/dast/container_scan/iac_scan/sbom/approval) + `required` + `status`; **no feature reaches prod without required gates** |
+| **SecurityFitnessFunction**            | an architecture security rule + severity + CI-enforcement (Part 2 list)                                                                                                                                       |
+| **TenantIsolationScan**                | continuous isolation verification: findings (cross-tenant access), `IsolationScore`, reports                                                                                                                  |
+| **KillSwitch**                         | per-`KillSwitchTarget` (ai/integrations/checkout/payments/recommendations/search/feeds/api/storefront/admin) + `mode` (emergency_disable/read_only/maintenance/recovery) — **toggles existing flags**         |
+| **ChaosSecurityScenario**              | a sandboxed security simulation (`ChaosScenarioType`) → report; **never production**                                                                                                                          |
+| **EvidencePackage** _(immutable)_      | per-incident forensic package: logs/requests/responses/headers/events/hashes/screenshots + evidence timeline — WORM + hash-chained                                                                            |
+| **ComplianceReadiness** _(read model)_ | per-framework (SOC2/ISO27001/PCI/GDPR/CCPA/HIPAA-future) readiness + gaps + report                                                                                                                            |
+| **StoreSecurityScore** _(read model)_  | per-merchant score across passwords/MFA/tracking/API/fraud/integrations/permissions/checkout/admin/config/AI-exposure + recommendations                                                                       |
 
 ## 4. Entities
 
@@ -153,21 +153,21 @@ switches consume the flag mechanism). Registers in the Feature Library.
 
 ## 13. Risks
 
-1. **Fitness functions / SDLC gates blocking delivery.** *Mitigation:* required-vs-optional per risk;
+1. **Fitness functions / SDLC gates blocking delivery.** _Mitigation:_ required-vs-optional per risk;
    waivers are audited + time-boxed + approval-based; they extend the existing arch-0.8 gate (CI wiring
    additive, not a runtime change).
-2. **Kill switches misuse / recovery.** *Mitigation:* approval-based activation (Workflow), explicit
+2. **Kill switches misuse / recovery.** _Mitigation:_ approval-based activation (Workflow), explicit
    recovery mode, audited; they toggle existing flags (no Feature-Flags API change).
-3. **Chaos hitting production.** *Mitigation:* sandbox targets only; never production; reports only.
-4. **Evidence tampering.** *Mitigation:* WORM + hash-chained + immutable object storage (ADR-0009).
-5. **Crypto-agility abstraction overhead / correctness.** *Mitigation:* single `CryptoProvider` port,
+3. **Chaos hitting production.** _Mitigation:_ sandbox targets only; never production; reports only.
+4. **Evidence tampering.** _Mitigation:_ WORM + hash-chained + immutable object storage (ADR-0009).
+5. **Crypto-agility abstraction overhead / correctness.** _Mitigation:_ single `CryptoProvider` port,
    algorithm as config, KMS/HSM-backed; PQC slots in without redesign.
-6. **Data-classification adoption.** *Mitigation:* classify-by-default (secure-by-default, principle 4);
+6. **Data-classification adoption.** _Mitigation:_ classify-by-default (secure-by-default, principle 4);
    fitness function flags unclassified stored objects.
-7. **Tenant-isolation false negatives.** *Mitigation:* continuous scanner + RLS defense-in-depth
+7. **Tenant-isolation false negatives.** _Mitigation:_ continuous scanner + RLS defense-in-depth
    (ADR-0008); isolation score + reports.
-8. **Compliance overclaim.** *Mitigation:* tracks readiness + evidence, not certification.
-9. **CI/infra dependencies (G-8).** *Mitigation:* gate/fitness/classification/isolation/evidence logic
+8. **Compliance overclaim.** _Mitigation:_ tracks readiness + evidence, not certification.
+9. **CI/infra dependencies (G-8).** _Mitigation:_ gate/fitness/classification/isolation/evidence logic
    testable on fixtures; CI + object-storage wiring deferred — never faked.
 
 ## 14. ADR impact

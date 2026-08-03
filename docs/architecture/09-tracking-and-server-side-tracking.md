@@ -23,13 +23,13 @@ flowchart LR
   BUS --> ATTR[Attribution]
 ```
 
-| Component | Role |
-|---|---|
-| Browser SDK (`packages/tracking/client`) | Typed `track()`/`identify()`; batches; respects consent; first-party endpoint |
-| Edge beacon (`edge/tracking-beacon`) | First-party collection point at the CDN edge; cookieless-friendly; sets first-party ids |
-| Server SDK (`packages/tracking/server`) | Emits authoritative server events (orders, payments) — not spoofable |
-| Tracking collector (TypeScript, ADR-0059) | High-throughput validate → enrich → publish to Redpanda |
-| Identity stitching | Maintains the anonymous↔known edge graph (anonymous_id ↔ email_hash ↔ user_id ↔ device_id ↔ household_id) |
+| Component                                 | Role                                                                                                      |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Browser SDK (`packages/tracking/client`)  | Typed `track()`/`identify()`; batches; respects consent; first-party endpoint                             |
+| Edge beacon (`edge/tracking-beacon`)      | First-party collection point at the CDN edge; cookieless-friendly; sets first-party ids                   |
+| Server SDK (`packages/tracking/server`)   | Emits authoritative server events (orders, payments) — not spoofable                                      |
+| Tracking collector (TypeScript, ADR-0059) | High-throughput validate → enrich → publish to Redpanda                                                   |
+| Identity stitching                        | Maintains the anonymous↔known edge graph (anonymous_id ↔ email_hash ↔ user_id ↔ device_id ↔ household_id) |
 
 ## 3. Event schema and governance
 
@@ -40,12 +40,12 @@ flowchart LR
 
 Outbound, first-party, consented forwarding to ad platforms — the authoritative measurement path:
 
-| Destination | Mechanism |
-|---|---|
-| Meta | Conversions API (CAPI), hashed PII |
-| Google | Enhanced Conversions / offline conversion import |
-| TikTok | Events API |
-| Pinterest | Conversions API |
+| Destination | Mechanism                                        |
+| ----------- | ------------------------------------------------ |
+| Meta        | Conversions API (CAPI), hashed PII               |
+| Google      | Enhanced Conversions / offline conversion import |
+| TikTok      | Events API                                       |
+| Pinterest   | Conversions API                                  |
 
 - Forwarded from the **server**, using our hashed first-party PII, with event de-duplication keys shared with any client pixel (so platform dedupe works).
 - **Offline conversions** (B2B/school deals closed by a rep) are uploaded through the same path.

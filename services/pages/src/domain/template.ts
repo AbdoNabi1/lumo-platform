@@ -1,4 +1,4 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { PagesTransitioned, type PagesEventName } from "./events/pages-transitioned.event";
 import type { PageKind } from "./page";
 

@@ -7,20 +7,21 @@
 
 ## 1. The governance set (read in order)
 
-| # | Document | Authority | What it governs |
-|---|---|---|---|
-| 01 | [Engineering Constitution](01-engineering-constitution.md) | **Highest law** | Priorities, the 21 Articles, definitions, structural rules, processes |
-| 02 | [AI Engineering Rules](02-ai-engineering-rules.md) | Operational | How AI/humans work: search‑before‑create, autonomy levels, reporting |
-| 03 | [Engineering Fitness Functions](03-engineering-fitness-functions.md) | Enforcement | Automated/manual checks per rule (purpose, detection, severity, status) |
-| 04 | [Engineering Manifest](04-engineering-manifest.md) | Rationale | The *why* behind every principle |
-| 05 | [Repository Bible](05-repository-bible.md) | Reference | Layout, ownership, dependency rules, lifecycles, conventions |
-| 06 | Governance Index (this) | Map | Navigation + completion report + maintenance |
+| #   | Document                                                             | Authority       | What it governs                                                         |
+| --- | -------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------- |
+| 01  | [Engineering Constitution](01-engineering-constitution.md)           | **Highest law** | Priorities, the 21 Articles, definitions, structural rules, processes   |
+| 02  | [AI Engineering Rules](02-ai-engineering-rules.md)                   | Operational     | How AI/humans work: search‑before‑create, autonomy levels, reporting    |
+| 03  | [Engineering Fitness Functions](03-engineering-fitness-functions.md) | Enforcement     | Automated/manual checks per rule (purpose, detection, severity, status) |
+| 04  | [Engineering Manifest](04-engineering-manifest.md)                   | Rationale       | The _why_ behind every principle                                        |
+| 05  | [Repository Bible](05-repository-bible.md)                           | Reference       | Layout, ownership, dependency rules, lifecycles, conventions            |
+| 06  | Governance Index (this)                                              | Map             | Navigation + completion report + maintenance                            |
 
 **Precedence:** Constitution → ADRs → `docs/architecture/*` → sprint designs → code.
 
 ## 2. Relationship to existing docs (single canonical owner)
 
 Governance **consolidates rules**; it does not restate architecture. Authoritative sources it references:
+
 - **ADRs** `docs/architecture/adr/0001–0024` — the frozen decisions (contexts, tenancy, outbox, audit,
   security, finance).
 - **Architecture** `docs/architecture/01–27` — system design, context map (22), events (20), security
@@ -45,6 +46,7 @@ the Autonomy/Momentum addendum (Rules 18–21) — plus the AI working rules (do
 functions (doc 03).
 
 **Duplicate rules removed / merged:**
+
 - "Search before create" + "Reuse before build" + "One source of truth" appeared in three separate prompts
   → merged into Articles 1–2.
 - "No `any`/`ts-ignore`/`eslint-disable`" appeared in the Constitution and the AI rules → single owner
@@ -58,12 +60,13 @@ functions (doc 03).
   re‑opened.
 
 **Conflicts resolved:**
-- *Zero‑duplication vs. never‑modify‑frozen‑contexts* → Article 16 governs: do not de‑duplicate frozen
+
+- _Zero‑duplication vs. never‑modify‑frozen‑contexts_ → Article 16 governs: do not de‑duplicate frozen
   code cosmetically; flag as a proposal instead.
-- *"Additive to an approved context is L2" vs. reality that a context may be design‑only* → doc 02 §2 note:
+- _"Additive to an approved context is L2" vs. reality that a context may be design‑only_ → doc 02 §2 note:
   L2 requires the context to exist in code; otherwise it is a new‑context build (still L2 if approved) and
   domain ownership (Article 11) must not be violated.
-- *Underscore vs. dotted event names* → the platform `topicFor` contract wins: integration types are
+- _Underscore vs. dotted event names_ → the platform `topicFor` contract wins: integration types are
   `<context>.<aggregate>.<event>` (Repository Bible §4, FF‑ARCH‑07).
 
 **References added:** every governance section links to its canonical ADR/architecture/decision source
@@ -87,7 +90,7 @@ await a CI/build/runtime host and the native `eslint`/`turbo` fix — all docume
 
 Governance is now **complete**. Per the finalization mandate, **no new governance document or capability is
 added by default** — future governance changes require an **ADR + explicit approval** (Level‑3). Routine
-maintenance that is *not* a governance change: running `pnpm governance:update` (advance a ratchet
+maintenance that is _not_ a governance change: running `pnpm governance:update` (advance a ratchet
 baseline) and `pnpm governance:index` (refresh the generated Knowledge Index / metrics) after approved
 additive work. The executable suite keeps quality from regressing without further governance growth.
 

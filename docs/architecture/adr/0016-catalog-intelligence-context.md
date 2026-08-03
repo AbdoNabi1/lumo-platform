@@ -19,7 +19,7 @@ are advisory only (no auto-apply).**
 Grounding in the frozen architecture (same discipline as ADR-0014/0015):
 
 - **Feed engine (doc 18 §12/§14, ADR-0015) already owns** raw feed **validation**, per-item
-  **diagnostics** (code/field/message + *suggested fix*), and an operational **health dashboard**
+  **diagnostics** (code/field/message + _suggested fix_), and an operational **health dashboard**
   (approval status, coverage, item-state counts). This layer must **consume** that output, not re-run it.
 - **Analytics (arch 03, doc 10A) owns** materialized aggregates/**trends** in ClickHouse, derived via
   CDC from the event log — the natural home for health/approval **trend** read models.
@@ -85,8 +85,8 @@ Package `@platform/catalog-intelligence`, schema `catalog_intel`. It is **read-m
 
 - **Extend the Feed engine with scoring/suggestions** — rejected: the sprint forbids modifying Feed-
   engine ownership and mixing the export/validation domain with the advisory/scoring domain (different
-  language, different change cadence); the Feed engine stays the *producer* of diagnostics, this
-  context the *consumer*.
+  language, different change cadence); the Feed engine stays the _producer_ of diagnostics, this
+  context the _consumer_.
 - **Fold into Analytics** (the growth/04 "extends Analytics" precedent) — partially adopted: the
   **trend read models do** live in the Analytics/ClickHouse plane. But Analytics is read-only and has
   no home for the advisory **write-side** (`HealthProfile`, `OptimizationSuggestion` lifecycle), so a

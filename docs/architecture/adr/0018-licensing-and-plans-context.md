@@ -40,7 +40,7 @@ classic Billing/Entitlements bounded context, and it is what the Feature Library
 3. **Enforcement is an additive guard, not a context edit:** an **`EntitlementPort`/`EntitlementGuard`**
    (Licensing-provided) is consulted in the command pipeline **exactly like the ADR-0007 permission
    guard** — before create-commands that consume a limited resource. Hard limits fail-closed
-   (`requires_upgrade`); soft limits warn. Existing context command *logic* is unchanged; the guard is
+   (`requires_upgrade`); soft limits warn. Existing context command _logic_ is unchanged; the guard is
    a new pipeline seam (D-047), opt-in per command.
 4. **Feature Library integration:** a `FeatureDefinition` (Experimentation, Part 2) declares
    `requiredPlan`; the **FeatureAvailability** resolver composes flag state (Experimentation) + plan

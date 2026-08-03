@@ -1,7 +1,7 @@
 import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
 import { FulfillmentTransitioned } from "./events/fulfillment-transitioned.event";
 import { FulfillmentAttempt, type FulfillmentAttemptKind } from "./fulfillment-attempt";
-import { ShipmentReference, TrackingNumber } from "./value-objects/fulfillment-refs";
+import { type ShipmentReference, type TrackingNumber } from "./value-objects/fulfillment-refs";
 import { canTransitionFulfillment, FulfillmentStatus, type FulfillmentStatusValue } from "./value-objects/fulfillment-status";
 import type { FulfillmentItem } from "./value-objects/fulfillment-item";
 import type { ShipmentPackage } from "./value-objects/shipment-package";

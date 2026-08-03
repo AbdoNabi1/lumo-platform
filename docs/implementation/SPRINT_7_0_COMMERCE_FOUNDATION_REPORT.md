@@ -42,7 +42,7 @@ a rebuild. Full reasoning in COMMERCE_MODEL.md §1.
   dependency-cruiser). `CursorPage` was first added to `@platform/repository` (infra); this violated
   the rule for all 10 domain port files that needed it. Corrected by moving `CursorPage` to
   `@platform/types` (already the home of the sibling `Paginated<T>` type) — domain ports now import
-  a pure-kernel type; only the pagination *functions* (`encodeCursor`/`buildPaginatedPage`/etc., which
+  a pure-kernel type; only the pagination _functions_ (`encodeCursor`/`buildPaginatedPage`/etc., which
   only infrastructure calls) stay in `@platform/repository`.
 
 ## 4. New implementation

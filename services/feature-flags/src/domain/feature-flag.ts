@@ -1,8 +1,8 @@
 import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
 import { FlagTransitioned, type FlagEventName } from "./events/flag-transitioned.event";
 import { FlagChange, type FlagChangeKind } from "./flag-change";
-import { FeatureEnvironment } from "./value-objects/feature-environment";
-import { FeatureEvaluation, FeatureRule } from "./value-objects/feature-rule";
+import { type FeatureEnvironment } from "./value-objects/feature-environment";
+import { FeatureEvaluation, type FeatureRule } from "./value-objects/feature-rule";
 import { canTransitionFlag, FlagStatus, type FlagStatusValue } from "./value-objects/flag-status";
 
 /** The context a flag is evaluated against (extends the `@platform/feature-flags` EvaluationContext). */

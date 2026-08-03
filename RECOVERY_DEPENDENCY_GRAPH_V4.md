@@ -14,8 +14,8 @@ Unchanged from `RECOVERY_DEPENDENCY_GRAPH.md`'s prior extraction, with one corre
 - **`packages/usage/src/usage-registry.ts`/`usage-registry.test.ts` are file-level K4 content living
   inside the K6 package.** This does not change the package-level hard edge (`packages/usage`
   still depends on `packages/registry`, i.e. K6→K4 direction unchanged at the package boundary) —
-  but it means the *milestone* that stages these two specific files is K4, not K6, even though the
-  *package* they live in belongs to K6. This is exactly the kind of file/package split the phase
+  but it means the _milestone_ that stages these two specific files is K4, not K6, even though the
+  _package_ they live in belongs to K6. This is exactly the kind of file/package split the phase
   mandate warns about: package-level dependency direction and file-level ownership are not the same
   question.
 
@@ -52,23 +52,23 @@ Unchanged in kind from V3's finding — reconfirmed this pass wherever a sub-inv
 to open the relevant port file (e.g. Coupons→Promotions via `PromotionsPort`, Wishlist→Cart via
 `CartPort`, Reviews→Orders via `OrdersPort.hasPurchased`, Reporting→Analytics via
 `AnalyticsQueryPort`, Licensing→Payments/Finance via billing use-cases). None of these create a
-compile-time ordering requirement; they matter only for *runtime* correctness once both sides exist.
+compile-time ordering requirement; they matter only for _runtime_ correctness once both sides exist.
 
 ## Documentary edges (evidence/citation dependency only — new category for V4)
 
 This is the category the phase mandate specifically asked to be separated out. These are cases
 where understanding or correctly attributing one milestone's files requires having read a
-*different* milestone's report, even though there is no code or runtime relationship at all:
+_different_ milestone's report, even though there is no code or runtime relationship at all:
 
-| Dependent | Depends on (documentary) | Why |
-|---|---|---|
-| K5 (`packages/expression`/`rules`) attribution | `docs/DECISIONS.md` D-078, not `SPRINT_6_4_COMPUTED_ATTRIBUTES_REPORT.md` | SPRINT_6_4 is a *consumer* citation; D-078 is the real *creation* citation (ERRATA-4.5). Anyone attributing K5 must read D-078, not just N3's report. |
-| N1-N4 attribution | `customer-360.prisma`'s own section-comment headers | Independently corroborates the four sprint reports' §4 file manifests — reading only the sprint reports without cross-checking the schema header risks missing that Phase 6.1 (undated, no report) precedes all four. |
-| Analytics `composition.ts`/controller/presenter attribution | `SPRINT_9_OPERATIONAL_HARDENING_REPORT.md`, not `SPRINT_3_2...md` | T2's own base report explicitly disclaims building these 3 files; the real citation lives in a much later tier's report (R3/Sprint 9). |
-| Catalog's `category.ts`/`create-category`/`create-product` attribution | `SPRINT_C1_CATALOG_CORE_REPORT.md`, not `SPRINT_4_2...md` | Sprint 4.2 disclaims building these; the real middle-layer citation is a differently-named report ("Commerce Sprint 1") that predates Sprint 4.2 numerically but was easy to miss because Sprint 7.0's own self-summary skips it. |
-| `packages/http/server.ts` full attribution | Three separate reports (P2.0.2, P2.0.3, Sprint 9) plus one **missing** citation for the `HttpMetricsSink` fragment | A single file whose ownership cannot be understood by reading any one report alone. |
-| GOV's placement decision | `GOVERNANCE_POSITION_IN_HISTORY.md` §8's "after E2" reasoning | GOV has no *code* dependency on E2 (§1 of its evidence table calls E2's precedence "the one dependency that cannot be satisfied by mere file presence") — it is a purely documentary/historical-honesty ordering constraint, not a compile or runtime one. |
-| ADR-0010 resolution | `SPRINT_5_6_SAAS_REFINEMENTS_REPORT.md` (confirms Sprint 5.8 Marketplace is real-but-unbuilt) | Without this cross-reference, the ADR addendum reads as ambiguous between G4/P1 (as V3 guessed) rather than belonging to an unscoped future sprint. |
+| Dependent                                                              | Depends on (documentary)                                                                                           | Why                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| K5 (`packages/expression`/`rules`) attribution                         | `docs/DECISIONS.md` D-078, not `SPRINT_6_4_COMPUTED_ATTRIBUTES_REPORT.md`                                          | SPRINT_6_4 is a _consumer_ citation; D-078 is the real _creation_ citation (ERRATA-4.5). Anyone attributing K5 must read D-078, not just N3's report.                                                                                                      |
+| N1-N4 attribution                                                      | `customer-360.prisma`'s own section-comment headers                                                                | Independently corroborates the four sprint reports' §4 file manifests — reading only the sprint reports without cross-checking the schema header risks missing that Phase 6.1 (undated, no report) precedes all four.                                      |
+| Analytics `composition.ts`/controller/presenter attribution            | `SPRINT_9_OPERATIONAL_HARDENING_REPORT.md`, not `SPRINT_3_2...md`                                                  | T2's own base report explicitly disclaims building these 3 files; the real citation lives in a much later tier's report (R3/Sprint 9).                                                                                                                     |
+| Catalog's `category.ts`/`create-category`/`create-product` attribution | `SPRINT_C1_CATALOG_CORE_REPORT.md`, not `SPRINT_4_2...md`                                                          | Sprint 4.2 disclaims building these; the real middle-layer citation is a differently-named report ("Commerce Sprint 1") that predates Sprint 4.2 numerically but was easy to miss because Sprint 7.0's own self-summary skips it.                          |
+| `packages/http/server.ts` full attribution                             | Three separate reports (P2.0.2, P2.0.3, Sprint 9) plus one **missing** citation for the `HttpMetricsSink` fragment | A single file whose ownership cannot be understood by reading any one report alone.                                                                                                                                                                        |
+| GOV's placement decision                                               | `GOVERNANCE_POSITION_IN_HISTORY.md` §8's "after E2" reasoning                                                      | GOV has no _code_ dependency on E2 (§1 of its evidence table calls E2's precedence "the one dependency that cannot be satisfied by mere file presence") — it is a purely documentary/historical-honesty ordering constraint, not a compile or runtime one. |
+| ADR-0010 resolution                                                    | `SPRINT_5_6_SAAS_REFINEMENTS_REPORT.md` (confirms Sprint 5.8 Marketplace is real-but-unbuilt)                      | Without this cross-reference, the ADR addendum reads as ambiguous between G4/P1 (as V3 guessed) rather than belonging to an unscoped future sprint.                                                                                                        |
 
 ## Corrections to V3's hard/soft classification
 
@@ -80,10 +80,10 @@ where understanding or correctly attributing one milestone's files requires havi
 3. **No new hard edges were discovered this pass.** The real `workspace:*` graph remains as flat as
    V3 found it — every business-context service depends only on the fixed Tier-0 kernel set, no
    service imports another service's package.
-4. **One hard-edge *direction* clarification**: `packages/usage` (K6) has a real hard dependency on
+4. **One hard-edge _direction_ clarification**: `packages/usage` (K6) has a real hard dependency on
    `packages/registry` (K4) at the package level — this was already known — but the specific file
    implementing that dependency (`usage-registry.ts`) is now understood to be K4's own delivered
-   content sitting inside K6's package tree, not K6 code that merely *calls* K4. This doesn't change
+   content sitting inside K6's package tree, not K6 code that merely _calls_ K4. This doesn't change
    the arrow direction, only which milestone stages the file.
 
 ## Missing-evidence nodes (cannot be placed in the graph with confidence)

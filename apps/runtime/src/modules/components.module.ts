@@ -14,10 +14,13 @@ export function componentsModule(): RuntimeModule {
     version: "1.0.0",
     validate({ core }: ModuleContext) {
       if (core.config.DATABASE_URL.trim().length === 0) {
-        throw new Error("components requires DATABASE_URL (component definitions are Postgres-backed)");
+        throw new Error(
+          "components requires DATABASE_URL (component definitions are Postgres-backed)",
+        );
       }
       const invalid = COMPONENTS_PUBLISHED_EVENTS.filter((type) => !EVENT_TYPE.test(type));
-      if (invalid.length > 0) throw new Error(`components publishes invalid event type(s): ${invalid.join(", ")}`);
+      if (invalid.length > 0)
+        throw new Error(`components publishes invalid event type(s): ${invalid.join(", ")}`);
     },
   };
 }

@@ -41,15 +41,15 @@ flowchart LR
 
 ## 2. Aggregates / read models (`performance`)
 
-| Item | Purpose |
-|---|---|
-| **PerformanceBudget** _(config)_ | per page-type budgets: JS/CSS/image/font/API + `CoreWebVital` thresholds (LCP/CLS/INP/TTFB/FCP/SpeedIndex/interaction/hydration/memory/payload). **Enforced at CI** |
-| **CoreWebVitalsReport** _(read model)_ | per page/device/country/browser/connection + history/trend (§2) — from RUM (arch 13/16) |
-| **PerformanceScore** _(read model)_ | store/page score + trends; slow pages/APIs/components; cache/edge hit ratio; ISR/PPR/streaming status |
-| **ThirdPartyScript** _(config)_ | enable/disable/delay/lazy/priority/consent-based/conditional + `PerformanceImpactScore` (§5) |
-| **CacheConfig** _(config)_ + cache health read model | edge/Redis/ISR/PPR/browser/CDN + revalidation/invalidation (§6) — execution stays D-044/doc 25 |
-| **ImageOptimizationConfig** _(config)_ | WebP/AVIF/responsive/lazy/blur — reuses Media/D-045; unused/oversized-image read models (§7) |
-| **PerformanceAdvisory** _(proposes-only)_ | AI suggestions (§4): reduce image/lazy-load/split-bundle/optimize-fonts/improve-cache/reduce-3p — never auto-applies |
+| Item                                                 | Purpose                                                                                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **PerformanceBudget** _(config)_                     | per page-type budgets: JS/CSS/image/font/API + `CoreWebVital` thresholds (LCP/CLS/INP/TTFB/FCP/SpeedIndex/interaction/hydration/memory/payload). **Enforced at CI** |
+| **CoreWebVitalsReport** _(read model)_               | per page/device/country/browser/connection + history/trend (§2) — from RUM (arch 13/16)                                                                             |
+| **PerformanceScore** _(read model)_                  | store/page score + trends; slow pages/APIs/components; cache/edge hit ratio; ISR/PPR/streaming status                                                               |
+| **ThirdPartyScript** _(config)_                      | enable/disable/delay/lazy/priority/consent-based/conditional + `PerformanceImpactScore` (§5)                                                                        |
+| **CacheConfig** _(config)_ + cache health read model | edge/Redis/ISR/PPR/browser/CDN + revalidation/invalidation (§6) — execution stays D-044/doc 25                                                                      |
+| **ImageOptimizationConfig** _(config)_               | WebP/AVIF/responsive/lazy/blur — reuses Media/D-045; unused/oversized-image read models (§7)                                                                        |
+| **PerformanceAdvisory** _(proposes-only)_            | AI suggestions (§4): reduce image/lazy-load/split-bundle/optimize-fonts/improve-cache/reduce-3p — never auto-applies                                                |
 
 **Bundle Analyzer (§8)** = CI/build-tooling read model (largest packages/unused JS-CSS/tree-shaking/
 duplicate packages/trends) — dev-time, not a runtime aggregate.
@@ -96,15 +96,15 @@ flowchart LR
 
 ## 5. Aggregates / read models (`security`)
 
-| Item | Purpose |
-|---|---|
-| **SecurityPosture** / **SecurityScore** _(read model)_ | overall score, weak configs, expired secrets, inactive users, permission risks (§13) |
-| **SecurityRisk** | an open risk (severity/category/evidence/remediation) |
-| **SecurityScan** _(scanner)_ | weak permissions/unused secrets/public resources/broken config/open webhooks/weak integrations/misconfig (§14) |
-| **FraudRiskSignal** _(read model)_ | coupon abuse/payment fraud/velocity/impossible-travel/risk-score/bot/IP-reputation (§10) — reuses Rule Engine fraud (platform/02) + Payments |
-| **Incident** _(response)_ | timeline/alerts/runbooks/notifications/**approval-based containment** via Workflow (§16) |
-| **ComplianceStatus** _(read model)_ | GDPR/CCPA/PCI-DSS/SOC2/ISO27001 posture; cookie consent/right-to-delete/retention (§12) — reuses arch 14 + Identity consent + platform/03 DSAR |
-| **SecurityAdvisory** _(proposes-only)_ | AI: permission review/secret rotation/config review/risk analysis/threat detection (§17) — never auto-applies |
+| Item                                                   | Purpose                                                                                                                                        |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SecurityPosture** / **SecurityScore** _(read model)_ | overall score, weak configs, expired secrets, inactive users, permission risks (§13)                                                           |
+| **SecurityRisk**                                       | an open risk (severity/category/evidence/remediation)                                                                                          |
+| **SecurityScan** _(scanner)_                           | weak permissions/unused secrets/public resources/broken config/open webhooks/weak integrations/misconfig (§14)                                 |
+| **FraudRiskSignal** _(read model)_                     | coupon abuse/payment fraud/velocity/impossible-travel/risk-score/bot/IP-reputation (§10) — reuses Rule Engine fraud (platform/02) + Payments   |
+| **Incident** _(response)_                              | timeline/alerts/runbooks/notifications/**approval-based containment** via Workflow (§16)                                                       |
+| **ComplianceStatus** _(read model)_                    | GDPR/CCPA/PCI-DSS/SOC2/ISO27001 posture; cookie consent/right-to-delete/retention (§12) — reuses arch 14 + Identity consent + platform/03 DSAR |
+| **SecurityAdvisory** _(proposes-only)_                 | AI: permission review/secret rotation/config review/risk analysis/threat detection (§17) — never auto-applies                                  |
 
 **Reused, NOT owned (existing enforcement):** authentication/MFA/sessions/SSO/passkeys/WebAuthn/device
 fingerprinting (§1/§3/§4 → Identity + Kratos, D-048); authorization RBAC/ABAC/ReBAC/hierarchy/inherited/
@@ -177,16 +177,16 @@ never enter these schemas (only metadata/expiry).
 
 ## 12. Risks
 
-1. **Re-implementing enforcement.** *Mitigation:* read-model-first; consume + advise; own no auth/
+1. **Re-implementing enforcement.** _Mitigation:_ read-model-first; consume + advise; own no auth/
    secrets/cache/rendering (arch fitness rule forbids it).
-2. **Auto-applying security/perf changes.** *Mitigation:* proposes-only; containment approval-based
+2. **Auto-applying security/perf changes.** _Mitigation:_ proposes-only; containment approval-based
    (Workflow); remediation via owning commands + audit.
-3. **Budget gate blocking runtime.** *Mitigation:* budgets enforce at **CI**, not runtime traffic.
-4. **Fraud false positives.** *Mitigation:* Rule Engine shadow-mode + conflict resolution (platform/02).
-5. **Compliance overclaim.** *Mitigation:* the context tracks **posture**; legal/audit process is
+3. **Budget gate blocking runtime.** _Mitigation:_ budgets enforce at **CI**, not runtime traffic.
+4. **Fraud false positives.** _Mitigation:_ Rule Engine shadow-mode + conflict resolution (platform/02).
+5. **Compliance overclaim.** _Mitigation:_ the context tracks **posture**; legal/audit process is
    separate; PCI scope stays minimized (no PAN — arch 14).
-6. **Secrets exposure.** *Mitigation:* only metadata/expiry in `security`; values stay in Vault.
-7. **Read-model / observability / Vault / Keto dependencies (G-8).** *Mitigation:* scoring/scanner/
+6. **Secrets exposure.** _Mitigation:_ only metadata/expiry in `security`; values stay in Vault.
+7. **Read-model / observability / Vault / Keto dependencies (G-8).** _Mitigation:_ scoring/scanner/
    advisory logic testable on fixtures; wiring deferred — never faked.
 
 ## 13. ADR impact
@@ -231,24 +231,24 @@ orchestration (infrastructure). New budgets/risks/scanners/advisories are additi
 
 ## Requirements → design mapping
 
-| Performance | Where | Security | Where |
-|---|---|---|---|
-| 1 Budget engine | §2 PerformanceBudget (CI gate) | 1–4 Auth/MFA/session | Identity + Kratos (D-048) |
-| 2 CWV center | §2 CoreWebVitalsReport | 2 Authorization | Keto (D-048/ADR-0007) |
-| 3 Perf dashboard | §2 PerformanceScore | 5 API security | @platform/auth+http (D-047/48) |
-| 4 AI advisor | §2 PerformanceAdvisory (AI) | 6–7 Secrets/encryption | Vault + arch 14 + ADR-0006 |
-| 5 Script manager | §2 ThirdPartyScript | 8 Rate limiting | Redis RateLimiter (D-044) |
-| 6 Cache center | §2 CacheConfig | 9 Threat protection | @platform/http (D-047) + arch 14 |
-| 7 Image center | §2 ImageOptimizationConfig | 10 Fraud | §5 FraudRiskSignal (Rule Engine) |
-| 8 Bundle analyzer | §2 (CI tooling) | 11 Audit | AuditTrail WORM (ADR-0009) |
-| 9 Perf tracking | observability/tracking | 12 Compliance | §5 ComplianceStatus |
-| 10 Perf experiments | Experimentation | 13 Security center | §5 SecurityPosture/Score |
-| 11 Perf architecture | §3 governance | 14 Scanner | §5 SecurityScan |
-| — | — | 15 Backup | infra (health read model) |
-| — | — | 16 Incident | §5 Incident (Workflow) |
-| — | — | 17 AI assistant | §5 SecurityAdvisory (AI) |
-| — | — | 18 Secure performance | §7 (D-044/D-048) |
-| — | — | 19 Principles | §governance (ADR-0021) |
+| Performance          | Where                          | Security               | Where                            |
+| -------------------- | ------------------------------ | ---------------------- | -------------------------------- |
+| 1 Budget engine      | §2 PerformanceBudget (CI gate) | 1–4 Auth/MFA/session   | Identity + Kratos (D-048)        |
+| 2 CWV center         | §2 CoreWebVitalsReport         | 2 Authorization        | Keto (D-048/ADR-0007)            |
+| 3 Perf dashboard     | §2 PerformanceScore            | 5 API security         | @platform/auth+http (D-047/48)   |
+| 4 AI advisor         | §2 PerformanceAdvisory (AI)    | 6–7 Secrets/encryption | Vault + arch 14 + ADR-0006       |
+| 5 Script manager     | §2 ThirdPartyScript            | 8 Rate limiting        | Redis RateLimiter (D-044)        |
+| 6 Cache center       | §2 CacheConfig                 | 9 Threat protection    | @platform/http (D-047) + arch 14 |
+| 7 Image center       | §2 ImageOptimizationConfig     | 10 Fraud               | §5 FraudRiskSignal (Rule Engine) |
+| 8 Bundle analyzer    | §2 (CI tooling)                | 11 Audit               | AuditTrail WORM (ADR-0009)       |
+| 9 Perf tracking      | observability/tracking         | 12 Compliance          | §5 ComplianceStatus              |
+| 10 Perf experiments  | Experimentation                | 13 Security center     | §5 SecurityPosture/Score         |
+| 11 Perf architecture | §3 governance                  | 14 Scanner             | §5 SecurityScan                  |
+| —                    | —                              | 15 Backup              | infra (health read model)        |
+| —                    | —                              | 16 Incident            | §5 Incident (Workflow)           |
+| —                    | —                              | 17 AI assistant        | §5 SecurityAdvisory (AI)         |
+| —                    | —                              | 18 Secure performance  | §7 (D-044/D-048)                 |
+| —                    | —                              | 19 Principles          | §governance (ADR-0021)           |
 
 ---
 

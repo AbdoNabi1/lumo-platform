@@ -55,7 +55,9 @@ export class CartMapper {
         const snapshots: CartItemSnapshots = {
           unitPrice: must(Money.create(item.unitPriceAmountMinor, row.currency), "unit price"),
           ...(item.inventorySnapshot === null ? {} : { inventorySnapshot: item.inventorySnapshot }),
-          ...(toMetadata(item.metadata) ? { metadata: toMetadata(item.metadata) as Record<string, string> } : {}),
+          ...(toMetadata(item.metadata)
+            ? { metadata: toMetadata(item.metadata) as Record<string, string> }
+            : {}),
         };
         return CartItem.create(
           UniqueEntityId.from(item.id),

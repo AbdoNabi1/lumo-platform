@@ -21,7 +21,7 @@ disclosed by V4 and reconfirmed by review).
 - **A dedicated report for R2 (Purchase Saga)** — reconfirmed absent via fresh grep for "saga" /
   "Temporal" / "purchase-saga" across all of `docs/implementation/*.md`.
 - **A dedicated report for the dirty `.bind(activities)` delta in `packages/temporal/src/
-  runtime.ts`** — the file's original content traces to `SPRINT_2_8_REPORT.md`, but the specific
+runtime.ts`** — the file's original content traces to `SPRINT_2_8_REPORT.md`, but the specific
   uncommitted change has no supporting document anywhere.
 - **A dedicated report for `packages/http`'s `HttpMetricsSink`/"F5"/"G-19" fragment** — reconfirmed
   absent; the one "F5" grep hit found this pass is an unrelated finding-ID in a different report
@@ -55,7 +55,7 @@ disclosed by V4 and reconfirmed by review).
 ## Contradictory evidence
 
 - **ERRATA-4.10's "two unrelated H-5s" claim** — directly contradicted by `P2_0_ENTERPRISE_
-  SECURITY_REPORT.md`'s own H-5 section, which is scope-and-title-identical to
+SECURITY_REPORT.md`'s own H-5 section, which is scope-and-title-identical to
   `.changeset/h5-production-readiness.md`. Independently found by two separate review passes.
   (Finding #2 — the single most consequential contradiction found this review.)
 - **`EVIDENCE_MATRIX_V4.md`'s "zero hits" claim for `diagnostics.ts`/`metrics.ts`/`shutdown.ts`/

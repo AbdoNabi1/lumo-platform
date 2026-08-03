@@ -19,10 +19,10 @@ recommendations — all later-phase work, explicitly out of scope here.
 
 ## 2. The two stores
 
-| Store | Table | Written by | Never |
-| --- | --- | --- | --- |
-| **History** (`ProfileHistoryStore`) | `customer_360.profile_snapshots` | `UpdateProfileProjection`, `RebuildProfileProjection` | updated or deleted — one row per snapshot, forever |
-| **Current cache** (`ProfileStore`) | `customer_360.customer_profile_cache` | same two use cases | treated as durable — it is a disposable, rebuildable projection |
+| Store                               | Table                                 | Written by                                            | Never                                                           |
+| ----------------------------------- | ------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------- |
+| **History** (`ProfileHistoryStore`) | `customer_360.profile_snapshots`      | `UpdateProfileProjection`, `RebuildProfileProjection` | updated or deleted — one row per snapshot, forever              |
+| **Current cache** (`ProfileStore`)  | `customer_360.customer_profile_cache` | same two use cases                                    | treated as durable — it is a disposable, rebuildable projection |
 
 This mirrors the Identity Engine's own ledger/cache split, with one deliberate difference: Identity
 Engine's two Prisma tables (`identity_links`, `identity_decisions`) are **both** append-only,
@@ -53,7 +53,7 @@ rejected as a no-op (`applied: false`), never silently overwriting a fresher fac
 
 ## 4. Write path
 
-`UpdateProfileProjection` is the **only** write. It is deliberately generic over *what* produced
+`UpdateProfileProjection` is the **only** write. It is deliberately generic over _what_ produced
 the fact (field name + value + source + confidence + occurredAt) rather than bound to any specific
 upstream event shape — Phase 6.2 does not wire any specific consumer (Orders, Payments, Loyalty,
 ...) yet; that is future-phase integration work, not something to speculatively pre-build. One
@@ -75,7 +75,7 @@ merged profile, not a separate use case or port (see `domain/profile-views.ts`):
 - **Freshness** — per-field age against a caller-supplied "now"; `staleFields` flags what exceeds a
   threshold.
 - **Source Attribution** — `field name → source`.
-- **Confidence View** — counts + an overall signal, **weakest-link** (verified only if *every*
+- **Confidence View** — counts + an overall signal, **weakest-link** (verified only if _every_
   field is verified) — the deliberate opposite of Identity Engine's `resolveIdentity` (one
   deterministic edge anchors the whole cluster, strongest-evidence-wins). The two are different
   domain questions: "is this link real" is corroborating evidence; "can this merged data be

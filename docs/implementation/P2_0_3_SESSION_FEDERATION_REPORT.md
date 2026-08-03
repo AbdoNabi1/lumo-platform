@@ -6,22 +6,22 @@
 >
 > **Honesty contract (as instructed):** every claim below is either **✅ Offline-verified** (proven in this
 > environment, with the exact file and gate) or **🔶 Requires live infrastructure** (real, deployable code
-> that can only be *asserted* against a live stack). Nothing is asserted that was not executed. No
+> that can only be _asserted_ against a live stack). Nothing is asserted that was not executed. No
 > production verification is claimed anywhere in this document.
 
 ---
 
 ## Outcome at a glance
 
-| # | Item | Category | Status |
-| - | ---- | -------- | ------ |
-| 1 | Human zero-trust enforcement (P2.0.2 blocker C, remaining half) | **A — code blocker** | ✅ **CLOSED**, offline-verified |
-| 2 | `sid` vs `session_id` claim mismatch (latent defect found en route) | **A — code blocker** | ✅ **CLOSED**, offline-verified |
-| 3 | ADR for the Kratos-session ↔ Security-session lifecycle | **A — design decision** | ✅ **RATIFIED** (ADR-0031, D-076) |
-| 4 | Upstream-driven mirror revocation (IdP session ends → mirror revoked) | **C — live infra** | 🔶 Deferred, evidence below |
-| 5 | Live-stack acceptance (Postgres/Kafka/Ory/Grafana) | **C — live infra** | 🔶 Deferred, checklist below |
+| #   | Item                                                                  | Category                | Status                            |
+| --- | --------------------------------------------------------------------- | ----------------------- | --------------------------------- |
+| 1   | Human zero-trust enforcement (P2.0.2 blocker C, remaining half)       | **A — code blocker**    | ✅ **CLOSED**, offline-verified   |
+| 2   | `sid` vs `session_id` claim mismatch (latent defect found en route)   | **A — code blocker**    | ✅ **CLOSED**, offline-verified   |
+| 3   | ADR for the Kratos-session ↔ Security-session lifecycle               | **A — design decision** | ✅ **RATIFIED** (ADR-0031, D-076) |
+| 4   | Upstream-driven mirror revocation (IdP session ends → mirror revoked) | **C — live infra**      | 🔶 Deferred, evidence below       |
+| 5   | Live-stack acceptance (Postgres/Kafka/Ory/Grafana)                    | **C — live infra**      | 🔶 Deferred, checklist below      |
 
-**Category A: empty. Category B: empty** for the runtime-security line of work. What remains for *this* line
+**Category A: empty. Category B: empty** for the runtime-security line of work. What remains for _this_ line
 is strictly live-stack acceptance. Two **pre-existing Category A items inherited from P2.0.1 (C and F) are
 NOT closed and are NOT reclassified** — see [Inherited backlog](#inherited-backlog-honest-status).
 
@@ -46,14 +46,14 @@ required.
 
 **Category check performed before writing any code** (per the classification rules):
 
-| Question | Finding |
-| -------- | ------- |
-| Dormant implementation exists? | **No.** `grep FederateExternalSession\|findByExternalRef\|externalRef` over `services/security` → 0 hits before this sprint. |
-| Runtime wiring missing? | **Partly** — and it was wired (item 2 below). The federation *use case* did not exist. |
-| Existing adapter? | **Yes, reused.** `KratosSessionAuthenticator` (`packages/auth/src/kratos.ts:103`) already produces the upstream session id; nothing consumed it. |
-| Existing consumer / controller / module? | **No** inbound session consumer. Confirmed: the Security consumer set is identity-projection, consent, session-**revoked-all**, relation-sync. |
-| Existing configuration? | **No.** `SECURITY_SESSION_MIRROR_TTL_SECONDS` added. |
-| Existing deployment manifest? | Not applicable — no new deployable component. |
+| Question                                 | Finding                                                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dormant implementation exists?           | **No.** `grep FederateExternalSession\|findByExternalRef\|externalRef` over `services/security` → 0 hits before this sprint.                     |
+| Runtime wiring missing?                  | **Partly** — and it was wired (item 2 below). The federation _use case_ did not exist.                                                           |
+| Existing adapter?                        | **Yes, reused.** `KratosSessionAuthenticator` (`packages/auth/src/kratos.ts:103`) already produces the upstream session id; nothing consumed it. |
+| Existing consumer / controller / module? | **No** inbound session consumer. Confirmed: the Security consumer set is identity-projection, consent, session-**revoked-all**, relation-sync.   |
+| Existing configuration?                  | **No.** `SECURITY_SESSION_MIRROR_TTL_SECONDS` added.                                                                                             |
+| Existing deployment manifest?            | Not applicable — no new deployable component.                                                                                                    |
 
 Conclusion: **Category A**, implemented here.
 
@@ -80,8 +80,7 @@ Conclusion: **Category A**, implemented here.
     revoked session);
   - principal not registered → refused.
 - **`SecuritySdk.federateSession`** (`interfaces/security-sdk.ts`) — deliberately the one SDK method that
-  **does not throw** on refusal: a refusal at the HTTP edge must become a normal fail-closed deny, not a
-  500. Infrastructure faults still throw.
+  **does not throw** on refusal: a refusal at the HTTP edge must become a normal fail-closed deny, not a 500. Infrastructure faults still throw.
 - **Persistence** — `external_ref` column + `(tenant_id, external_ref)` index on `security.sessions`
   (`packages/db/prisma/schema/security.prisma`), migration
   `20260719000000_security_session_federation`. Nullable and additive: every existing row remains a
@@ -94,7 +93,7 @@ Conclusion: **Category A**, implemented here.
 
 - **`EdgeZeroTrustEvaluator`** (`apps/runtime/src/security/edge-zero-trust.ts`) gained an optional
   `SessionFederator`. When present, the request's `sid` is federated into an internal session id **before**
-  `EvaluateAccess` is called; a refusal yields *no session*, which for a human is a fail-closed deny (logged
+  `EvaluateAccess` is called; a refusal yields _no session_, which for a human is a fail-closed deny (logged
   with its reason). Absent a federator, behaviour is byte-identical to P2.0.2.
 - **`EvaluateAccess` is unchanged.** Binding happens at the edge; deciding stays in the context (ADR-0023).
 - **`buildSecurityHttpGuard`** (`wire-security-runtime.ts`) passes the wired `SecuritySdk` as **both** the
@@ -119,15 +118,15 @@ session would keep honouring a login the IdP already ended.
 
 ## Runtime diff
 
-| Aspect | Before P2.0.3 | After P2.0.3 |
-| ------ | ------------- | ------------ |
-| Human principal under enforcement | **always denied** (no resolvable session) | allowed when provisioned + IdP-authenticated |
-| Upstream `sid` | carried, never consumed | federated into a Security session on first sight |
-| Session lookup | internal id only | internal id **or** `externalRef` (additive) |
-| Replayed `sid` after revocation | n/a | **refused** — revocation holds |
-| `sid` bound to another principal | n/a | **refused** — fixation defence |
-| Kratos `session_id` claim | silently dropped | honoured |
-| `EvaluateAccess` | — | **unchanged** |
+| Aspect                            | Before P2.0.3                             | After P2.0.3                                     |
+| --------------------------------- | ----------------------------------------- | ------------------------------------------------ |
+| Human principal under enforcement | **always denied** (no resolvable session) | allowed when provisioned + IdP-authenticated     |
+| Upstream `sid`                    | carried, never consumed                   | federated into a Security session on first sight |
+| Session lookup                    | internal id only                          | internal id **or** `externalRef` (additive)      |
+| Replayed `sid` after revocation   | n/a                                       | **refused** — revocation holds                   |
+| `sid` bound to another principal  | n/a                                       | **refused** — fixation defence                   |
+| Kratos `session_id` claim         | silently dropped                          | honoured                                         |
+| `EvaluateAccess`                  | —                                         | **unchanged**                                    |
 
 Boundary check still **0 violations (1256 modules)**. No ownership moved; ADR-0023 unchanged.
 
@@ -166,16 +165,16 @@ sequenceDiagram
 
 ### ✅ Offline-verified (executed in this environment)
 
-| Gate | Result |
-| ---- | ------ |
-| Typecheck (turbo, all) | **72/72 pass** |
-| Tests (turbo, all) | **72/72 tasks pass** — runtime **119** (was 113, **+6**), http **14** (was 12, **+2**) |
-| Architecture (dependency-cruiser) | **0 violations** (1256 modules, 5204 deps) |
-| Governance fitness | **0 blocking, 0 warnings** (FF-API-01 additive-only; FF-EVT-01 no event removed; FF-DEP-01 no new deps) |
-| Duplication (jscpd) | **2.27 %** (< 3.2 % budget; down from 2.28 %) |
-| Lint (security / http / runtime) | **pass** |
-| Prisma schema validation | **valid** (`prisma validate`); client regenerated |
-| Security audit (`--prod --audit-level=high`) | **exit 0** (2 moderate, below threshold) |
+| Gate                                         | Result                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Typecheck (turbo, all)                       | **72/72 pass**                                                                                          |
+| Tests (turbo, all)                           | **72/72 tasks pass** — runtime **119** (was 113, **+6**), http **14** (was 12, **+2**)                  |
+| Architecture (dependency-cruiser)            | **0 violations** (1256 modules, 5204 deps)                                                              |
+| Governance fitness                           | **0 blocking, 0 warnings** (FF-API-01 additive-only; FF-EVT-01 no event removed; FF-DEP-01 no new deps) |
+| Duplication (jscpd)                          | **2.27 %** (< 3.2 % budget; down from 2.28 %)                                                           |
+| Lint (security / http / runtime)             | **pass**                                                                                                |
+| Prisma schema validation                     | **valid** (`prisma validate`); client regenerated                                                       |
+| Security audit (`--prod --audit-level=high`) | **exit 0** (2 moderate, below threshold)                                                                |
 
 **No new events, no new endpoints, no new dependencies, no new bounded context.** Federation reuses
 `security.session.established`.
@@ -186,7 +185,7 @@ sequenceDiagram
 `EvaluateAccess` chain, using the same runtime wiring the api process builds:
 
 1. **A human carrying only a Kratos `sid` is ALLOWED**, and the mirror is established bound to that `sid`.
-   *This is the blocker closure.*
+   _This is the blocker closure._
 2. **The control:** the same request through a guard with **no** federator still fails closed with
    `no valid session` — i.e. federation is demonstrably what closes the gap, not an incidental change.
 3. **Idempotent:** three requests → exactly one mirror, one establishment.
@@ -215,22 +214,22 @@ Every decision executes the real use-cases and the real `ZeroTrustEvaluator` —
 **Upstream-driven mirror revocation.** When a Kratos session ends early (logout, admin revocation), the
 mirror currently remains valid until its TTL expires or it is revoked through Security.
 
-- *Why it cannot be completed offline:* it requires Kratos to **emit** a session-ended signal. That is
+- _Why it cannot be completed offline:_ it requires Kratos to **emit** a session-ended signal. That is
   Kratos configuration (a webhook/event target on a running instance), not repository code — there is no
   message for a consumer to consume until the IdP is configured to send one.
-- *Files inspected:* `packages/auth/src/kratos.ts` (whole file — exposes whoami, identity lookup, and
+- _Files inspected:_ `packages/auth/src/kratos.ts` (whole file — exposes whoami, identity lookup, and
   `revokeSessions`; **no** inbound session-ended surface), `apps/runtime/src/security/ory-adapters.ts`,
   `apps/runtime/src/security/security-provisioning.consumers.ts`, the Security consumer set, and
   `services/security/src/application/session.use-cases.ts`.
-- *Evidence:* the only session synchronisation that exists flows **Security → Kratos** (`RevokeAllSessions`
+- _Evidence:_ the only session synchronisation that exists flows **Security → Kratos** (`RevokeAllSessions`
   publishes a revocation fact keyed by `subjectRef`, `session.use-cases.ts:129-137`). There is no inbound
   session event, consumer, adapter, controller, module, config key, or deployment manifest for one — the
   direction was designed one-way.
-- *Exact live dependency:* a running Ory Kratos with a webhook configured on session revocation/logout.
-- *Verification procedure (staging):* configure the Kratos webhook → log in → confirm a mirror exists →
+- _Exact live dependency:_ a running Ory Kratos with a webhook configured on session revocation/logout.
+- _Verification procedure (staging):_ configure the Kratos webhook → log in → confirm a mirror exists →
   log out via Kratos → assert the mirror transitions to `revoked` and the next request 403s **before** the
   TTL would have expired.
-- *Current risk, stated plainly:* bounded by `SECURITY_SESSION_MIRROR_TTL_SECONDS`. Set it to the shortest
+- _Current risk, stated plainly:_ bounded by `SECURITY_SESSION_MIRROR_TTL_SECONDS`. Set it to the shortest
   tolerable window. Revocation through Security (`RevokeSession` / `RevokeAllSessions`) is immediate and is
   offline-verified by test 4 above.
 

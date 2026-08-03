@@ -18,7 +18,7 @@ producing this. Every fact below was re-verified directly against the repository
 §1–§9 was correct when written; this addendum updates only the specific facts that changed
 because one new commit landed on `main` since V2 was authored.
 
-**What happened:** a separate, isolated task (explicitly scoped as *not* part of Repository
+**What happened:** a separate, isolated task (explicitly scoped as _not_ part of Repository
 History Recovery) found and fixed a reproducibility defect in Sprint A0's frozen `pnpm-lock.yaml`
 — `packages/messaging` and `packages/kafka` both declare `@platform/repository: workspace:*` in
 their `package.json`, but the lockfile's importer entries for those two packages omitted it,
@@ -48,7 +48,7 @@ synchronization gap between two already-clean packages, nothing a milestone in �
 stake in.
 
 **Why milestone ordering is unaffected:** every milestone's dependency edges (§4's graph) and
-sequencing (§5's ordered list) are expressed in terms of *packages* and *tiers*, not raw commit
+sequencing (§5's ordered list) are expressed in terms of _packages_ and _tiers_, not raw commit
 hashes — no step in §5 refers to `830138a` or any other commit hash as a precondition. `kafka` and
 `messaging` remain exactly where they were, in Tier −1, needing no milestone commit. The repair
 commit sits chronologically before Milestone 1 (Tier 9, per §5 step 1) and structurally outside
@@ -67,7 +67,7 @@ Full detail: `REPOSITORY_HISTORY_RECOVERY_BASELINE_UPDATE.md` (repo root, alongs
 
 **Addendum on top of §0a and the original K2 row, written before any K2 commit was made** — the
 K1→K2 handoff's own scope-verification step (per `RECOVERY_IMPLEMENTATION_METHODOLOGY.md`) found
-that the original K2 row's package-level assignment, while technically correct at the *package*
+that the original K2 row's package-level assignment, while technically correct at the _package_
 granularity (`packages/db` and `packages/domain-events` do each "originate" — first get committed
 — at K2, same as every other Tier 0 package), was being read as "commit the entire current dirty
 diff of both packages at K2." That is wrong and was caught before any code was touched.
@@ -109,7 +109,7 @@ diff of both packages at K2." That is wrong and was caught before any code was t
 
 **Why this doesn't change §2's package-level counts:** `packages/db` and `packages/domain-events`
 still originate — first appear in committed history — at K2. Nothing here removes them from Tier 0
-or reassigns their *origin*. What changes is what K2's own commit actually contains versus what
+or reassigns their _origin_. What changes is what K2's own commit actually contains versus what
 each later tier commits as its own patch on the same physical package — the same "later tiers
 patch, they don't re-originate" principle §3 already applies to `services/orders` (patched by A1)
 and `apps/runtime` (patched by P3/P4). `packages/db` simply has far more patches than those two
@@ -127,14 +127,14 @@ diff or silently narrow scope without recording why.
 `RECOVERY_DOCUMENT_CORRECTIONS.md` found seven discrepancies across the three prior documents. All
 seven are re-verified true in this pass and are folded into this document:
 
-| # | What was wrong | Corrected here |
-|---|---|---|
-| 1 | Commit inventory listed 19 commits, omitting `ed3654d` (true root) and undercounting | §1 lists all 21 |
-| 2 | `sprint-a0-complete` tag shown as if on `HEAD` | §1 shows it on `2dc8e0b`, one commit before `HEAD` |
-| 3–4 | `.husky/pre-commit`/`.husky/commit-msg` claimed to have zero commit history, ever | §1 and §5 show both tracked since `ed3654d` (Sprint 0.2); only the governance-invoking second line is uncommitted |
-| 5 | `packages/tracking/src/` claimed 8 subdirectories, 5 untracked | §3's K7 lists all 13, all untracked, all now assigned (12 to K7, 1 to E2) |
-| 6 | Workspace package count claimed 79 (20 clean / 59 dirty) | §2 shows 80 (20 clean / 60 dirty) — `scripts/governance` itself was omitted |
-| 7 | "65 uncommitted docs" undercounted `docs/implementation/` | §0 below: ~75 of 107 |
+| #   | What was wrong                                                                       | Corrected here                                                                                                    |
+| --- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | Commit inventory listed 19 commits, omitting `ed3654d` (true root) and undercounting | §1 lists all 21                                                                                                   |
+| 2   | `sprint-a0-complete` tag shown as if on `HEAD`                                       | §1 shows it on `2dc8e0b`, one commit before `HEAD`                                                                |
+| 3–4 | `.husky/pre-commit`/`.husky/commit-msg` claimed to have zero commit history, ever    | §1 and §5 show both tracked since `ed3654d` (Sprint 0.2); only the governance-invoking second line is uncommitted |
+| 5   | `packages/tracking/src/` claimed 8 subdirectories, 5 untracked                       | §3's K7 lists all 13, all untracked, all now assigned (12 to K7, 1 to E2)                                         |
+| 6   | Workspace package count claimed 79 (20 clean / 59 dirty)                             | §2 shows 80 (20 clean / 60 dirty) — `scripts/governance` itself was omitted                                       |
+| 7   | "65 uncommitted docs" undercounted `docs/implementation/`                            | §0 below: ~75 of 107                                                                                              |
 
 One additional gap, not in the original seven but found by the same class of check (a package named in
 its own evidence doc but never listed in any tier's package column), is also fixed here: **`services/platform-console`**
@@ -235,77 +235,77 @@ depends on them, they depend on nothing.
 
 ### Tier 0 — Shared kernel extensions
 
-| # | Group | Packages | Evidence |
-|---|---|---|---|
-| K1 | Repository/Types kernel refinement (`CursorPage` moved `@platform/repository` → `@platform/types`) | `packages/repository`, `packages/types` | `SPRINT_7_0_COMMERCE_FOUNDATION_REPORT.md` |
-| K2 | Persistence/eventing base extensions — **narrowed by §0b**: only the generic, context-free surface of `packages/db` (the `Prisma` type re-export in `src/index.ts`) and all of `packages/domain-events` (`JsonEventSerializer` + its export). Every per-context `.prisma` schema file, every context-named migration folder, each tier's own entry in `main.prisma`'s `schemas` array, `PrismaAuditTrail`, and the `package.json`/seed-script wiring to `apps/runtime` are **not** K2 — each is a later tier's own patch on `packages/db`, per §3a's map. | `packages/db` (narrowed), `packages/domain-events` | `packages/domain-events`: no dedicated evidence doc found (§0b, flagged gap, not fabricated). `packages/db`'s narrowed surface: none found either — see §0b. |
-| K3 | Cross-cutting infra (OTel, secrets/KMS, Ory Kratos/Keto, HTTP routing, health, Temporal) | `packages/observability`, `packages/secrets`, `packages/auth`, `packages/http`, `packages/health`, `packages/temporal` | `P2_0_ENTERPRISE_SECURITY_REPORT.md`, `P2_0_1_RUNTIME_ACTIVATION_REPORT.md` |
-| K4 | Control-plane kernel (Registry Engine, Entitlement Guard) | `packages/registry`, `packages/entitlement` | `P1_1_ENTERPRISE_CONTROL_PLANE_REPORT.md`, `P1_2_ENTITLEMENT_ENFORCEMENT_REPORT.md`, `P1_2_1_ENTITLEMENT_HARDENING_REPORT.md` |
-| K5 | Engine Kernel (Expression/Rules — ADR-0053 first consumer) | `packages/expression`, `packages/rules` | `SPRINT_6_4_COMPUTED_ATTRIBUTES_REPORT.md` |
-| K6 | Usage metering kernel | `packages/usage` | `SPRINT_5_5_SAAS_FOUNDATION_REPORT.md` |
-| K7 | Tracking package extension — **corrected scope**: `packages/tracking/src/` has 13 subdirectories, all untracked. K7 owns **12** of them: `collector/`, `runtime/`, `definitions/`, `delivery/`, `envelope/` (named in the original plan) plus `execution/`, `ids/`, `inspector/`, `intelligence/`, `pipeline/`, `queue/`, `replay/` (previously unassigned — their content, pipeline stages/dedup/replay/event-diff/executor, is the same M1–M6 runtime work `P5_M6_TRACKING_RUNTIME_COMPLETION_REPORT.md` documents at length). `browser/` (the 13th) is **not** K7 — it belongs to E2. | `packages/tracking` (extends Sprint-0.1 clean base) | `P5_M6_TRACKING_RUNTIME_COMPLETION_REPORT.md`, `M7_BROWSER_SDK_COMPLETION_REPORT.md` |
+| #   | Group                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Packages                                                                                                               | Evidence                                                                                                                                                     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| K1  | Repository/Types kernel refinement (`CursorPage` moved `@platform/repository` → `@platform/types`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `packages/repository`, `packages/types`                                                                                | `SPRINT_7_0_COMMERCE_FOUNDATION_REPORT.md`                                                                                                                   |
+| K2  | Persistence/eventing base extensions — **narrowed by §0b**: only the generic, context-free surface of `packages/db` (the `Prisma` type re-export in `src/index.ts`) and all of `packages/domain-events` (`JsonEventSerializer` + its export). Every per-context `.prisma` schema file, every context-named migration folder, each tier's own entry in `main.prisma`'s `schemas` array, `PrismaAuditTrail`, and the `package.json`/seed-script wiring to `apps/runtime` are **not** K2 — each is a later tier's own patch on `packages/db`, per §3a's map.                                | `packages/db` (narrowed), `packages/domain-events`                                                                     | `packages/domain-events`: no dedicated evidence doc found (§0b, flagged gap, not fabricated). `packages/db`'s narrowed surface: none found either — see §0b. |
+| K3  | Cross-cutting infra (OTel, secrets/KMS, Ory Kratos/Keto, HTTP routing, health, Temporal)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `packages/observability`, `packages/secrets`, `packages/auth`, `packages/http`, `packages/health`, `packages/temporal` | `P2_0_ENTERPRISE_SECURITY_REPORT.md`, `P2_0_1_RUNTIME_ACTIVATION_REPORT.md`                                                                                  |
+| K4  | Control-plane kernel (Registry Engine, Entitlement Guard)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `packages/registry`, `packages/entitlement`                                                                            | `P1_1_ENTERPRISE_CONTROL_PLANE_REPORT.md`, `P1_2_ENTITLEMENT_ENFORCEMENT_REPORT.md`, `P1_2_1_ENTITLEMENT_HARDENING_REPORT.md`                                |
+| K5  | Engine Kernel (Expression/Rules — ADR-0053 first consumer)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `packages/expression`, `packages/rules`                                                                                | `SPRINT_6_4_COMPUTED_ATTRIBUTES_REPORT.md`                                                                                                                   |
+| K6  | Usage metering kernel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `packages/usage`                                                                                                       | `SPRINT_5_5_SAAS_FOUNDATION_REPORT.md`                                                                                                                       |
+| K7  | Tracking package extension — **corrected scope**: `packages/tracking/src/` has 13 subdirectories, all untracked. K7 owns **12** of them: `collector/`, `runtime/`, `definitions/`, `delivery/`, `envelope/` (named in the original plan) plus `execution/`, `ids/`, `inspector/`, `intelligence/`, `pipeline/`, `queue/`, `replay/` (previously unassigned — their content, pipeline stages/dedup/replay/event-diff/executor, is the same M1–M6 runtime work `P5_M6_TRACKING_RUNTIME_COMPLETION_REPORT.md` documents at length). `browser/` (the 13th) is **not** K7 — it belongs to E2. | `packages/tracking` (extends Sprint-0.1 clean base)                                                                    | `P5_M6_TRACKING_RUNTIME_COMPLETION_REPORT.md`, `M7_BROWSER_SDK_COMPLETION_REPORT.md`                                                                         |
 
 ### Tier 1 — Finance & Analytics
 
-| # | Group | Packages | Depends on | Evidence |
-|---|---|---|---|---|
-| T1 | Finance platform (ledger, COGS engine) | `services/finance` | K1–K2 | `SPRINT_3_1_FINANCE_PLATFORM_DESIGN.md`, `SPRINT_3_1_FINANCE_PLATFORM_IMPLEMENTATION_REPORT.md` |
-| T2 | Analytics semantic layer (Finance-KPI catalog) | `services/analytics` | K1–K2, T1 | `SPRINT_3_2_ANALYTICS_CORE_ENGINE_IMPLEMENTATION_REPORT.md` |
+| #   | Group                                          | Packages             | Depends on | Evidence                                                                                        |
+| --- | ---------------------------------------------- | -------------------- | ---------- | ----------------------------------------------------------------------------------------------- |
+| T1  | Finance platform (ledger, COGS engine)         | `services/finance`   | K1–K2      | `SPRINT_3_1_FINANCE_PLATFORM_DESIGN.md`, `SPRINT_3_1_FINANCE_PLATFORM_IMPLEMENTATION_REPORT.md` |
+| T2  | Analytics semantic layer (Finance-KPI catalog) | `services/analytics` | K1–K2, T1  | `SPRINT_3_2_ANALYTICS_CORE_ENGINE_IMPLEMENTATION_REPORT.md`                                     |
 
 ### Tier 2 — Commerce Core v2 (independent of each other; only depend on Tier 0)
 
-| # | Group | Package | Evidence |
-|---|---|---|---|
-| C1 | Identity Core v2 | `services/identity` | `SPRINT_4_1_IDENTITY_CORE_REPORT.md` |
-| C2 | Catalog Core v2 | `services/catalog` | `SPRINT_4_2_CATALOG_CORE_REPORT.md` (see V1 §6 for the flagged catalog-doc-overlap caveat, unresolved, carried forward) |
-| C3 | Inventory Core v2 | `services/inventory` | `SPRINT_4_3_INVENTORY_CORE_REPORT.md` |
-| C4 | Pricing Core v2 | `services/pricing` | `SPRINT_4_4_PRICING_CORE_REPORT.md` |
-| C5 | Cart Core v2 | `services/cart` | `SPRINT_4_5_CART_CORE_REPORT.md` |
-| C6 | Checkout Core v2 | `services/checkout` | `SPRINT_4_6_CHECKOUT_CORE_REPORT.md` |
-| C7 | Orders Core v2 / Checkout Lifecycle | `services/orders` | `SPRINT_4_7_ORDERS_CORE_REPORT.md` |
-| C8 | Payments Core v2 | `services/payments` | `SPRINT_4_8_PAYMENTS_CORE_REPORT.md` |
-| C9 | Fulfillment Core | `services/fulfillment` | `SPRINT_4_9_FULFILLMENT_CORE_REPORT.md` |
-| C10 | Shipping Core | `services/shipping` (+ `shipping.prisma`, `shipping_core_sprint410` migration per §3a) — **also owns a new, additive migration reintroducing the deferred Sprint A0 Shipment/A8 idempotency-key step (§0b/§8); do not edit the frozen `20260726000000_sprint_a0_preconditions` migration** | `SPRINT_4_10_SHIPPING_CORE_REPORT.md` |
-| C11 | Returns Core | `services/returns` | `SPRINT_4_11_RETURNS_CORE_REPORT.md` |
-| C12 | Notifications Core | `services/notifications` | `SPRINT_4_12_NOTIFICATIONS_CORE_REPORT.md` |
+| #   | Group                               | Package                                                                                                                                                                                                                                                                                    | Evidence                                                                                                                |
+| --- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| C1  | Identity Core v2                    | `services/identity`                                                                                                                                                                                                                                                                        | `SPRINT_4_1_IDENTITY_CORE_REPORT.md`                                                                                    |
+| C2  | Catalog Core v2                     | `services/catalog`                                                                                                                                                                                                                                                                         | `SPRINT_4_2_CATALOG_CORE_REPORT.md` (see V1 §6 for the flagged catalog-doc-overlap caveat, unresolved, carried forward) |
+| C3  | Inventory Core v2                   | `services/inventory`                                                                                                                                                                                                                                                                       | `SPRINT_4_3_INVENTORY_CORE_REPORT.md`                                                                                   |
+| C4  | Pricing Core v2                     | `services/pricing`                                                                                                                                                                                                                                                                         | `SPRINT_4_4_PRICING_CORE_REPORT.md`                                                                                     |
+| C5  | Cart Core v2                        | `services/cart`                                                                                                                                                                                                                                                                            | `SPRINT_4_5_CART_CORE_REPORT.md`                                                                                        |
+| C6  | Checkout Core v2                    | `services/checkout`                                                                                                                                                                                                                                                                        | `SPRINT_4_6_CHECKOUT_CORE_REPORT.md`                                                                                    |
+| C7  | Orders Core v2 / Checkout Lifecycle | `services/orders`                                                                                                                                                                                                                                                                          | `SPRINT_4_7_ORDERS_CORE_REPORT.md`                                                                                      |
+| C8  | Payments Core v2                    | `services/payments`                                                                                                                                                                                                                                                                        | `SPRINT_4_8_PAYMENTS_CORE_REPORT.md`                                                                                    |
+| C9  | Fulfillment Core                    | `services/fulfillment`                                                                                                                                                                                                                                                                     | `SPRINT_4_9_FULFILLMENT_CORE_REPORT.md`                                                                                 |
+| C10 | Shipping Core                       | `services/shipping` (+ `shipping.prisma`, `shipping_core_sprint410` migration per §3a) — **also owns a new, additive migration reintroducing the deferred Sprint A0 Shipment/A8 idempotency-key step (§0b/§8); do not edit the frozen `20260726000000_sprint_a0_preconditions` migration** | `SPRINT_4_10_SHIPPING_CORE_REPORT.md`                                                                                   |
+| C11 | Returns Core                        | `services/returns`                                                                                                                                                                                                                                                                         | `SPRINT_4_11_RETURNS_CORE_REPORT.md`                                                                                    |
+| C12 | Notifications Core                  | `services/notifications`                                                                                                                                                                                                                                                                   | `SPRINT_4_12_NOTIFICATIONS_CORE_REPORT.md`                                                                              |
 
 ### Tier 3 — Growth / Experience platforms
 
-| # | Group | Packages | Depends on | Evidence |
-|---|---|---|---|---|
-| G1 | Commerce Growth | `services/promotions`, `services/coupons`, `services/loyalty`, `services/wishlist` | Tier 0; reads Pricing (C4)/Orders (C7) by bare id | `SPRINT_5_1_COMMERCE_GROWTH_REPORT.md` |
-| G2 | Customer Experience | `services/reviews`, `services/search`, `services/recommendations` | Tier 0; Reviews verifies purchase via Orders (C7) | `SPRINT_5_2_CUSTOMER_EXPERIENCE_REPORT.md` |
-| G3 | Platform Intelligence & Ops | `services/reporting`, `services/feature-flags` (the service), `services/experimentation`, `services/automation` | Tier 0, T2 | `SPRINT_5_3_PLATFORM_INTELLIGENCE_REPORT.md` |
-| G4 | Experience Platform | `services/content`, `services/localization`, `services/seo`, `services/components`, `services/theme`, `services/experience`, `services/pages`, `services/media` | Tier 0 | `SPRINT_5_4_EXPERIENCE_PLATFORM_REPORT.md` |
-| G5 | SaaS Foundation + refinements — **corrected**: `services/platform-console` (Sprint 5.6, ADR-0018 addendum-2 §J, Lumo-internal platform-KPI read-model) added; was previously unassigned despite being named in its own evidence doc | `services/tenancy`, `services/licensing`, `services/platform-console`, `packages/usage` (K6) | Tier 0, K6 | `SPRINT_5_5_SAAS_FOUNDATION_REPORT.md`, `SPRINT_5_6_SAAS_REFINEMENTS_REPORT.md` (§7 names `@platform/platform-console` directly) |
+| #   | Group                                                                                                                                                                                                                               | Packages                                                                                                                                                        | Depends on                                        | Evidence                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| G1  | Commerce Growth                                                                                                                                                                                                                     | `services/promotions`, `services/coupons`, `services/loyalty`, `services/wishlist`                                                                              | Tier 0; reads Pricing (C4)/Orders (C7) by bare id | `SPRINT_5_1_COMMERCE_GROWTH_REPORT.md`                                                                                           |
+| G2  | Customer Experience                                                                                                                                                                                                                 | `services/reviews`, `services/search`, `services/recommendations`                                                                                               | Tier 0; Reviews verifies purchase via Orders (C7) | `SPRINT_5_2_CUSTOMER_EXPERIENCE_REPORT.md`                                                                                       |
+| G3  | Platform Intelligence & Ops                                                                                                                                                                                                         | `services/reporting`, `services/feature-flags` (the service), `services/experimentation`, `services/automation`                                                 | Tier 0, T2                                        | `SPRINT_5_3_PLATFORM_INTELLIGENCE_REPORT.md`                                                                                     |
+| G4  | Experience Platform                                                                                                                                                                                                                 | `services/content`, `services/localization`, `services/seo`, `services/components`, `services/theme`, `services/experience`, `services/pages`, `services/media` | Tier 0                                            | `SPRINT_5_4_EXPERIENCE_PLATFORM_REPORT.md`                                                                                       |
+| G5  | SaaS Foundation + refinements — **corrected**: `services/platform-console` (Sprint 5.6, ADR-0018 addendum-2 §J, Lumo-internal platform-KPI read-model) added; was previously unassigned despite being named in its own evidence doc | `services/tenancy`, `services/licensing`, `services/platform-console`, `packages/usage` (K6)                                                                    | Tier 0, K6                                        | `SPRINT_5_5_SAAS_FOUNDATION_REPORT.md`, `SPRINT_5_6_SAAS_REFINEMENTS_REPORT.md` (§7 names `@platform/platform-console` directly) |
 
 ### Tier 4 — Control Plane & Security
 
-| # | Group | Packages | Depends on | Evidence |
-|---|---|---|---|---|
-| P1 | Feature Registry / Control Plane | `services/feature-registry`, K4 | K4 | `P1_1_ENTERPRISE_CONTROL_PLANE_REPORT.md` and hardening/finalization/production-wiring follow-ups |
-| P2 | Security Platform | `services/security`, K3 | Tier 0, P1 | `P2_0_ENTERPRISE_SECURITY_REPORT.md` |
-| P3 | Runtime Security wiring | `apps/runtime` (partial) | P2 | `P2_0_2_RUNTIME_SECURITY_REPORT.md` |
-| P4 | Session Federation | `apps/runtime` (partial) | P2, P3 | `P2_0_3_SESSION_FEDERATION_REPORT.md` |
+| #   | Group                            | Packages                        | Depends on | Evidence                                                                                          |
+| --- | -------------------------------- | ------------------------------- | ---------- | ------------------------------------------------------------------------------------------------- |
+| P1  | Feature Registry / Control Plane | `services/feature-registry`, K4 | K4         | `P1_1_ENTERPRISE_CONTROL_PLANE_REPORT.md` and hardening/finalization/production-wiring follow-ups |
+| P2  | Security Platform                | `services/security`, K3         | Tier 0, P1 | `P2_0_ENTERPRISE_SECURITY_REPORT.md`                                                              |
+| P3  | Runtime Security wiring          | `apps/runtime` (partial)        | P2         | `P2_0_2_RUNTIME_SECURITY_REPORT.md`                                                               |
+| P4  | Session Federation               | `apps/runtime` (partial)        | P2, P3     | `P2_0_3_SESSION_FEDERATION_REPORT.md`                                                             |
 
 ### Tier 5 — Customer-360 family
 
-| # | Group | Packages | Depends on | Evidence |
-|---|---|---|---|---|
-| N1 | Customer Profile | `services/customer-360` (base) | Tier 0 | `SPRINT_6_2_CUSTOMER_PROFILE_REPORT.md` |
-| N2 | Session Stitching | `services/customer-360` (ext.) | N1 | `SPRINT_6_3_SESSION_STITCHING_REPORT.md` |
-| N3 | Computed Attributes (+ hardening) | `services/customer-360` (ext.), K5 | N1, K5 | `SPRINT_6_4_COMPUTED_ATTRIBUTES_REPORT.md`, `SPRINT_6_4_1_HARDENING_REPORT.md` |
-| N4 | Segmentation | `services/customer-360` (ext.) | N1–N3 | `SPRINT_6_5_SEGMENTATION_REPORT.md` |
+| #   | Group                             | Packages                           | Depends on | Evidence                                                                       |
+| --- | --------------------------------- | ---------------------------------- | ---------- | ------------------------------------------------------------------------------ |
+| N1  | Customer Profile                  | `services/customer-360` (base)     | Tier 0     | `SPRINT_6_2_CUSTOMER_PROFILE_REPORT.md`                                        |
+| N2  | Session Stitching                 | `services/customer-360` (ext.)     | N1         | `SPRINT_6_3_SESSION_STITCHING_REPORT.md`                                       |
+| N3  | Computed Attributes (+ hardening) | `services/customer-360` (ext.), K5 | N1, K5     | `SPRINT_6_4_COMPUTED_ATTRIBUTES_REPORT.md`, `SPRINT_6_4_1_HARDENING_REPORT.md` |
+| N4  | Segmentation                      | `services/customer-360` (ext.)     | N1–N3      | `SPRINT_6_5_SEGMENTATION_REPORT.md`                                            |
 
 (One package, `services/customer-360`, four logical sub-deliveries — per the `f1336a5` precedent
 likely one combined commit; verify file-level separability at execution time.)
 
 ### Tier 6 — Event & Tracking Platform
 
-| # | Group | Packages | Depends on | Evidence |
-|---|---|---|---|---|
-| E1 | Tracking runtime foundation + collector (M6) | `apps/collector` (new app), K7 | K7 | `P5_M6_TRACKING_RUNTIME_COMPLETION_REPORT.md` |
-| E2 | Browser SDK (M7) | `packages/tracking/src/browser/` (the 13th, previously-unassigned subdirectory), likely `apps/storefront` | E1 | `M7_BROWSER_SDK_COMPLETION_REPORT.md` |
+| #   | Group                                        | Packages                                                                                                  | Depends on | Evidence                                      |
+| --- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------- | --------------------------------------------- |
+| E1  | Tracking runtime foundation + collector (M6) | `apps/collector` (new app), K7                                                                            | K7         | `P5_M6_TRACKING_RUNTIME_COMPLETION_REPORT.md` |
+| E2  | Browser SDK (M7)                             | `packages/tracking/src/browser/` (the 13th, previously-unassigned subdirectory), likely `apps/storefront` | E1         | `M7_BROWSER_SDK_COMPLETION_REPORT.md`         |
 
 ### GOV — Governance Suite (NEW milestone; absent from V1, added here)
 
@@ -316,9 +316,9 @@ narration) that only exist starting at specific later tiers — see `GOVERNANCE_
 §1–§3 for the full per-check dependency table. That document's Final Verdict (reconfirmed in this pass
 against the live `run.mjs` source, §0 above) is the placement basis used here.
 
-| # | Group | Packages | Depends on | Evidence |
-|---|---|---|---|---|
-| GOV | Governance Suite: `scripts/governance/**` (19 fitness-function checks, ~750 lines across `run.mjs`/`lib.mjs`/`api-surface.mjs`/`layer-cycles.mjs`), the second line of `.husky/pre-commit` (`node scripts/governance/run.mjs` — the base `lint-staged`-only line is **already committed since `ed3654d`/Sprint 0.2** and is *not* part of this milestone), `docs/governance/*.md` (6 required docs), `scripts/governance/baseline/{public-api,dependencies,events}.json` (must be freshly generated at this exact point in the sequence, not reused from today's mid-sequence snapshot), `scripts/governance`'s own `package.json`/workspace membership | `scripts/governance` (the workspace package itself; the 80th, previously uncounted package — see §2) | **K2** (vacuous-safe if absent), **K4** (`FF-ENT-01`/ADR-0029-30), **K7** (`FF-ARCH-09`/`FF-TRACK-01`/`FF-ARCH-16`), **P1** (`FF-FR-01`/ADR-0028), **E1** (`FF-ARCH-09`/`FF-TRACK-01`), **E2** (`FF-TRACK-01`'s comment narrates M7 as complete, confirmed fact — the binding, latest constraint) | `GOVERNANCE_HISTORY_RECOVERY_ANALYSIS.md`, `GOVERNANCE_POSITION_IN_HISTORY.md` (both, corrected in place) |
+| #   | Group                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Packages                                                                                             | Depends on                                                                                                                                                                                                                                                                                        | Evidence                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| GOV | Governance Suite: `scripts/governance/**` (19 fitness-function checks, ~750 lines across `run.mjs`/`lib.mjs`/`api-surface.mjs`/`layer-cycles.mjs`), the second line of `.husky/pre-commit` (`node scripts/governance/run.mjs` — the base `lint-staged`-only line is **already committed since `ed3654d`/Sprint 0.2** and is _not_ part of this milestone), `docs/governance/*.md` (6 required docs), `scripts/governance/baseline/{public-api,dependencies,events}.json` (must be freshly generated at this exact point in the sequence, not reused from today's mid-sequence snapshot), `scripts/governance`'s own `package.json`/workspace membership | `scripts/governance` (the workspace package itself; the 80th, previously uncounted package — see §2) | **K2** (vacuous-safe if absent), **K4** (`FF-ENT-01`/ADR-0029-30), **K7** (`FF-ARCH-09`/`FF-TRACK-01`/`FF-ARCH-16`), **P1** (`FF-FR-01`/ADR-0028), **E1** (`FF-ARCH-09`/`FF-TRACK-01`), **E2** (`FF-TRACK-01`'s comment narrates M7 as complete, confirmed fact — the binding, latest constraint) | `GOVERNANCE_HISTORY_RECOVERY_ANALYSIS.md`, `GOVERNANCE_POSITION_IN_HISTORY.md` (both, corrected in place) |
 
 Positioned **after E2, before R1** — the earliest point at which every named dependency exists and the
 script's own committed text would not assert facts that are false at that point in the reconstructed
@@ -328,23 +328,23 @@ consistent with the dependency graph (§4 below) — neither is dictated by it, 
 
 ### Tier 7 — Runtime Platform & Purchase Saga (now gated by GOV, not just composing Tiers 2–6)
 
-| # | Group | Packages | Depends on | Evidence |
-|---|---|---|---|---|
-| R1 | Runtime platform wiring | `apps/runtime` (bulk: `module.ts`, `modules/`, `platform.ts`, `jobs.ts`, `diagnostics.ts`, `metrics.ts`, `shutdown.ts`, `seed.ts`, `telemetry.ts`, `health-server.ts`) | All of Tiers 2–6, **GOV** | `SPRINT_8_RUNTIME_PLATFORM_REPORT.md`, `SPRINT_8_1_PLATFORM_COMPLETION_REPORT.md` |
-| R2 | Purchase Saga (Temporal workflow) | `apps/runtime/src/purchase/`, `apps/runtime/src/purchase-saga-activities.ts` (+ test), K3 | C5–C8, K3, **GOV** | No dedicated `SPRINT_*_REPORT.md` found — unresolved gap, carried forward from V1 §6 |
-| R3 | Operational Hardening | scripts/docs + scattered `apps/runtime` hooks | R1, **GOV** | `SPRINT_9_OPERATIONAL_HARDENING_REPORT.md` |
+| #   | Group                             | Packages                                                                                                                                                               | Depends on                | Evidence                                                                             |
+| --- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------ |
+| R1  | Runtime platform wiring           | `apps/runtime` (bulk: `module.ts`, `modules/`, `platform.ts`, `jobs.ts`, `diagnostics.ts`, `metrics.ts`, `shutdown.ts`, `seed.ts`, `telemetry.ts`, `health-server.ts`) | All of Tiers 2–6, **GOV** | `SPRINT_8_RUNTIME_PLATFORM_REPORT.md`, `SPRINT_8_1_PLATFORM_COMPLETION_REPORT.md`    |
+| R2  | Purchase Saga (Temporal workflow) | `apps/runtime/src/purchase/`, `apps/runtime/src/purchase-saga-activities.ts` (+ test), K3                                                                              | C5–C8, K3, **GOV**        | No dedicated `SPRINT_*_REPORT.md` found — unresolved gap, carried forward from V1 §6 |
+| R3  | Operational Hardening             | scripts/docs + scattered `apps/runtime` hooks                                                                                                                          | R1, **GOV**               | `SPRINT_9_OPERATIONAL_HARDENING_REPORT.md`                                           |
 
 ### Tier 8 — Admin HTTP surface
 
-| # | Group | Packages | Depends on | Evidence |
-|---|---|---|---|---|
+| #   | Group                                                         | Packages     | Depends on                | Evidence                                                                                                                                                |
+| --- | ------------------------------------------------------------- | ------------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A1g | Admin HTTP + facade wiring (~30 contexts' routes/controllers) | `apps/admin` | All of Tiers 1–6, **GOV** | Originally squashed into `f1336a5` at 84 lines; +530-line delta spans many later sprints, no single owning doc (unresolved, carried forward from V1 §6) |
 
 ### Tier 10 — This session
 
-| # | Group | Packages | Depends on | Evidence |
-|---|---|---|---|---|
-| A1 | Sprint A1 — Payment Truth Foundation | `services/orders` (patch on C7), `apps/admin` (patch on A1g) | C7, A1g | `docs/implementation/SPRINT_A1_REPORT.md` |
+| #   | Group                                | Packages                                                     | Depends on | Evidence                                  |
+| --- | ------------------------------------ | ------------------------------------------------------------ | ---------- | ----------------------------------------- |
+| A1  | Sprint A1 — Payment Truth Foundation | `services/orders` (patch on C7), `apps/admin` (patch on A1g) | C7, A1g    | `docs/implementation/SPRINT_A1_REPORT.md` |
 
 ### Package-assignment completeness check
 
@@ -366,11 +366,12 @@ P1–P4/N1–N4/E1–E2/R1–R3/A1g/A1:
 
 Package-level (not counting apps/runtime and services/orders/apps/admin twice, since they're patched
 by multiple tiers but are each one physical package): 1 (GOV) + 16 (Tier 0) + 2 (Tier 1) + 12 (Tier 2)
-+ 22 (Tier 3) + 2 (P1, P2) + 1 (N1-4) + 1 (E1; E2 has no new package, it's `tracking/src/browser`
-within the already-counted `tracking`) + 2 (`apps/runtime`, `apps/admin`) = **59 distinct packages**,
-plus `services/orders` already counted in C7 = **60**. Matches §2's dirty count exactly. No package
-is unassigned; no package is assigned to more than one *originating* tier (later tiers patch, they
-don't re-originate).
+
+- 22 (Tier 3) + 2 (P1, P2) + 1 (N1-4) + 1 (E1; E2 has no new package, it's `tracking/src/browser`
+  within the already-counted `tracking`) + 2 (`apps/runtime`, `apps/admin`) = **59 distinct packages**,
+  plus `services/orders` already counted in C7 = **60**. Matches §2's dirty count exactly. No package
+  is unassigned; no package is assigned to more than one _originating_ tier (later tiers patch, they
+  don't re-originate).
 
 ## 3a. `packages/db` / `packages/domain-events` cross-tier patch map (added by §0b)
 
@@ -389,64 +390,64 @@ package columns; each `[confirmed]` entry was checked against the migration fold
 comment during §0b's investigation, each `[inferred]` entry was not and needs that tier's own
 verification):
 
-| File | Tier | Basis |
-|---|---|---|
-| `identity.prisma` | C1 | inferred |
-| `catalog.prisma` | C2 | `[confirmed]` — `catalog_sprint1` migration header: "Sprint 1 (Catalog Core)" |
-| `inventory.prisma` | C3 | inferred |
-| `pricing.prisma` | C4 | inferred |
-| `cart.prisma` | C5 | inferred |
-| `checkout.prisma` | C6 | inferred |
-| `orders.prisma` | C7 | inferred |
-| `payments.prisma` | C8 | inferred |
-| `fulfillment.prisma` | C9 | inferred |
-| `shipping.prisma` | C10 | inferred (excludes the frozen-migration A8 step — see §0b/§8) |
-| `returns.prisma` | C11 | inferred |
-| `notifications.prisma` | C12 | inferred |
-| `promotions.prisma`, `coupons.prisma`, `loyalty.prisma`, `wishlist.prisma` | G1 | inferred |
-| `reviews.prisma`, `search.prisma`, `recommendations.prisma` | G2 | inferred |
-| `reporting.prisma`, `feature-flags.prisma`, `experiment.prisma`, `automation.prisma` | G3 | inferred |
-| `content.prisma`, `localization.prisma`, `seo.prisma`, `components.prisma`, `theme.prisma`, `experience.prisma`, `pages.prisma`, `media.prisma` | G4 | inferred |
-| `tenancy.prisma`, `licensing.prisma` | G5 | inferred |
-| `feature-registry.prisma` | P1 | inferred |
-| `security.prisma` | P2 | inferred |
-| `customer-360.prisma` | N1–N4 | inferred |
-| `tracking.prisma` | E1 | inferred |
-| `finance.prisma` | T1 | inferred |
-| `main.prisma`'s `schemas` array | split | each tier above appends only its own schema name(s) as part of its own patch commit — not committed wholesale at K2 |
+| File                                                                                                                                            | Tier  | Basis                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------- |
+| `identity.prisma`                                                                                                                               | C1    | inferred                                                                                                            |
+| `catalog.prisma`                                                                                                                                | C2    | `[confirmed]` — `catalog_sprint1` migration header: "Sprint 1 (Catalog Core)"                                       |
+| `inventory.prisma`                                                                                                                              | C3    | inferred                                                                                                            |
+| `pricing.prisma`                                                                                                                                | C4    | inferred                                                                                                            |
+| `cart.prisma`                                                                                                                                   | C5    | inferred                                                                                                            |
+| `checkout.prisma`                                                                                                                               | C6    | inferred                                                                                                            |
+| `orders.prisma`                                                                                                                                 | C7    | inferred                                                                                                            |
+| `payments.prisma`                                                                                                                               | C8    | inferred                                                                                                            |
+| `fulfillment.prisma`                                                                                                                            | C9    | inferred                                                                                                            |
+| `shipping.prisma`                                                                                                                               | C10   | inferred (excludes the frozen-migration A8 step — see §0b/§8)                                                       |
+| `returns.prisma`                                                                                                                                | C11   | inferred                                                                                                            |
+| `notifications.prisma`                                                                                                                          | C12   | inferred                                                                                                            |
+| `promotions.prisma`, `coupons.prisma`, `loyalty.prisma`, `wishlist.prisma`                                                                      | G1    | inferred                                                                                                            |
+| `reviews.prisma`, `search.prisma`, `recommendations.prisma`                                                                                     | G2    | inferred                                                                                                            |
+| `reporting.prisma`, `feature-flags.prisma`, `experiment.prisma`, `automation.prisma`                                                            | G3    | inferred                                                                                                            |
+| `content.prisma`, `localization.prisma`, `seo.prisma`, `components.prisma`, `theme.prisma`, `experience.prisma`, `pages.prisma`, `media.prisma` | G4    | inferred                                                                                                            |
+| `tenancy.prisma`, `licensing.prisma`                                                                                                            | G5    | inferred                                                                                                            |
+| `feature-registry.prisma`                                                                                                                       | P1    | inferred                                                                                                            |
+| `security.prisma`                                                                                                                               | P2    | inferred                                                                                                            |
+| `customer-360.prisma`                                                                                                                           | N1–N4 | inferred                                                                                                            |
+| `tracking.prisma`                                                                                                                               | E1    | inferred                                                                                                            |
+| `finance.prisma`                                                                                                                                | T1    | inferred                                                                                                            |
+| `main.prisma`'s `schemas` array                                                                                                                 | split | each tier above appends only its own schema name(s) as part of its own patch commit — not committed wholesale at K2 |
 
 **Migration folders → owning tier** (name-derived; `[confirmed]` = header comment read during §0b):
 
-| Folder | Tier | Basis |
-|---|---|---|
-| `20260710000000_catalog_sprint1` | C2 | `[confirmed]` |
-| `20260711000000_finance_sprint31` | T1 | inferred |
-| `20260712000000_identity_access_sprint41` | C1 | inferred |
-| `20260712010000_inventory_warehouse_sprint43` | C3 | inferred |
-| `20260712020000_pricing_core_sprint44` | C4 | inferred |
-| `20260712030000_cart_core_sprint45` | C5 | inferred |
-| `20260712040000_checkout_core_sprint46` | C6 | inferred |
-| `20260712050000_orders_core_sprint47` | C7 | inferred |
-| `20260712060000_payments_core_sprint48` | C8 | inferred |
-| `20260712070000_fulfillment_core_sprint49` | C9 | inferred |
-| `20260712080000_shipping_core_sprint410` | C10 | inferred |
-| `20260712090000_returns_core_sprint411` | C11 | inferred |
-| `20260712100000_notifications_core_sprint412` | C12 | inferred |
-| `20260713010000_commerce_growth_sprint51` | G1 | inferred |
-| `20260713020000_customer_experience_sprint52` | G2 | inferred |
-| `20260713030000_platform_intelligence_sprint53` | G3 | inferred |
-| `20260713040000_experience_platform_sprint54` | G4 | inferred |
-| `20260713050000_saas_foundation_sprint55` | G5 | inferred |
-| `20260713060000_saas_refinements_sprint56` | G5 (patch) | inferred |
-| `20260714000000_feature_registry_p1_1` | P1 | inferred |
-| `20260714010000_feature_registry_hardening_p1_1_1` | P1 (patch) | inferred |
-| `20260718000000_security_platform_p2_0` | P2 | inferred |
-| `20260718100000_security_consent_projection` | P2 (patch) | `[confirmed]` header: "Phase-2 hardening H-2 (G-SEC-4)" — tier fit not fully verified, see §8 |
-| `20260718110000_security_identity_projection` | P2 (patch) | `[confirmed]` header: same H-2 hardening pass |
-| `20260719000000_security_session_federation` | P4 | `[confirmed]` header: "P2.0.3 external session federation (ADR-0031)" — matches P4's own evidence doc exactly |
-| `20260719120000_tracking_platform_p5_m6` | E1 | inferred (name matches E1's own evidence doc) |
-| `20260722000000_commerce_core_p7_0` | **unassigned — gap, see §8** | `[confirmed]` header: "Phase 7.0 (Commerce Core Foundation)... Collection aggregate + Pricing soft-delete." No tier in §3 is named "P7.0"; likely splits across C2 (Collection) and C4 (Pricing), not decided here. |
-| `20260722010000_customer_360_durable_storage` | **ambiguous — gap, see §8** | `[confirmed]` header: "Phase 9 Operational Hardening — Customer 360 durable storage," which textually points to R3 (`SPRINT_9_OPERATIONAL_HARDENING_REPORT.md`) rather than N1–N4, despite the filename |
+| Folder                                             | Tier                         | Basis                                                                                                                                                                                                               |
+| -------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20260710000000_catalog_sprint1`                   | C2                           | `[confirmed]`                                                                                                                                                                                                       |
+| `20260711000000_finance_sprint31`                  | T1                           | inferred                                                                                                                                                                                                            |
+| `20260712000000_identity_access_sprint41`          | C1                           | inferred                                                                                                                                                                                                            |
+| `20260712010000_inventory_warehouse_sprint43`      | C3                           | inferred                                                                                                                                                                                                            |
+| `20260712020000_pricing_core_sprint44`             | C4                           | inferred                                                                                                                                                                                                            |
+| `20260712030000_cart_core_sprint45`                | C5                           | inferred                                                                                                                                                                                                            |
+| `20260712040000_checkout_core_sprint46`            | C6                           | inferred                                                                                                                                                                                                            |
+| `20260712050000_orders_core_sprint47`              | C7                           | inferred                                                                                                                                                                                                            |
+| `20260712060000_payments_core_sprint48`            | C8                           | inferred                                                                                                                                                                                                            |
+| `20260712070000_fulfillment_core_sprint49`         | C9                           | inferred                                                                                                                                                                                                            |
+| `20260712080000_shipping_core_sprint410`           | C10                          | inferred                                                                                                                                                                                                            |
+| `20260712090000_returns_core_sprint411`            | C11                          | inferred                                                                                                                                                                                                            |
+| `20260712100000_notifications_core_sprint412`      | C12                          | inferred                                                                                                                                                                                                            |
+| `20260713010000_commerce_growth_sprint51`          | G1                           | inferred                                                                                                                                                                                                            |
+| `20260713020000_customer_experience_sprint52`      | G2                           | inferred                                                                                                                                                                                                            |
+| `20260713030000_platform_intelligence_sprint53`    | G3                           | inferred                                                                                                                                                                                                            |
+| `20260713040000_experience_platform_sprint54`      | G4                           | inferred                                                                                                                                                                                                            |
+| `20260713050000_saas_foundation_sprint55`          | G5                           | inferred                                                                                                                                                                                                            |
+| `20260713060000_saas_refinements_sprint56`         | G5 (patch)                   | inferred                                                                                                                                                                                                            |
+| `20260714000000_feature_registry_p1_1`             | P1                           | inferred                                                                                                                                                                                                            |
+| `20260714010000_feature_registry_hardening_p1_1_1` | P1 (patch)                   | inferred                                                                                                                                                                                                            |
+| `20260718000000_security_platform_p2_0`            | P2                           | inferred                                                                                                                                                                                                            |
+| `20260718100000_security_consent_projection`       | P2 (patch)                   | `[confirmed]` header: "Phase-2 hardening H-2 (G-SEC-4)" — tier fit not fully verified, see §8                                                                                                                       |
+| `20260718110000_security_identity_projection`      | P2 (patch)                   | `[confirmed]` header: same H-2 hardening pass                                                                                                                                                                       |
+| `20260719000000_security_session_federation`       | P4                           | `[confirmed]` header: "P2.0.3 external session federation (ADR-0031)" — matches P4's own evidence doc exactly                                                                                                       |
+| `20260719120000_tracking_platform_p5_m6`           | E1                           | inferred (name matches E1's own evidence doc)                                                                                                                                                                       |
+| `20260722000000_commerce_core_p7_0`                | **unassigned — gap, see §8** | `[confirmed]` header: "Phase 7.0 (Commerce Core Foundation)... Collection aggregate + Pricing soft-delete." No tier in §3 is named "P7.0"; likely splits across C2 (Collection) and C4 (Pricing), not decided here. |
+| `20260722010000_customer_360_durable_storage`      | **ambiguous — gap, see §8**  | `[confirmed]` header: "Phase 9 Operational Hardening — Customer 360 durable storage," which textually points to R3 (`SPRINT_9_OPERATIONAL_HARDENING_REPORT.md`) rather than N1–N4, despite the filename             |
 
 **Not part of `packages/db` at all, reassigned out of K2:**
 
@@ -530,7 +531,7 @@ its downstream edges (R, ADM) both originate strictly after. No back-edge exists
 17. **N1–N4** — Customer-360 family (likely one combined commit; verify separability first).
 18. **E1** — Tracking runtime/collector (needs K7).
 19. **E2** — Browser SDK, `packages/tracking/src/browser/` (needs E1).
-20. **GOV — Governance Suite** *(new step, inserted here)* — needs K2/K4/K7/P1/E1/E2 all landed
+20. **GOV — Governance Suite** _(new step, inserted here)_ — needs K2/K4/K7/P1/E1/E2 all landed
     (step 19 is the binding constraint, per `GOVERNANCE_POSITION_IN_HISTORY.md`'s reconfirmed
     verdict). Includes generating a **fresh** `governance:update` baseline at this exact tree state —
     not reusing today's mid-sequence snapshot.
@@ -548,14 +549,14 @@ its downstream edges (R, ADM) both originate strictly after. No back-edge exists
 Re-derived independently in this pass (not carried forward from `GOVERNANCE_POSITION_IN_HISTORY.md`
 without re-checking): `scripts/governance/run.mjs` lines ~390–396 (`FF-TRACK-01`'s comment block) were
 read directly during this session and still narrate the Browser SDK's (M7/E2) completed architecture
-as settled fact: *"M7 now exists, and its actual, confirmed architecture ... is that the Browser SDK
+as settled fact: _"M7 now exists, and its actual, confirmed architecture ... is that the Browser SDK
 is a Collector client and NOTHING else ... It never needed the vendor-call permission it was reserved
-for."* This sentence is only true, and only committable without fabrication, once E2 is complete. No
+for."_ This sentence is only true, and only committable without fabrication, once E2 is complete. No
 other check in the suite references anything later than E2 (K2/K4/K7/P1/E1 all land earlier — steps 3,
 5, 8, 13, 18 respectively). **E2 is confirmed as the binding floor; GOV cannot land earlier.**
 
 The `.husky`/tracking-count corrections found in this pass do not touch this argument — they affected
-only the *stated justification* for the worktree execution strategy (which now correctly says "no
+only the _stated justification_ for the worktree execution strategy (which now correctly says "no
 governance enforcement, but base `lint-staged` enforcement, exists from Sprint 0.2 onward" instead of
 "zero enforcement"), not where GOV itself is positioned in the dependency graph.
 
@@ -632,7 +633,7 @@ All read-only, re-run directly during this pass, not assumed from prior document
   `sprint-a0-complete` → `2dc8e0b`, distinct from `HEAD`. At original authoring, `HEAD` was
   `830138a`; per §0a, `HEAD` is now `ecb4a05` (one additional commit, the Sprint A0 lockfile
   repair) — re-verified via `git show --no-patch HEAD` and `git merge-base --is-ancestor 830138a
-  HEAD` (full audit: `SPRINT_A0_GIT_INTEGRITY_REPORT.md`, currently in the isolated repair
+HEAD` (full audit: `SPRINT_A0_GIT_INTEGRITY_REPORT.md`, currently in the isolated repair
   worktree — see §0a).
 - **Every package exists:** confirmed via `Get-ChildItem` on `apps/`, `packages/`, `services/` (4 +
   35 + 40 = 79) plus `scripts/governance` (80), cross-checked against every tier's package column in

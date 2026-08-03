@@ -1,4 +1,4 @@
-import { Money, UniqueEntityId, ValidationError } from "@platform/domain";
+import { type Money, type UniqueEntityId, ValidationError } from "@platform/domain";
 import { Journal, type NewJournal } from "../domain/journal";
 import { JournalLine } from "../domain/value-objects/journal-line";
 import type { LedgerDirection } from "../domain/value-objects/ledger-direction";

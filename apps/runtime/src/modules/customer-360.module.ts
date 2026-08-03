@@ -20,7 +20,9 @@ export function customer360Module(): RuntimeModule {
     dependsOn: ["tracking"],
     validate({ core }: ModuleContext) {
       if (core.config.DATABASE_URL.trim().length === 0) {
-        throw new Error("customer360 requires DATABASE_URL (identity graph/decisions are Postgres-backed)");
+        throw new Error(
+          "customer360 requires DATABASE_URL (identity graph/decisions are Postgres-backed)",
+        );
       }
       const invalid = CUSTOMER360_PUBLISHED_EVENTS.filter((type) => !EVENT_TYPE.test(type));
       if (invalid.length > 0) {

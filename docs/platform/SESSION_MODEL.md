@@ -18,7 +18,7 @@ consent; all later-phase or explicitly out-of-scope work per the Phase 6.3 brief
 
 A `CustomerSession` is single-device/single-`session_id` scope, matching `@platform/tracking`'s own
 `session_id` identifier and `SessionContext` (`packages/tracking/src/envelope/envelope.ts`). The
-cross-device *journey* — which sessions belong to the same person's continuous activity — is a
+cross-device _journey_ — which sessions belong to the same person's continuous activity — is a
 separate, derived concept (`JourneyState`/`JourneySegment`, §6), the same split `CustomerProfile`
 (one identifier's own fields) vs. `mergeProfiles` (the 360 view) already establishes for Phase 6.2.
 
@@ -28,22 +28,22 @@ a browser/device tracking session and exists whether or not the visitor is ever 
 
 ## 2. The two ledgers plus one cache
 
-| Store | Table | Written by | Never |
-| --- | --- | --- | --- |
-| **Session history** (`SessionHistoryStore`) | `customer_360.session_snapshots` | `ObserveSession`, `CloseSession`, `ResumeSession`, `SplitSession`, `RebuildSessions` | updated or deleted — one row per snapshot, forever |
-| **Journey graph** (`JourneyStore`) | `customer_360.session_transitions` | `ObserveSession` (organic), `ResumeSession`, `SplitSession`, `MergeSession` | updated or deleted — one row per transition, forever |
-| **Current session** (`SessionStore`) | `customer_360.customer_session_cache` | same use cases as session history | treated as durable — it is a disposable, rebuildable projection |
+| Store                                       | Table                                 | Written by                                                                           | Never                                                           |
+| ------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| **Session history** (`SessionHistoryStore`) | `customer_360.session_snapshots`      | `ObserveSession`, `CloseSession`, `ResumeSession`, `SplitSession`, `RebuildSessions` | updated or deleted — one row per snapshot, forever              |
+| **Journey graph** (`JourneyStore`)          | `customer_360.session_transitions`    | `ObserveSession` (organic), `ResumeSession`, `SplitSession`, `MergeSession`          | updated or deleted — one row per transition, forever            |
+| **Current session** (`SessionStore`)        | `customer_360.customer_session_cache` | same use cases as session history                                                    | treated as durable — it is a disposable, rebuildable projection |
 
 This mirrors the Profile Engine's own ledger/cache split (CUSTOMER_PROFILE_MODEL.md §2), with a
 second append-only ledger alongside it — the journey graph — because a session's own lifecycle
-(started/active/closed) and the *edges between* sessions (timeout rollover, resume, explicit
+(started/active/closed) and the _edges between_ sessions (timeout rollover, resume, explicit
 merge/split) are different questions with different query shapes, the same reason Identity Engine
 keeps `identity_links` and `identity_decisions` as two separate append-only tables rather than one.
 
 ## 3. Session lifecycle
 
 `CustomerSession` (`domain/customer-session.ts`) is `"open"` or `"closed"` (`SessionStatus`).
-Closing is terminal — a closed session is never reopened; `ResumeSession` always opens a *new*
+Closing is terminal — a closed session is never reopened; `ResumeSession` always opens a _new_
 session linked back by a `resumed` transition. Three pure, append-only domain mutations:
 
 - `openSession` — first activity for a `session_id`.
@@ -68,19 +68,19 @@ Organic kinds are recorded automatically as a byproduct of ingestion; explicit k
 by an operator and carry mandatory `reason`/`actor` provenance (`requiresProvenance`), the same
 FF-CDP-03 discipline `IdentityDecision` already follows:
 
-| Kind | Recorded by | Provenance required |
-| --- | --- | --- |
-| `timed_out` | `ObserveSession` (idle window exceeded, visitor's other open session closed) | no |
-| `anonymous_to_identified` | `ObserveSession` (`identified: true` on the input, first time only) | no |
-| `resumed` | `ResumeSession` | no |
-| `explicit_merge` | `MergeSession` | **yes** |
-| `explicit_split` | `SplitSession` | **yes** |
+| Kind                      | Recorded by                                                                  | Provenance required |
+| ------------------------- | ---------------------------------------------------------------------------- | ------------------- |
+| `timed_out`               | `ObserveSession` (idle window exceeded, visitor's other open session closed) | no                  |
+| `anonymous_to_identified` | `ObserveSession` (`identified: true` on the input, first time only)          | no                  |
+| `resumed`                 | `ResumeSession`                                                              | no                  |
+| `explicit_merge`          | `MergeSession`                                                               | **yes**             |
+| `explicit_split`          | `SplitSession`                                                               | **yes**             |
 
 `device_changed`/`browser_restarted`/`manual_logout` are reserved kinds on the same union for a
 caller with device/UA-diffing signal to record explicitly in a future phase; Phase 6.3 does not
 itself detect device/browser changes from raw signal (out of scope — see §10). `CloseSession`
 already supports `manual_logout`/`browser_restart`/`device_change` as **close reasons** (§3) —
-recording the corresponding *transition* kind, if ever needed for journey-graph queries rather than
+recording the corresponding _transition_ kind, if ever needed for journey-graph queries rather than
 just the closed session's own field, is deferred alongside the other two.
 
 `anonymous_to_identified` is asserted from a signal the **caller** supplies, not re-derived here:

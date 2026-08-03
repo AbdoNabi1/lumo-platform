@@ -25,18 +25,18 @@ write silently discards the first's applied change. No exception, no log line, n
 data is simply gone.
 
 This is not a new class of problem for this platform. **D-042** (`docs/DECISIONS.md:255-259`)
-already establishes the house convention for exactly this: *"optimistic locking is
+already establishes the house convention for exactly this: _"optimistic locking is
 `updateMany WHERE id AND tenant_id AND version` with 0 rows ⇒ `ConcurrencyError` — no retry, no
-silent overwrite; creates persist `version = 1` (in-memory fresh = 0)."* ~30 other Prisma
+silent overwrite; creates persist `version = 1` (in-memory fresh = 0)."_ ~30 other Prisma
 repositories across the platform already implement it (e.g.
 `services/wishlist/src/infrastructure/prisma-wishlist-repository.ts:27-44`, and equivalents in
 payments, orders, inventory, security, finance, and more). `AttributeStore` — along with its two
 siblings, `ProfileStore` and `SessionStore` — was built earlier in this same package under a
-different, explicit rationale (`ports/attribute-store.ts`'s own docstring: *"this store is a
+different, explicit rationale (`ports/attribute-store.ts`'s own docstring: _"this store is a
 disposable, rebuildable projection... safe only because losing or corrupting a row here is
-recoverable"*) and never adopted D-042's guard. That rationale is sound for *recovery* — a
+recoverable"_) and never adopted D-042's guard. That rationale is sound for _recovery_ — a
 corrupted cache row is genuinely fine to blind-overwrite via `RebuildComputedAttributes` — but it
-does not hold for the *normal write path*, where the whole point of writing is to record a change
+does not hold for the _normal write path_, where the whole point of writing is to record a change
 against a specific, just-read prior state.
 
 `ProfileStore` and `SessionStore` have the identical structural gap. This ADR and its
@@ -50,9 +50,11 @@ against them too (this ADR does not pre-authorize that work).
 
 1. **`AttributeStore.saveCurrent` gains an optional `expectedVersion: number` parameter**, inserted
    before the existing trailing `tx?: unknown`:
+
    ```ts
    saveCurrent(attribute: ComputedAttribute, expectedVersion?: number, tx?: unknown): Promise<void>;
    ```
+
    This is an additive signature change (existing call sites that omit the new parameter keep
    today's exact blind-upsert behavior — see Consequences), not a breaking one.
 
@@ -103,8 +105,8 @@ against them too (this ADR does not pre-authorize that work).
   than inventing a new one.
 - **Negative / trade-offs:**
   - Any future caller of `UpdateComputedAttributeProjection` (or a direct `AttributeStore.
-    saveCurrent` caller passing `expectedVersion`) must be prepared for the returned promise to
-    *reject*, not just resolve with an `err()` `Result` — this is a different failure shape than
+saveCurrent` caller passing `expectedVersion`) must be prepared for the returned promise to
+    _reject_, not just resolve with an `err()` `Result` — this is a different failure shape than
     the rest of this use case's `Result`-typed failures, and callers need to know that (documented
     on the port and the use case; not silently assumed).
   - No automatic retry is implemented anywhere in this ADR's scope — a caller that wants
@@ -112,7 +114,7 @@ against them too (this ADR does not pre-authorize that work).
     concrete retrying consumer exists yet (per `COMPUTED_ATTRIBUTES_MODEL.md` §11, upstream
     triggers for `RecalculateComputedAttributes` are still future work), so a retry policy would be
     speculative.
-  - The create-branch (`expectedVersion === 0`) race — two concurrent *first-ever* evaluations for
+  - The create-branch (`expectedVersion === 0`) race — two concurrent _first-ever_ evaluations for
     the same brand-new identifier — surfaces as a raw, untyped Prisma unique-constraint error in
     production (`PrismaAttributeStore`), not a `ConcurrencyError`, for the reasons in Decision §5.
     This mirrors an accepted, pre-existing platform-wide gap (identical in `PrismaWishlistRepository`
@@ -134,11 +136,11 @@ against them too (this ADR does not pre-authorize that work).
   concrete production consumer to size it against risks guessing wrong (backoff shape, retry
   count) and adding complexity nothing currently exercises.
 - **A distinct `expectedVersion: number | "new"` union instead of reusing `0`/`
-  INITIAL_ATTRIBUTE_VERSION` as the "must not exist" sentinel.** Rejected: `0` is already the
+INITIAL_ATTRIBUTE_VERSION` as the "must not exist" sentinel.** Rejected: `0` is already the
   domain's own established sentinel for "no attribute set exists yet"
   (`INITIAL_ATTRIBUTE_VERSION`, `domain/attribute-version.ts:8`, and the exact value
   `createEmptyComputedAttribute` seeds), and it is the identical convention `PrismaWishlistRepository.
-  save`'s `wishlist.version === 0` branch already uses platform-wide — introducing a second,
+save`'s `wishlist.version === 0` branch already uses platform-wide — introducing a second,
   string-based sentinel would create two competing ways to say the same thing for no benefit.
 - **Fixing `ProfileStore`/`SessionStore` in the same change**, since they share the identical gap.
   Rejected per the Phase 6.5 gate-review decision: this sprint is scoped to the one

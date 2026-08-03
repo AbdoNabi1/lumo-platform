@@ -1,5 +1,5 @@
-import { Money, UniqueEntityId } from "@platform/domain";
-import { Journal } from "../domain/journal";
+import { Money, type UniqueEntityId } from "@platform/domain";
+import { type Journal } from "../domain/journal";
 import { LedgerPoster, type PostingLeg } from "../services/ledger-poster";
 import type {
   AccountMapping,

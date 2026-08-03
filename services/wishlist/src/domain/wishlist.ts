@@ -1,6 +1,6 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { WishlistTransitioned, type WishlistEventName } from "./events/wishlist-transitioned.event";
-import { WishlistItem } from "./value-objects/wishlist-item";
+import { type WishlistItem } from "./value-objects/wishlist-item";
 import { canTransitionWishlist, WishlistStatus, type WishlistStatusValue } from "./value-objects/wishlist-status";
 
 interface WishlistProps {

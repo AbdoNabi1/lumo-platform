@@ -12,12 +12,12 @@ Brand, Inventory, Price, Variant, built from scratch." Rule-1 recon (search-befo
 platform's non-negotiable first step) found that **7 of these 8 concepts already exist as mature,
 production-grade bounded contexts**, built and hardened across Sprints 1.1, 1.2, 4.2, 4.3, 4.4:
 
-| Requested | Actual owner | Built in |
-| --- | --- | --- |
-| Product, Variant, Category, Brand | `services/catalog` (`@platform/catalog`) | Sprint 1.1, extended 4.2 |
-| Price | `services/pricing` (`@platform/pricing`) — `Price`, `PriceList`, `TaxClass`, `PricingRule` | Sprint 1.2, extended 4.4 |
-| Inventory | `services/inventory` (`@platform/inventory`) — `InventoryItem`, `Reservation`, `Warehouse` | Sprint 1.2, extended 4.3 |
-| **Collection** | **did not exist anywhere** | **Sprint 7.0 (this sprint)** |
+| Requested                         | Actual owner                                                                               | Built in                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------- |
+| Product, Variant, Category, Brand | `services/catalog` (`@platform/catalog`)                                                   | Sprint 1.1, extended 4.2     |
+| Price                             | `services/pricing` (`@platform/pricing`) — `Price`, `PriceList`, `TaxClass`, `PricingRule` | Sprint 1.2, extended 4.4     |
+| Inventory                         | `services/inventory` (`@platform/inventory`) — `InventoryItem`, `Reservation`, `Warehouse` | Sprint 1.2, extended 4.3     |
+| **Collection**                    | **did not exist anywhere**                                                                 | **Sprint 7.0 (this sprint)** |
 
 Building fresh Product/Category/Brand/Inventory/Price/Variant contexts as the spec literally
 describes would create duplicate aggregates and duplicate tables alongside the existing ones — a

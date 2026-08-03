@@ -4,6 +4,7 @@
 > **[ADR-0020](../architecture/adr/0020-unified-index-engine.md)** (Unified Index Engine) / **D-068**.
 >
 > **No new bounded context.** Three capabilities on existing, contracted contexts:
+>
 > - **Search & Discovery + the Unified Index Engine** = the **Search** context (arch 03 "OpenSearch
 >   index"; platform/04) — the ONE shared searchable projection (ADR-0020), consumed by Search / **Rec**
 >   (D-055) / Merchandising (Rule Engine) / **AI Search** (Sprint 2.5) / Dynamic Collections / **Feed**
@@ -47,16 +48,16 @@ flowchart LR
 
 ## 2. Context placement
 
-| Capability (Parts) | Owner |
-|---|---|
-| Search & Discovery (1), Unified Index Engine (2) | **Search** (arch 03/platform-04) — ADR-0020 |
-| Discovery / recs (3) | **Recommendations** (D-055) — consumes the index |
-| Merchandising (4) | **Rule Engine** (platform/02) over the index + Catalog/Content collections |
-| Inventory Intelligence (5) | **Inventory** (operational) + **Analytics** (forecast/health) + **AI Platform** (restock, proposes-only) |
-| Feed Engine V2 (6) | **Feed engine** (ADR-0015/D-053) additive |
-| AI (7) | **AI Platform** (Sprint 2.5) — proposes-only |
-| Tracking (8) | **Tracking/CDP** (Sprint 2.1) |
-| Feature Library (9) | Sprint 2.3 |
+| Capability (Parts)                               | Owner                                                                                                    |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Search & Discovery (1), Unified Index Engine (2) | **Search** (arch 03/platform-04) — ADR-0020                                                              |
+| Discovery / recs (3)                             | **Recommendations** (D-055) — consumes the index                                                         |
+| Merchandising (4)                                | **Rule Engine** (platform/02) over the index + Catalog/Content collections                               |
+| Inventory Intelligence (5)                       | **Inventory** (operational) + **Analytics** (forecast/health) + **AI Platform** (restock, proposes-only) |
+| Feed Engine V2 (6)                               | **Feed engine** (ADR-0015/D-053) additive                                                                |
+| AI (7)                                           | **AI Platform** (Sprint 2.5) — proposes-only                                                             |
+| Tracking (8)                                     | **Tracking/CDP** (Sprint 2.1)                                                                            |
+| Feature Library (9)                              | Sprint 2.3                                                                                               |
 
 **Why no new context:** Search (index), Recommendations (models), Feed engine, Inventory, Analytics, AI
 Platform, Rule Engine all already own their piece; the Unified Index Engine is Search's read-model
@@ -66,11 +67,11 @@ projection (ADR-0020), not a new context.
 
 **Search context (`search`):**
 
-| Item | Purpose |
-|---|---|
+| Item                                                            | Purpose                                                                                                                                                                            |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **SearchIndex** _(read model — CDC-fed, OpenSearch + pgvector)_ | the Unified Index; `IndexDocument` per product/variant with all Part-2 fields (availability, price, promotion, signals, embeddings, SEO/GEO, segments, markets, languages, tokens) |
-| **SearchConfiguration** _(write)_ | synonyms, redirects, pins, boosts, demotions, facet config, sort config, zero-result rules — editable/versioned/audited |
-| **SavedSearch** / **SearchQuery** _(read model)_ | recent/saved/popular/trending searches; search analytics |
+| **SearchConfiguration** _(write)_                               | synonyms, redirects, pins, boosts, demotions, facet config, sort config, zero-result rules — editable/versioned/audited                                                            |
+| **SavedSearch** / **SearchQuery** _(read model)_                | recent/saved/popular/trending searches; search analytics                                                                                                                           |
 
 **Inventory Intelligence (Inventory + Analytics read models):** `InventoryForecast`, `AbcClassification`,
 `StockAgingView`, `SellThroughView`, `InventoryHealthScore` (read models); **`RestockSuggestion`**
@@ -162,19 +163,19 @@ ADR-0015 VOs.
 
 ## 11. Risks
 
-1. **Duplicated indexing (the cardinal rule).** *Mitigation:* ONE Unified Index projection (ADR-0020);
+1. **Duplicated indexing (the cardinal rule).** _Mitigation:_ ONE Unified Index projection (ADR-0020);
    all consumers query it; no consumer builds its own index/storage.
-2. **Index freshness / CDC lag.** *Mitigation:* near-real-time CDC + inventory/price deltas prioritized;
+2. **Index freshness / CDC lag.** _Mitigation:_ near-real-time CDC + inventory/price deltas prioritized;
    monitored; index rebuildable by replay.
-3. **Hybrid-retrieval relevance / graceful degradation.** *Mitigation:* lexical+semantic+ranker, with
+3. **Hybrid-retrieval relevance / graceful degradation.** _Mitigation:_ lexical+semantic+ranker, with
    fallback to lexical/popularity on semantic/personalization failure (platform/04 §15).
-4. **Inventory forecast accuracy.** *Mitigation:* ML deferred; forecasts are advisory + confidence-scored;
+4. **Inventory forecast accuracy.** _Mitigation:_ ML deferred; forecasts are advisory + confidence-scored;
    restock is proposes-only.
-5. **Feed V2 channel proliferation.** *Mitigation:* additive channel type + mapping profile + adapter
+5. **Feed V2 channel proliferation.** _Mitigation:_ additive channel type + mapping profile + adapter
    (ADR-0015) — no core change.
-6. **AI auto-applying.** *Mitigation:* AI proposes only (Sprint 2.5) across search/rank/synonyms/
+6. **AI auto-applying.** _Mitigation:_ AI proposes only (Sprint 2.5) across search/rank/synonyms/
    merchandising/feed/restock — human-approved.
-7. **Read-model / OpenSearch / pgvector / ML dependencies (G-8).** *Mitigation:* query planning,
+7. **Read-model / OpenSearch / pgvector / ML dependencies (G-8).** _Mitigation:_ query planning,
    config, forecast, and feed logic testable on fixtures; index/vector/ML wiring deferred — never faked.
 
 ## 12. ADR impact
@@ -216,12 +217,12 @@ change.
 
 ## 16. Requirements → design mapping
 
-| Part | Where | Part | Where |
-|---|---|---|---|
-| 1 Search & Discovery | §3 Search + §6 | 5 Inventory Intelligence | §3/§6 (Inventory + Analytics + AI) |
-| 2 Unified Index Engine | §3 SearchIndex + ADR-0020 | 6 Feed Engine V2 | §3/§6 (Feed engine additive) |
-| 3 Discovery | §6 Recommendations (D-055) | 7 AI | §6 (AI Platform, proposes-only) |
-| 4 Merchandising | §6 Rule Engine over index | 8 Tracking / 9 Feature Library | §7 / §10 |
+| Part                   | Where                      | Part                           | Where                              |
+| ---------------------- | -------------------------- | ------------------------------ | ---------------------------------- |
+| 1 Search & Discovery   | §3 Search + §6             | 5 Inventory Intelligence       | §3/§6 (Inventory + Analytics + AI) |
+| 2 Unified Index Engine | §3 SearchIndex + ADR-0020  | 6 Feed Engine V2               | §3/§6 (Feed engine additive)       |
+| 3 Discovery            | §6 Recommendations (D-055) | 7 AI                           | §6 (AI Platform, proposes-only)    |
+| 4 Merchandising        | §6 Rule Engine over index  | 8 Tracking / 9 Feature Library | §7 / §10                           |
 
 ---
 

@@ -29,7 +29,7 @@ enforcement point (PEP) lives relative to the decision point (PDP), without a bo
 2. **Feature Registry bounded context (`@platform/feature-registry`, schema `feature_registry`).** Owns the
    `FeatureDefinition` aggregate: versioned-immutable versions (same discipline as `licensing.PlanVersion`),
    category, visibility, dependencies, required plans/permissions/capabilities, deprecation, replacement, and soft
-   removal. It **owns feature *definitions* only — never feature state, subscriptions, or developer flags.** Emits
+   removal. It **owns feature _definitions_ only — never feature state, subscriptions, or developer flags.** Emits
    canonical `feature_registry.feature.*` events over the outbox.
 
 3. **Usage Registry (`@platform/usage`).** The canonical registry of billable resources, built on the Registry

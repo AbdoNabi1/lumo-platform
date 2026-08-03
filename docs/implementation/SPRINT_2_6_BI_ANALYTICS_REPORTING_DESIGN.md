@@ -50,19 +50,19 @@ flowchart LR
 
 ## 2. Bounded-context placement (17 parts → owner)
 
-| Part | Owner |
-|---|---|
-| 1 Executive dashboards | **Analytics** (`Dashboard`) |
-| 2 Report library / 3 report builder / 9 saved reports | **Analytics** (`Report`, `ReportCategory`) |
-| 4 Dimensions / 5 metrics / 6 filters / 7 pivots / 8 viz | **Analytics** (semantic layer + query) |
-| 10 Scheduled reports | **Analytics** (`ReportSchedule`) → **Notifications/Integration Hub** delivery |
-| 11 Semantic layer | **Analytics** (`MetricDefinition` catalog — analytics/01 §2) |
-| 12 AI analytics | **AI Platform** (Sprint 2.5) → reads Analytics semantic layer (explains only) |
-| 13 Alerts | **Analytics** (`Alert`) → Notifications |
-| 14 Attribution | **Attribution** (arch 17) — reused |
-| 15 Performance | ClickHouse materialized views + cached/incremental (arch 10A) |
-| 16 Reporting APIs | **Analytics** read APIs (semantic) |
-| 17 Tracking | **Tracking/CDP** (Sprint 2.1 canonical model) |
+| Part                                                    | Owner                                                                         |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 1 Executive dashboards                                  | **Analytics** (`Dashboard`)                                                   |
+| 2 Report library / 3 report builder / 9 saved reports   | **Analytics** (`Report`, `ReportCategory`)                                    |
+| 4 Dimensions / 5 metrics / 6 filters / 7 pivots / 8 viz | **Analytics** (semantic layer + query)                                        |
+| 10 Scheduled reports                                    | **Analytics** (`ReportSchedule`) → **Notifications/Integration Hub** delivery |
+| 11 Semantic layer                                       | **Analytics** (`MetricDefinition` catalog — analytics/01 §2)                  |
+| 12 AI analytics                                         | **AI Platform** (Sprint 2.5) → reads Analytics semantic layer (explains only) |
+| 13 Alerts                                               | **Analytics** (`Alert`) → Notifications                                       |
+| 14 Attribution                                          | **Attribution** (arch 17) — reused                                            |
+| 15 Performance                                          | ClickHouse materialized views + cached/incremental (arch 10A)                 |
+| 16 Reporting APIs                                       | **Analytics** read APIs (semantic)                                            |
+| 17 Tracking                                             | **Tracking/CDP** (Sprint 2.1 canonical model)                                 |
 
 **Why no new context:** Analytics (arch 03/10A) + analytics/01 already own dashboards, the metric
 catalog, funnels/cohorts, attribution reports, the custom report builder, scheduled reports, and
@@ -73,14 +73,14 @@ context. So **no new ADR** (reuse).
 
 Roots carry `tenantId` (ADR-0008); refs bare ids (ADR-0001); read-model-only.
 
-| Aggregate | Purpose |
-|---|---|
+| Aggregate                                                                  | Purpose                                                                                                                                                               |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **MetricDefinition** _(the semantic layer — one canonical def per metric)_ | `name`, `expression` (`MetricExpression` over the canonical event model), `aggregation`, `unit`, currency-aware, `supportedDimensions[]`, versioned (analytics/01 §1) |
-| **DimensionDefinition** | `name`, source field/join, `type`, versioned (Part 4) |
-| **Report** | `metrics[]`, `dimensions[]`, `filters[]`, `pivot` (`Pivot`), `visualization` (`Visualization`), `status`, `scheduleRef?`, sharing, favorite, versioned (Parts 3/9) |
-| **Dashboard** | executive: `tiles[]` (metric/viz refs), layout, AI-insights ref, forecasts (Part 1) |
-| **ReportSchedule** | cadence + `channels` (`DeliveryChannel[]`) + `format` (`ExportFormat`) + recipients (Part 10) |
-| **Alert** | `metricRef`, `condition` (`AlertCondition`: threshold/anomaly/forecast), channel, status (Part 13) |
+| **DimensionDefinition**                                                    | `name`, source field/join, `type`, versioned (Part 4)                                                                                                                 |
+| **Report**                                                                 | `metrics[]`, `dimensions[]`, `filters[]`, `pivot` (`Pivot`), `visualization` (`Visualization`), `status`, `scheduleRef?`, sharing, favorite, versioned (Parts 3/9)    |
+| **Dashboard**                                                              | executive: `tiles[]` (metric/viz refs), layout, AI-insights ref, forecasts (Part 1)                                                                                   |
+| **ReportSchedule**                                                         | cadence + `channels` (`DeliveryChannel[]`) + `format` (`ExportFormat`) + recipients (Part 10)                                                                         |
+| **Alert**                                                                  | `metricRef`, `condition` (`AlertCondition`: threshold/anomaly/forecast), channel, status (Part 13)                                                                    |
 
 ## 4. Entities
 
@@ -165,20 +165,20 @@ analytics system.
 
 ## 12. Risks
 
-1. **Metric drift / inconsistent KPIs** (the exact thing to prevent). *Mitigation:* the semantic layer
+1. **Metric drift / inconsistent KPIs** (the exact thing to prevent). _Mitigation:_ the semantic layer
    is the **only** place a metric is defined; every report/dashboard/API resolves through it — no
    duplicated calc; definitions are governed + versioned (analytics/01 §1/§2). Changing a governed
    metric definition requires an ADR (analytics/01).
-2. **Mutating business contexts.** *Mitigation:* read-model only; read-only ports; never writes source
+2. **Mutating business contexts.** _Mitigation:_ read-model only; read-only ports; never writes source
    (arch 03 §2.5).
-3. **Financial correctness** (multi-currency, refunds, reconciliation). *Mitigation:* last-touch ledger,
+3. **Financial correctness** (multi-currency, refunds, reconciliation). _Mitigation:_ last-touch ledger,
    revenue net of refunds, currency-aware definitions + FX normalization (analytics/01 §3).
-4. **Child data in reports.** *Mitigation:* hard exclusion at query + export (analytics/01 §3, arch 14).
-5. **Large-dataset / real-time performance.** *Mitigation:* ClickHouse materialized views, cached +
+4. **Child data in reports.** _Mitigation:_ hard exclusion at query + export (analytics/01 §3, arch 14).
+5. **Large-dataset / real-time performance.** _Mitigation:_ ClickHouse materialized views, cached +
    incremental refresh, real-time vs historical modes (Part 15, arch 10A).
-6. **AI analytics changing data.** *Mitigation:* AI explains only (Part 12, Sprint 2.5) — read-only, no
+6. **AI analytics changing data.** _Mitigation:_ AI explains only (Part 12, Sprint 2.5) — read-only, no
    mutation.
-7. **ClickHouse dependency (G-8).** *Mitigation:* semantic layer + query planner + pivot/alert logic
+7. **ClickHouse dependency (G-8).** _Mitigation:_ semantic layer + query planner + pivot/alert logic
    testable on fixture read stores; ClickHouse execution deferred — never faked.
 
 ## 13. ADR impact
@@ -226,17 +226,17 @@ Platform). New metrics/dimensions/visualizations are additive to the semantic la
 
 ## Requirements → design index
 
-| Part | Where | Part | Where |
-|---|---|---|---|
-| 1 Executive dashboard | §3 Dashboard | 9 Saved reports | §3 Report (versioned) |
-| 2 Report library | §5 ReportCategory | 10 Scheduled reports | §3 ReportSchedule |
-| 3 Report builder | §7 commands | 11 Semantic layer | §3 MetricDefinition |
-| 4 Dimensions | §3 DimensionDefinition | 12 AI analytics | §7 AiAnalyticsPort (AI Platform) |
-| 5 Metrics | §3 MetricDefinition | 13 Alerts | §3 Alert |
-| 6 Filters | §5 Filter | 14 Attribution | §7 AttributionQueryPort (arch 17) |
-| 7 Pivots | §5 Pivot | 15 Performance | §5 RefreshMode + ClickHouse |
-| 8 Visualization | §5 Visualization | 16 APIs | §11 |
-| — | — | 17 Tracking | §8 canonical events |
+| Part                  | Where                  | Part                 | Where                             |
+| --------------------- | ---------------------- | -------------------- | --------------------------------- |
+| 1 Executive dashboard | §3 Dashboard           | 9 Saved reports      | §3 Report (versioned)             |
+| 2 Report library      | §5 ReportCategory      | 10 Scheduled reports | §3 ReportSchedule                 |
+| 3 Report builder      | §7 commands            | 11 Semantic layer    | §3 MetricDefinition               |
+| 4 Dimensions          | §3 DimensionDefinition | 12 AI analytics      | §7 AiAnalyticsPort (AI Platform)  |
+| 5 Metrics             | §3 MetricDefinition    | 13 Alerts            | §3 Alert                          |
+| 6 Filters             | §5 Filter              | 14 Attribution       | §7 AttributionQueryPort (arch 17) |
+| 7 Pivots              | §5 Pivot               | 15 Performance       | §5 RefreshMode + ClickHouse       |
+| 8 Visualization       | §5 Visualization       | 16 APIs              | §11                               |
+| —                     | —                      | 17 Tracking          | §8 canonical events               |
 
 ---
 

@@ -39,16 +39,16 @@ rebuilt.
 
 ## 2. Existing implementation found (what was reused verbatim)
 
-| Reused | From | How |
-|---|---|---|
-| `ResolveIdentity` | `application/resolve-identity.use-case.ts` (Phase 6.1) | Injected directly into `ResolveCurrentSession` — cross-device "current session" resolution walks the identity cluster it returns, never re-derives identity linkage. |
-| One `IdentityEventTranslator` | `infrastructure/identity-event-translator.ts` (Phase 6.1, already extended once for 6.2) | Extended again (not duplicated) with 5 more branches for the session events — same one-translator-per-context convention. |
-| One outbox / unit-of-work / relay | `composition.ts` | `wireCustomer360` wires the session stores into the **same** `OutboxWriter`/`InMemoryUnitOfWork`/relay Identity and Profile already share — not a third pipeline. |
-| `TransactionalUnitOfWork<unknown>`, `requireTx` Prisma guard pattern | `prisma-identity-decision-store.ts`, `prisma-profile-history-store.ts` | Reused verbatim shape for `PrismaSessionHistoryStore`/`PrismaJourneyStore`. |
-| The ledger/cache split | `ProfileHistoryStore`/`ProfileStore`, `ProfileSnapshot`/`CustomerProfile` | Directly mirrored as `SessionHistoryStore`/`SessionStore`, `SessionSnapshot`/`CustomerSession`. |
-| The provenance-decision shape (`reason`/`actor`, `requiresProvenance`-style gating) | `IdentityDecision`, `MergeIdentities`/`SplitIdentity` | Directly mirrored by `SessionTransition`'s `explicit_merge`/`explicit_split` kinds and `MergeSession`/`SplitSession`. |
-| The "one API, several views" read shape | `GetCustomerProfile` + `domain/profile-views.ts` | Directly mirrored by `GetJourneyTimeline` (interleaves session lifecycle + transitions, one `entries` list) and `domain/session-views.ts` (`journeyState`, `journeySegments` as pure derivations, not separate use cases/ports). |
-| The property-test seeded-PRNG harness | `customer-profile.property.test.ts` | Reused verbatim shape for `customer-session.property.test.ts` (no property-testing library is a workspace dependency; not reconsidered, still true). |
+| Reused                                                                              | From                                                                                     | How                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ResolveIdentity`                                                                   | `application/resolve-identity.use-case.ts` (Phase 6.1)                                   | Injected directly into `ResolveCurrentSession` — cross-device "current session" resolution walks the identity cluster it returns, never re-derives identity linkage.                                                             |
+| One `IdentityEventTranslator`                                                       | `infrastructure/identity-event-translator.ts` (Phase 6.1, already extended once for 6.2) | Extended again (not duplicated) with 5 more branches for the session events — same one-translator-per-context convention.                                                                                                        |
+| One outbox / unit-of-work / relay                                                   | `composition.ts`                                                                         | `wireCustomer360` wires the session stores into the **same** `OutboxWriter`/`InMemoryUnitOfWork`/relay Identity and Profile already share — not a third pipeline.                                                                |
+| `TransactionalUnitOfWork<unknown>`, `requireTx` Prisma guard pattern                | `prisma-identity-decision-store.ts`, `prisma-profile-history-store.ts`                   | Reused verbatim shape for `PrismaSessionHistoryStore`/`PrismaJourneyStore`.                                                                                                                                                      |
+| The ledger/cache split                                                              | `ProfileHistoryStore`/`ProfileStore`, `ProfileSnapshot`/`CustomerProfile`                | Directly mirrored as `SessionHistoryStore`/`SessionStore`, `SessionSnapshot`/`CustomerSession`.                                                                                                                                  |
+| The provenance-decision shape (`reason`/`actor`, `requiresProvenance`-style gating) | `IdentityDecision`, `MergeIdentities`/`SplitIdentity`                                    | Directly mirrored by `SessionTransition`'s `explicit_merge`/`explicit_split` kinds and `MergeSession`/`SplitSession`.                                                                                                            |
+| The "one API, several views" read shape                                             | `GetCustomerProfile` + `domain/profile-views.ts`                                         | Directly mirrored by `GetJourneyTimeline` (interleaves session lifecycle + transitions, one `entries` list) and `domain/session-views.ts` (`journeyState`, `journeySegments` as pure derivations, not separate use cases/ports). |
+| The property-test seeded-PRNG harness                                               | `customer-profile.property.test.ts`                                                      | Reused verbatim shape for `customer-session.property.test.ts` (no property-testing library is a workspace dependency; not reconsidered, still true).                                                                             |
 
 ## 3. Architecture decisions (and the one real gap found and fixed)
 
@@ -74,12 +74,12 @@ made `event` optional on `SessionHistoryStore.append`, mirroring `IdentityGraphS
 already-established optional-event shape instead of inventing an unlisted sixth event type just to
 satisfy a required parameter. Documented explicitly on the port and in SESSION_MODEL.md §10.
 
-### 3.3 A real bug found and fixed during e2e testing: timeout rollover must key off the *visitor*, not the incoming `sessionId`
+### 3.3 A real bug found and fixed during e2e testing: timeout rollover must key off the _visitor_, not the incoming `sessionId`
 
 First implementation of `ObserveSession` looked up `sessions.getCurrent(input.sessionId)` to decide
 whether an idle-timeout rollover was needed. This is wrong: a real rollover typically arrives under
 a **new** `session_id` (the tracking SDK mints a fresh one once its own client-side timeout fires),
-so the visitor's *other* still-open session — not the one matching the incoming id, which does not
+so the visitor's _other_ still-open session — not the one matching the incoming id, which does not
 exist yet — is what needs closing. The e2e test `"rolls over into a new session on a timeout,
 chaining a timed_out transition"` (two different session ids, 60 minutes apart) caught this
 immediately: `rolledOverFrom` came back `undefined` instead of the prior session's id. **Fix:**
@@ -189,7 +189,7 @@ Verified against the brief's explicit boundaries:
 - ✅ Supports anonymous → identified, device changes, browser restart, session timeout, manual
   logout, explicit merge, explicit split — every one has a concrete code path (§3.3, §3.4;
   `SessionCloseReason` carries `device_change`/`browser_restart` as close reasons today, with the
-  corresponding *transition* kinds reserved for a future phase with real diffing signal — see §10).
+  corresponding _transition_ kinds reserved for a future phase with real diffing signal — see §10).
 - ✅ Did **not** implement: Computed Attributes, Segments, Audiences, Scoring, Recommendations, ML,
   Consent Engine — none of these concepts appear anywhere in the diff. `JourneySegment` is
   explicitly documented (SESSION_MODEL.md §6) as a structural journey-graph edge, not a marketing
@@ -200,12 +200,12 @@ Verified against the brief's explicit boundaries:
 - **Layer boundaries**: `domain/` → kernel only (no `@platform/tracking`, no cross-context
   package — every cross-context reference, e.g. `SessionCloseReason`, is a locally-defined type).
   `application/` → `domain/` + `ports/` + `@platform/{application,contracts,domain,repository,
-  tracking,types,utils}` (`ResolveCurrentSession` is the one file that imports `IdentifierType`
+tracking,types,utils}` (`ResolveCurrentSession` is the one file that imports `IdentifierType`
   from `@platform/tracking`, exactly mirroring `ResolveIdentity`'s own precedent). `infrastructure/`
   implements `ports/`, is the only layer touching Prisma/outbox. `composition.ts` is the sole place
   all layers meet.
 - **No domain leakage, no infrastructure leakage, no circular knowledge**: `pnpm arch` — `no
-  dependency violations found (1403 modules, 6000 dependencies cruised)`. The package's own
+dependency violations found (1403 modules, 6000 dependencies cruised)`. The package's own
   `architecture.test.ts` (unmodified since Phase 6.1, scans the **whole** `src/` tree recursively)
   still passes: no business-context dependency, no deep `@platform/tracking` import anywhere in the
   new code either.
@@ -224,19 +224,19 @@ pnpm typecheck (all 80 workspace packages)        → 77/77 successful
 passing; Prisma integration tests honestly gated (skip, not fake, without `DATABASE_URL_TEST`), same
 discipline as Identity/Profile Engine's own Prisma suites.
 
-| Requirement | Where |
-|---|---|
-| Unit | `domain/customer-session.test.ts` (7), `domain/session-window.test.ts` (6), `domain/session-snapshot.test.ts` (2), `domain/session-views.test.ts` (11), `infrastructure/in-memory-session-store.test.ts` (6), `infrastructure/in-memory-session-history-store.test.ts` (3), `infrastructure/in-memory-journey-store.test.ts` (3) |
-| Property | `domain/customer-session.property.test.ts` (3) — hand-rolled seeded-PRNG trials (same no-new-dependency reasoning as Phase 6.2). Invariants proven: version/pageCount never decrease across any applied-activity sequence; `recordActivity` never mutates its input; `lastActivityAt` never moves backwards under out-of-order input. |
-| Integration | `infrastructure/prisma-session-stores.integration.test.ts` (8, gated) |
-| Repository parity | `infrastructure/session-store.contract.ts` — one shared assertion suite run against both `InMemorySessionStore` and (gated) `PrismaSessionStore` |
-| Runtime | `apps/runtime/src/module.test.ts` (unmodified) — `customer360Module()`'s `validate()` iterates the now-11-entry `CUSTOMER360_PUBLISHED_EVENTS` generically; confirmed still green (162/162 in `apps/runtime`) with zero code change required there |
-| Journey reconstruction | e2e: `GetJourneyTimeline` ordering assertions across started/closed/transition entries; `GetJourneyState` current-session/session-count/span assertions |
-| Session timeout | e2e: `"rolls over into a new session on a timeout, chaining a timed_out transition"` (the scenario that caught §3.3's bug) |
-| Anonymous → customer transition | e2e: `"tracks the anonymous -> identified journey transition and journey state"`, including the once-only assertion |
-| Split / Merge | e2e: `"splits a shared-device session..."`, `"merges two independently tracked sessions..."`, plus rejection-path tests for self-merge, never-observed sessions, and re-splitting |
-| Timeline rebuild | e2e: `"rebuilds a session's cache from history..."`, `"SessionProjectionWorker rebuilds every known session in one batch"` |
-| e2e (composition root) | 14 new scenarios in `customer-360.e2e.test.ts`, including cross-device `ResolveCurrentSession` reuse of a Phase 6.1 identity merge |
+| Requirement                     | Where                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit                            | `domain/customer-session.test.ts` (7), `domain/session-window.test.ts` (6), `domain/session-snapshot.test.ts` (2), `domain/session-views.test.ts` (11), `infrastructure/in-memory-session-store.test.ts` (6), `infrastructure/in-memory-session-history-store.test.ts` (3), `infrastructure/in-memory-journey-store.test.ts` (3)      |
+| Property                        | `domain/customer-session.property.test.ts` (3) — hand-rolled seeded-PRNG trials (same no-new-dependency reasoning as Phase 6.2). Invariants proven: version/pageCount never decrease across any applied-activity sequence; `recordActivity` never mutates its input; `lastActivityAt` never moves backwards under out-of-order input. |
+| Integration                     | `infrastructure/prisma-session-stores.integration.test.ts` (8, gated)                                                                                                                                                                                                                                                                 |
+| Repository parity               | `infrastructure/session-store.contract.ts` — one shared assertion suite run against both `InMemorySessionStore` and (gated) `PrismaSessionStore`                                                                                                                                                                                      |
+| Runtime                         | `apps/runtime/src/module.test.ts` (unmodified) — `customer360Module()`'s `validate()` iterates the now-11-entry `CUSTOMER360_PUBLISHED_EVENTS` generically; confirmed still green (162/162 in `apps/runtime`) with zero code change required there                                                                                    |
+| Journey reconstruction          | e2e: `GetJourneyTimeline` ordering assertions across started/closed/transition entries; `GetJourneyState` current-session/session-count/span assertions                                                                                                                                                                               |
+| Session timeout                 | e2e: `"rolls over into a new session on a timeout, chaining a timed_out transition"` (the scenario that caught §3.3's bug)                                                                                                                                                                                                            |
+| Anonymous → customer transition | e2e: `"tracks the anonymous -> identified journey transition and journey state"`, including the once-only assertion                                                                                                                                                                                                                   |
+| Split / Merge                   | e2e: `"splits a shared-device session..."`, `"merges two independently tracked sessions..."`, plus rejection-path tests for self-merge, never-observed sessions, and re-splitting                                                                                                                                                     |
+| Timeline rebuild                | e2e: `"rebuilds a session's cache from history..."`, `"SessionProjectionWorker rebuilds every known session in one batch"`                                                                                                                                                                                                            |
+| e2e (composition root)          | 14 new scenarios in `customer-360.e2e.test.ts`, including cross-device `ResolveCurrentSession` reuse of a Phase 6.1 identity merge                                                                                                                                                                                                    |
 
 ```
 pnpm --filter @platform/customer-360 test   → 119 passed | 16 honestly skipped (no test DB)
@@ -291,7 +291,7 @@ does not license; noted here for a future dedicated dedup pass rather than silen
 - **Lazy, replay-safe timeout detection tied to the visitor rather than the session id** (§3.3) is
   more robust than most session-stitching implementations, which key timeout purely off the
   incoming session cookie and silently fail to close a stale session when a client mints a new id
-  without the server ever seeing the gap on the *old* id again.
+  without the server ever seeing the gap on the _old_ id again.
 - **`ResolveCurrentSession`'s in-process reuse of Identity Engine** (no event hop, no eventual
   consistency window between "who is this person" and "which of their sessions is live right now")
   is the same architectural win Phase 6.2's report already called out for the Profile Merge View,
@@ -309,7 +309,7 @@ Ranked by likely impact, for future-phase consideration (not built here):
    yet; `CloseSession` already accepts them as **close reasons**, so the gap is specifically at the
    "detect and call" layer, not the domain model.
 2. **Proactive session-timeout sweeping** — today a session past its idle window only actually closes
-   on the *next* observed activity; a merchant wanting guaranteed-fresh "who's online now" dashboards
+   on the _next_ observed activity; a merchant wanting guaranteed-fresh "who's online now" dashboards
    would need a scheduled sweep, deferred alongside `SessionProjectionWorker`'s own job-registration
    gap (§15).
 3. **Tenant-configurable session timeout** — `ObserveSession.timeoutMs` already threads a per-call
@@ -339,12 +339,12 @@ ownership per the Constitution's Level-3 approval criteria.
 
 ## Final gate summary
 
-| Gate | Result |
-|---|---|
-| `pnpm --filter @platform/customer-360 typecheck` | PASS |
-| `pnpm typecheck` (77 packages) | PASS |
-| `pnpm --filter @platform/customer-360 test` | PASS — 119 passed, 16 honestly skipped |
-| `pnpm test` (full repo) | PASS |
-| `pnpm governance` | PASS — 19/19 checks, 2381 exports guarded, 0 warnings |
-| `pnpm arch` | PASS — 0 violations, 1403 modules |
-| `pnpm dup` | PASS — 1.85%, well under the 3.2% ratchet |
+| Gate                                             | Result                                                |
+| ------------------------------------------------ | ----------------------------------------------------- |
+| `pnpm --filter @platform/customer-360 typecheck` | PASS                                                  |
+| `pnpm typecheck` (77 packages)                   | PASS                                                  |
+| `pnpm --filter @platform/customer-360 test`      | PASS — 119 passed, 16 honestly skipped                |
+| `pnpm test` (full repo)                          | PASS                                                  |
+| `pnpm governance`                                | PASS — 19/19 checks, 2381 exports guarded, 0 warnings |
+| `pnpm arch`                                      | PASS — 0 violations, 1403 modules                     |
+| `pnpm dup`                                       | PASS — 1.85%, well under the 3.2% ratchet             |

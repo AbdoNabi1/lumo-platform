@@ -14,28 +14,47 @@ import { KetoRelationshipClient } from "./keto-relationships";
 const readUrl = process.env["KETO_READ_URL_TEST"];
 const writeUrl = process.env["KETO_WRITE_URL_TEST"];
 
-const silent: Logger = { debug: () => undefined, info: () => undefined, warn: () => undefined, error: () => undefined, child: () => silent };
+const silent: Logger = {
+  debug: () => undefined,
+  info: () => undefined,
+  warn: () => undefined,
+  error: () => undefined,
+  child: () => silent,
+};
 
-describe.runIf(Boolean(readUrl) && Boolean(writeUrl))("KetoRelationshipClient (live Keto integration)", () => {
-  const client = new KetoRelationshipClient({
-    readUrl: readUrl ?? "",
-    writeUrl: writeUrl ?? "",
-    fetch: async (url, init) => fetch(url, init),
-    namespace: "permissions",
-    logger: silent,
-  });
+describe.runIf(Boolean(readUrl) && Boolean(writeUrl))(
+  "KetoRelationshipClient (live Keto integration)",
+  () => {
+    const client = new KetoRelationshipClient({
+      readUrl: readUrl ?? "",
+      writeUrl: writeUrl ?? "",
+      fetch: async (url, init) => fetch(url, init),
+      namespace: "permissions",
+      logger: silent,
+    });
 
-  it("writes a tuple, sees the check pass, deletes it, and sees the check fail", async () => {
-    const tuple = { namespace: "permissions", object: `doc:${crypto.randomUUID()}`, relation: "viewer", subject: `principal:${crypto.randomUUID()}` };
-    const query = { namespace: tuple.namespace, object: tuple.object, relation: tuple.relation, subjectId: tuple.subject };
+    it("writes a tuple, sees the check pass, deletes it, and sees the check fail", async () => {
+      const tuple = {
+        namespace: "permissions",
+        object: `doc:${crypto.randomUUID()}`,
+        relation: "viewer",
+        subject: `principal:${crypto.randomUUID()}`,
+      };
+      const query = {
+        namespace: tuple.namespace,
+        object: tuple.object,
+        relation: tuple.relation,
+        subjectId: tuple.subject,
+      };
 
-    await client.write(tuple);
-    expect(await client.check(query)).toBe(true);
+      await client.write(tuple);
+      expect(await client.check(query)).toBe(true);
 
-    await client.delete(tuple);
-    expect(await client.check(query)).toBe(false);
+      await client.delete(tuple);
+      expect(await client.check(query)).toBe(false);
 
-    // Delete is idempotent (already gone).
-    await expect(client.delete(tuple)).resolves.toBeUndefined();
-  });
-});
+      // Delete is idempotent (already gone).
+      await expect(client.delete(tuple)).resolves.toBeUndefined();
+    });
+  },
+);

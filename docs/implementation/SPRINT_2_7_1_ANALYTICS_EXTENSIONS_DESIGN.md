@@ -42,17 +42,17 @@ spend import), **AI Platform** (Sprint 2.5), **Customer 360** (platform/03 — R
 
 ## 3. Aggregates (Analytics — additive to D-064/065)
 
-| Aggregate | Change |
-|---|---|
-| **Report** _(D-065)_ | + `folderRef`, `tags[]`, `presets[]` (saved filter/layout presets), `sharedWith[]` — organization (Part 1/2) |
-| **ReportFolder** _(new)_ | hierarchical organization of saved reports (Part 2) |
-| **ReportTemplate** _(D-065)_ | editable defaults for **inventory / customer / marketing / commerce** categories (Parts 10–13) — all editable |
-| **Dashboard** _(D-064/065)_ | + drag-and-drop layout, widget resize, `theme`, leaderboard widget (Part 15) |
-| **MarketingSpend** _(D-065)_ | + expanded `AdPlatform`s, `SpendChannel` ref, CSV bulk import, granularity (daily/weekly/monthly × campaign/adset/ad) (Part 5) |
-| **SpendChannel** _(new)_ | merchant-created custom marketing channels (Part 5) |
-| **JourneyDefinition** / **Funnel** _(D-065)_ | save/reuse/duplicate/compare funnels, unlimited steps (Parts 7/8) |
-| **ReportSchedule** _(D-064)_ | + quarterly/yearly/custom-cron cadence, + Discord channel (Part 16) |
-| **MetricDefinition** / **CalculatedField** / **DimensionDefinition** / **Alert** | reused (D-064/065) |
+| Aggregate                                                                        | Change                                                                                                                         |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Report** _(D-065)_                                                             | + `folderRef`, `tags[]`, `presets[]` (saved filter/layout presets), `sharedWith[]` — organization (Part 1/2)                   |
+| **ReportFolder** _(new)_                                                         | hierarchical organization of saved reports (Part 2)                                                                            |
+| **ReportTemplate** _(D-065)_                                                     | editable defaults for **inventory / customer / marketing / commerce** categories (Parts 10–13) — all editable                  |
+| **Dashboard** _(D-064/065)_                                                      | + drag-and-drop layout, widget resize, `theme`, leaderboard widget (Part 15)                                                   |
+| **MarketingSpend** _(D-065)_                                                     | + expanded `AdPlatform`s, `SpendChannel` ref, CSV bulk import, granularity (daily/weekly/monthly × campaign/adset/ad) (Part 5) |
+| **SpendChannel** _(new)_                                                         | merchant-created custom marketing channels (Part 5)                                                                            |
+| **JourneyDefinition** / **Funnel** _(D-065)_                                     | save/reuse/duplicate/compare funnels, unlimited steps (Parts 7/8)                                                              |
+| **ReportSchedule** _(D-064)_                                                     | + quarterly/yearly/custom-cron cadence, + Discord channel (Part 16)                                                            |
+| **MetricDefinition** / **CalculatedField** / **DimensionDefinition** / **Alert** | reused (D-064/065)                                                                                                             |
 
 ## 4. Entities
 
@@ -183,17 +183,17 @@ layer — no core change.
 
 ## Requirements → design index
 
-| Part | Where | Part | Where |
-|---|---|---|---|
-| 1 Editable reports | §3 Report (D-065 defaultSnapshot) | 10 Inventory reports | §7 category templates |
-| 2 Saved report library | §3 ReportFolder + presets/tags | 11 Customer reports | §7 + Customer 360 (RFM/cohort) |
-| 3 Unlimited dimensions | D-064 DimensionDefinition | 12 Marketing reports | §7 + MarketingSpend/KPIs |
-| 4 Calculated metrics | §7 CalculatedField (D-065) | 13 Commerce reports | §7 category templates |
-| 5 Marketing spend center | §3 MarketingSpend + SpendChannel | 14 AI analytics | §7 AI Platform |
-| 6 UTM analytics | Attribution (arch 17) + dims | 15 Dashboard builder | §3 Dashboard (drag/theme/leaderboard) |
-| 7 Purchase journey | §3 JourneyDefinition | 16 Scheduling | §3 ReportSchedule (cron/Discord) |
-| 8 Funnel builder | §3 Funnel | 17 Semantic layer | §3 MetricDefinition (governed) |
-| 9 Drill down/through | §7 DrillDown/Through | 18 Tracking | §8 canonical events |
+| Part                     | Where                             | Part                 | Where                                 |
+| ------------------------ | --------------------------------- | -------------------- | ------------------------------------- |
+| 1 Editable reports       | §3 Report (D-065 defaultSnapshot) | 10 Inventory reports | §7 category templates                 |
+| 2 Saved report library   | §3 ReportFolder + presets/tags    | 11 Customer reports  | §7 + Customer 360 (RFM/cohort)        |
+| 3 Unlimited dimensions   | D-064 DimensionDefinition         | 12 Marketing reports | §7 + MarketingSpend/KPIs              |
+| 4 Calculated metrics     | §7 CalculatedField (D-065)        | 13 Commerce reports  | §7 category templates                 |
+| 5 Marketing spend center | §3 MarketingSpend + SpendChannel  | 14 AI analytics      | §7 AI Platform                        |
+| 6 UTM analytics          | Attribution (arch 17) + dims      | 15 Dashboard builder | §3 Dashboard (drag/theme/leaderboard) |
+| 7 Purchase journey       | §3 JourneyDefinition              | 16 Scheduling        | §3 ReportSchedule (cron/Discord)      |
+| 8 Funnel builder         | §3 Funnel                         | 17 Semantic layer    | §3 MetricDefinition (governed)        |
+| 9 Drill down/through     | §7 DrillDown/Through              | 18 Tracking          | §8 canonical events                   |
 
 ---
 

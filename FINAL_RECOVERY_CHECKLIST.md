@@ -21,7 +21,7 @@ read once. Nothing on this list has been performed as part of producing it.
        `recovery/history-reconstruction`).
 2. [ ] Open and read every cited sprint report/ADR/architecture doc **for this milestone specifically**
        — even where `EVIDENCE_MATRIX.md` marks package-level assignment "Confirmed" via a migration or
-       schema header, the *narrative* citation must still be independently opened this milestone,
+       schema header, the _narrative_ citation must still be independently opened this milestone,
        per the Evidence Closure Rule. Do not carry forward this pass's "Weak" verdicts as if they were
        "Confirmed."
 3. [ ] Reconstruct from those sources first; diff against the dirty `lumo-platform` tree's

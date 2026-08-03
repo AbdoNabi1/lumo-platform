@@ -9,6 +9,7 @@
 ## 1. Mandatory working rules
 
 **Before writing any code:**
+
 - **Consult the indices first** — the auto-generated **AI Knowledge Index**
   (`docs/generated/KNOWLEDGE_INDEX.md`, `pnpm governance:index`) catalogs every aggregate, value object,
   port, adapter, event, repository, service, **mapper (Mapper Registry)**, **validator (VO `create()`)**,
@@ -17,7 +18,7 @@
 - **Search before create** — sweep `apps/ packages/ services/ docs/` for similar names **and** logic.
 - **Reuse before write. Extend before duplicate.** If it exists, import/reference/extend it.
 - **Never invent architecture** — conform to existing ADRs, patterns, and the context map (`docs/
-  architecture/22`). If none fits, STOP and propose an ADR.
+architecture/22`). If none fits, STOP and propose an ADR.
 - **Never bypass an existing abstraction** (port, guard, outbox, presenter, registry, unit of work).
 
 **Never duplicate:** business logic · formulas · validation · permissions · events · DTOs · repositories ·
@@ -38,11 +39,11 @@ list dependencies · list risks · state deferred work · stop at milestone boun
 
 Classify **every** change and act accordingly.
 
-| Level | Action | Examples |
-|---|---|---|
-| **L1 — Auto‑execute** | Just do it | Bug/security/perf fixes · query optimization · tests · dead‑code removal · reuse · **single‑package** internal refactor · logging · docs · small additive utilities/helpers |
-| **L2 — Notify‑only** | Do it, then report | New **architecture‑approved** package/context · new tables/migrations · new domain events · new integrations/jobs · new read models/indexes · new SDK modules · new AI skills · **additive** MetricDefinitions/DimensionDefinitions/ReadModels/SemanticBindings inside an already‑approved context — all backward‑compatible |
-| **L3 — Approval required** | STOP · explain · wait | Change an ADR/Constitution/Security constitution · break backward compatibility · remove a public API · change context ownership · change Feature‑Flags API · change DB engine/messaging infra/deploy architecture · replace a major technology · a refactor exceeding Art. 14 scope |
+| Level                      | Action                | Examples                                                                                                                                                                                                                                                                                                                     |
+| -------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **L1 — Auto‑execute**      | Just do it            | Bug/security/perf fixes · query optimization · tests · dead‑code removal · reuse · **single‑package** internal refactor · logging · docs · small additive utilities/helpers                                                                                                                                                  |
+| **L2 — Notify‑only**       | Do it, then report    | New **architecture‑approved** package/context · new tables/migrations · new domain events · new integrations/jobs · new read models/indexes · new SDK modules · new AI skills · **additive** MetricDefinitions/DimensionDefinitions/ReadModels/SemanticBindings inside an already‑approved context — all backward‑compatible |
+| **L3 — Approval required** | STOP · explain · wait | Change an ADR/Constitution/Security constitution · break backward compatibility · remove a public API · change context ownership · change Feature‑Flags API · change DB engine/messaging infra/deploy architecture · replace a major technology · a refactor exceeding Art. 14 scope                                         |
 
 **Note.** "Additive to an already‑approved context" is L2 **only if the context exists in code**. Creating
 the context's foundation from nothing is building a new context (still L2 if architecture‑approved) — but

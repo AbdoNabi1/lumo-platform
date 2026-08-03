@@ -16,7 +16,8 @@ export function couponsModule(): RuntimeModule {
         throw new Error("coupons requires DATABASE_URL (the coupon record is Postgres-backed)");
       }
       const invalid = COUPONS_PUBLISHED_EVENTS.filter((type) => !EVENT_TYPE.test(type));
-      if (invalid.length > 0) throw new Error(`coupons publishes invalid event type(s): ${invalid.join(", ")}`);
+      if (invalid.length > 0)
+        throw new Error(`coupons publishes invalid event type(s): ${invalid.join(", ")}`);
     },
   };
 }

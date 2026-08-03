@@ -1,7 +1,7 @@
 import { BusinessRuleError, Money, type UniqueEntityId } from "@platform/domain";
 import type { FiscalPeriod } from "../domain/fiscal-period";
 import { FinancialSnapshot } from "../domain/financial-snapshot";
-import { Journal } from "../domain/journal";
+import { type Journal } from "../domain/journal";
 import type { LedgerEntry } from "../domain/value-objects/ledger-entry";
 import type { LedgerDirection } from "../domain/value-objects/ledger-direction";
 import type { Balance } from "../domain/value-objects/balance";

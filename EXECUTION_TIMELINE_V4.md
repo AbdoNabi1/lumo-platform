@@ -49,7 +49,7 @@ assumed correct; each step below states whether it changed and why.
    at step 5).
 8. **K7 (re-scoped)** — Tracking package extension, **narrowed to the ~35 files with file-specific
    citations** (collector, registry-graph, envelope/payload, ids/dedup-id, delivery/{resilience,
-   router,pipeline,adapters}, queue, replay/*, runtime/*, inspector/event-record). The remaining
+   router,pipeline,adapters}, queue, replay/_, runtime/_, inspector/event-record). The remaining
    ~40 files stay unscheduled (item 6).
 9. **T1** — Finance, **narrowed to exclude** the `ShippingRateCard`/`ShippingRate`/
    `QuoteShippingRates` cluster and the unattested fragments of `reference-data.commands.ts`/
@@ -67,9 +67,9 @@ assumed correct; each step below states whether it changed and why.
     sprint reports directly (upgraded from Weak — ERRATA-4.17/4.18), no change to position.
 13. **P1** — Feature Registry / Control Plane.
 14. **P2 (re-scoped, expanded)** — Security Platform, **now including** `packages/auth/src/
-    keto-relationships.ts` (+2 tests), the `KetoRelationshipClient` export in `index.ts`, the
+keto-relationships.ts` (+2 tests), the `KetoRelationshipClient` export in `index.ts`, the
     `HttpFetch.body` field in `kratos.ts` (moved in from K3 per ERRATA-4.1), `packages/secrets/src/
-    envelope.ts`/`.test.ts` (resolves V3 risk #5, ERRATA-4.3), and `apps/runtime/src/telemetry.ts`
+envelope.ts`/`.test.ts` (resolves V3 risk #5, ERRATA-4.3), and `apps/runtime/src/telemetry.ts`
     (moved in from R1 per ERRATA-4.7).
 15. **P3** — Runtime Security wiring (`apps/runtime/src/security/**`, 9 files) — also stages the
     P2.0.2 half of `packages/http/{index.ts,server.ts,server.test.ts}` (`GuardRequestContext`).

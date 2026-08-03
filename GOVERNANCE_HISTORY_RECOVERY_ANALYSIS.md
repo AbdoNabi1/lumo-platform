@@ -13,7 +13,7 @@ and which fix preserves governance guarantees instead of weakening them.
 > **not** change Governance's earliest-valid-placement conclusion (still after E2 — see
 > `GOVERNANCE_POSITION_IN_HISTORY.md`), which rests on independent evidence. It **does** change the
 > stated justification for the worktree strategy: "zero enforcement before Governance" is wrong; the
-> correct statement is "zero *governance* enforcement before Governance — base `lint-staged`
+> correct statement is "zero _governance_ enforcement before Governance — base `lint-staged`
 > enforcement runs from Sprint 0.2 onward." Corrections are inlined in place below, each marked. This
 > document is superseded, as of the same date, by `REPOSITORY_HISTORY_RECOVERY_V2.md`.
 
@@ -60,8 +60,8 @@ to compute the exported signature of every workspace package's public entry poin
 files on disk — and diffs that against a stored baseline:
 
 ```js
-const baseline = loadBaseline("public-api");         // scripts/governance/baseline/public-api.json
-return diffApiSurface(baseline, apiSurface());        // apiSurface() reads the live tree
+const baseline = loadBaseline("public-api"); // scripts/governance/baseline/public-api.json
+return diffApiSurface(baseline, apiSurface()); // apiSurface() reads the live tree
 ```
 
 ## 3. Root cause
@@ -84,7 +84,7 @@ git status --porcelain -- scripts/governance/baseline/  → ?? scripts/governanc
 whatever the working tree looked like at that moment. Confirmed: it already contains
 `services/orders`' checkout-lifecycle API (Tier 2 / C7, uncommitted relative to `HEAD`) but **not**
 Sprint A1's `Order.completePayment` / `MarkOrderPaidDeps.shadow` (Tier 10 / A1, added after the
-baseline was captured). So the baseline is a snapshot from *partway through* the very backlog this
+baseline was captured). So the baseline is a snapshot from _partway through_ the very backlog this
 recovery is reconstructing — not a snapshot of the frozen `HEAD` (`830138a`), and not a snapshot of
 "nothing yet."
 
@@ -105,7 +105,7 @@ work a tier (it isn't K1–K7, and doesn't obviously belong in R3 "Operational H
 though that's the closest fit). **This is a gap in the plan, flagged here rather than assumed.**
 
 Net effect: because (a) the check always reads the full live tree, and (b) the baseline it compares
-against already reflects a later, arbitrary in-progress state, *any* commit — no matter how small or
+against already reflects a later, arbitrary in-progress state, _any_ commit — no matter how small or
 unrelated — gets diffed against "the whole uncommitted backlog minus whatever was on disk at
 11:03 AM today," which is not a meaningful comparison for a historical-reconstruction commit at all.
 It was never designed to be one; it was written once, late, for day-to-day development against an
@@ -116,7 +116,7 @@ already-assembled tree.
 ### Option A — Scope the check to the staged index, not the working tree
 
 Make the governance step observe "`HEAD` + staged changes" instead of the raw filesystem, by running
-it *inside* `lint-staged`'s own task sandbox rather than as a second, unscoped hook line.
+it _inside_ `lint-staged`'s own task sandbox rather than as a second, unscoped hook line.
 
 `lint-staged` already does this correctly for `prettier`/`eslint` in this exact hook (verified: the
 Tier 9 attempt only touched the 8 staged docs). It works by stashing unstaged/untracked changes
@@ -127,9 +127,9 @@ something we'd be writing. Concretely: add an entry to `.lintstagedrc.json` (e.g
 
 - **Risk:** Low technical risk — no change to `run.mjs`'s detection logic (`walk`, `tsSources`,
   `apiSurface`, `diffApiSurface` are untouched), so `FF-API-01`'s actual comparison semantics don't
-  change, only *what tree it sees* when it runs. Main risk is configuration mismatch: lint-staged's
+  change, only _what tree it sees_ when it runs. Main risk is configuration mismatch: lint-staged's
   glob-to-task matching needs a pattern that reliably triggers the governance run whenever any
-  `packages/services/apps` source is staged (not just when a *matched* file itself changed), which
+  `packages/services/apps` source is staged (not just when a _matched_ file itself changed), which
   needs verifying against the installed lint-staged version's docs/behavior before relying on it.
 - **Does not by itself fix (b)** — the baseline snapshot problem remains; Option A only fixes the
   "wrong tree" half of the root cause.
@@ -137,8 +137,8 @@ something we'd be writing. Concretely: add an entry to `.lintstagedrc.json` (e.g
 ### Option B — Use `pnpm governance:update` as part of each milestone's own commit procedure
 
 The "approval act" mechanism already exists (`updateBaselines()` in `run.mjs`, wired to
-`pnpm governance:update`). Treat baseline regeneration as a required step of *this specific recovery
-sequence*: before staging each milestone's files, run `governance:update` against the tree as it
+`pnpm governance:update`). Treat baseline regeneration as a required step of _this specific recovery
+sequence_: before staging each milestone's files, run `governance:update` against the tree as it
 will exist immediately after that commit (i.e., only that milestone's files added on top of the true
 prior state), committing the refreshed baseline JSON alongside the milestone's own commit (or as a
 trailing `chore(governance): update baseline` commit right after it).
@@ -146,7 +146,7 @@ trailing `chore(governance): update baseline` commit right after it).
 - **Risk:** Procedural discipline, not a code change — matches the plan's own §0 note that gates
   should be "re-run per landed commit, the same discipline Sprint A0 used." Low technical risk. Cost
   is repetition: 24 planned commits means 24 potential re-baseline steps. Also does not by itself fix
-  (a) — without Option A, `governance:update` itself would still capture the *entire* live tree
+  (a) — without Option A, `governance:update` itself would still capture the _entire_ live tree
   (including everything not yet committed further down the sequence) as if it were part of "this"
   milestone's approved surface, silently pre-approving future milestones' APIs before they're
   historically justified. **B without A is unsound** for a multi-commit sequence — it would make the
@@ -159,8 +159,8 @@ Reimplement `apiSurface()`/`tsSources()`/etc. to read blobs from a specified git
 making the comparison "this commit vs. its own parent" natively, without lint-staged or a stashed
 baseline file at all.
 
-- **Risk:** Highest. This touches the core file-reading primitives (`walk`, `read`) shared by *all
-  19* checks, not just `FF-API-01` — a bug here has the largest blast radius of any option, and this
+- **Risk:** Highest. This touches the core file-reading primitives (`walk`, `read`) shared by _all
+  19_ checks, not just `FF-API-01` — a bug here has the largest blast radius of any option, and this
   is precisely the surface the user has flagged as not-to-be-weakened. Building a correct in-memory
   compiler host (module resolution, `node_modules` handling, cross-package aliasing — the exact
   concerns `api-surface.mjs`'s own comments describe fighting) is substantial new engineering in a
@@ -175,7 +175,7 @@ baseline file at all.
    "wrong tree" hole with no change to detection logic — lowest risk, reuses infrastructure already
    proven correct in this exact hook this session.
 2. **Option B** (treat `governance:update` as a required step of each milestone's own procedure, run
-   *after* Option A is in place, so it only ever captures "prior true state + this milestone") closes
+   _after_ Option A is in place, so it only ever captures "prior true state + this milestone") closes
    the "wrong baseline" hole using the mechanism the script's own author already built for exactly
    this purpose (the code comment literally calls it "the approval act").
 
@@ -188,7 +188,7 @@ technical ones:
 
 - **Where does the governance suite itself (script + hook line + baseline files) belong in
   `REPOSITORY_HISTORY_RECOVERY.md`'s tier sequence?** It has no assigned tier today (§3 gap above).
-  It plausibly needs its own milestone — landed *before* Option A/B can be exercised on anything
+  It plausibly needs its own milestone — landed _before_ Option A/B can be exercised on anything
   else, since the hook can't correctly gate its own introduction.
 - **What should the very first baseline (the one Option B produces for the very first real code
   milestone, e.g. K1) be diffed against?** The honest answer is "nothing" — `HEAD` (`830138a`) has no
@@ -246,7 +246,7 @@ committed" are the same thing. In that workflow this hook is correct today, unmo
 
 **The actual mismatch is between that assumption and the recovery plan's chosen execution model** —
 doing all sequencing inside the single, fully-loaded working tree, `git add`-ing one milestone's
-files while ~750 uncommitted files belonging to *other* milestones remain sitting on disk, unstaged.
+files while ~750 uncommitted files belonging to _other_ milestones remain sitting on disk, unstaged.
 No filesystem-reading check (not just this one — `pnpm typecheck`, `pnpm arch`, `pnpm test` would
 have the same blind spot if they were reached) can distinguish "this commit's content" from "content
 that merely happens to be present on disk right now" without either (a) being told to look somewhere
@@ -261,25 +261,25 @@ been shown to be subtle to get right.
 
 **Yes — and it is bigger than "the governance script."** The uncommitted tooling stack in scope is:
 
-| Component | Committed at HEAD? | Evidence |
-|---|---|---|
-| Husky + lint-staged as dependencies, `prepare: husky` script | Yes | `git show HEAD:package.json` |
-| `.lintstagedrc.json` | Yes | `git ls-tree HEAD -- .lintstagedrc.json` |
-| `.husky/pre-commit` (base version: `pnpm lint-staged` only), `.husky/commit-msg` | **Yes, since `ed3654d` (Sprint 0.2)** — corrected 2026-07-27, see §6 above | `git ls-tree -r HEAD -- .husky` (both tracked); `git log --oneline -- .husky/pre-commit` → `ed3654d` |
-| `.husky/pre-commit`'s **second line** (`node scripts/governance/run.mjs`) | No | `git diff HEAD -- .husky/pre-commit` → `+node scripts/governance/run.mjs` (one-line delta on top of the committed file) |
-| `.husky/_/*` (generated shim dir) | No (conventionally gitignored/regenerated) | — |
-| `scripts/governance/**` (19 checks, ~750 lines) | No | `git status --porcelain -- scripts/governance/` → `??` |
-| `scripts/governance/baseline/*.json` | No | same; also timestamped today, mid-sequence content (§3) |
-| `package.json`'s 3 `governance*` scripts | No | clean 3-line addition, `git diff HEAD -- package.json` |
-| `docs/governance/*.md` (6 required docs) | No | `git ls-tree -r HEAD -- docs/governance` empty |
+| Component                                                                        | Committed at HEAD?                                                         | Evidence                                                                                                                |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Husky + lint-staged as dependencies, `prepare: husky` script                     | Yes                                                                        | `git show HEAD:package.json`                                                                                            |
+| `.lintstagedrc.json`                                                             | Yes                                                                        | `git ls-tree HEAD -- .lintstagedrc.json`                                                                                |
+| `.husky/pre-commit` (base version: `pnpm lint-staged` only), `.husky/commit-msg` | **Yes, since `ed3654d` (Sprint 0.2)** — corrected 2026-07-27, see §6 above | `git ls-tree -r HEAD -- .husky` (both tracked); `git log --oneline -- .husky/pre-commit` → `ed3654d`                    |
+| `.husky/pre-commit`'s **second line** (`node scripts/governance/run.mjs`)        | No                                                                         | `git diff HEAD -- .husky/pre-commit` → `+node scripts/governance/run.mjs` (one-line delta on top of the committed file) |
+| `.husky/_/*` (generated shim dir)                                                | No (conventionally gitignored/regenerated)                                 | —                                                                                                                       |
+| `scripts/governance/**` (19 checks, ~750 lines)                                  | No                                                                         | `git status --porcelain -- scripts/governance/` → `??`                                                                  |
+| `scripts/governance/baseline/*.json`                                             | No                                                                         | same; also timestamped today, mid-sequence content (§3)                                                                 |
+| `package.json`'s 3 `governance*` scripts                                         | No                                                                         | clean 3-line addition, `git diff HEAD -- package.json`                                                                  |
+| `docs/governance/*.md` (6 required docs)                                         | No                                                                         | `git ls-tree -r HEAD -- docs/governance` empty                                                                          |
 
-So: the *intent* to use Husky/lint-staged predates or coincides with Sprint A0, **and so does the base
+So: the _intent_ to use Husky/lint-staged predates or coincides with Sprint A0, **and so does the base
 hook enforcement itself** — `pnpm lint-staged`-only pre-commit checking has been live, committed, and
 running since `ed3654d` (Sprint 0.2), the true root of this repository's committed history. What is
-genuinely undated and uncommitted is narrower than previously stated: the *governance* line added to
+genuinely undated and uncommitted is narrower than previously stated: the _governance_ line added to
 that hook, the governance script suite it invokes, its baseline files, and the `docs/governance/*.md`
-docs it checks for. "When did *governance* enforcement begin" is not knowable from git history (it
-hasn't begun yet, in committed terms); "when did pre-commit enforcement of any kind begin" *is*
+docs it checks for. "When did _governance_ enforcement begin" is not knowable from git history (it
+hasn't begun yet, in committed terms); "when did pre-commit enforcement of any kind begin" _is_
 knowable — `ed3654d` — and should not be conflated with the former.
 
 **Governance is not one atomic milestone.** Several of its 19 checks hard-reference facts that only
@@ -292,7 +292,7 @@ exist starting at specific, later tiers:
 A version of `run.mjs` containing these checks cannot be historically honest sitting at, say, K1 —
 those rules would be checking for code that doesn't exist for another dozen milestones. Splitting the
 script check-by-check to match each rule's real introduction point would require reconstructing
-intermediate states of the *same file*, across `lib.mjs`/`run.mjs`/`api-surface.mjs` simultaneously —
+intermediate states of the _same file_, across `lib.mjs`/`run.mjs`/`api-surface.mjs` simultaneously —
 exactly the "fabricate intermediate file states" problem this repository already precedent-rejected
 once (`f1336a5`'s own commit message, cited in `REPOSITORY_HISTORY_RECOVERY.md` §0).
 
@@ -306,20 +306,20 @@ judgment call for you to confirm, not something I've assumed or executed.
 
 ## 8. Guarantee-weakening proof, per proposed solution
 
-"Weakened" is defined precisely: a change is a weakening if it causes the *set of states the checks
-would have flagged* to shrink, or if it causes a check's own detection logic to become less complete
+"Weakened" is defined precisely: a change is a weakening if it causes the _set of states the checks
+would have flagged_ to shrink, or if it causes a check's own detection logic to become less complete
 or unproven relative to today. A change that only alters **which tree** the existing, unmodified
 logic is pointed at is not a weakening by this definition unless that new tree is a strict subset of
 what a correct per-commit check should see.
 
-| Solution | Detection logic touched? | Tree it evaluates | Weakens a guarantee? |
-|---|---|---|---|
-| **A — lint-staged sandbox** | No — `walk`/`read`/`apiSurface`/`diffApiSurface` unmodified | `HEAD` + staged (exactly the commit being made) | **No.** Today's tree (full working directory) is a superset containing unrelated noise; scoping to exactly the commit's own resulting state is the textbook-correct scope, strictly *more* accurate, not weaker. Proof: any export the commit itself removes/changes is still present in this tree and still caught; nothing the commit doesn't touch is newly exempted, because unrelated files are simply matching their `HEAD` state either way. |
-| **B — `governance:update` per milestone** | No — this is the script's own pre-existing, documented "approval act" | Whatever tree exists when `--update` is run | **No, conditional on A already being in effect.** Re-baselining is not bypassing the gate, it *is* the gate's designed reviewed-approval path. **Proof this must follow A:** without A, `--update` would run against the full live tree (750+ uncommitted files), silently pre-approving every future tier's API surface under the current commit's name — a real weakening, since later milestones would then land with zero API-diff scrutiny (this is the "B without A is unsound" finding from §4, reaffirmed here). With A in place first, `--update` only ever captures "prior approved baseline + this commit's own change," which is exactly what a ratchet is supposed to do. |
-| **C — git-ref-aware `--against=<ref>` rewrite** | **Yes** — replaces `walk`/`read` with a new blob-reading/in-memory-compiler-host path, shared by all 19 checks | A git ref, via new, currently-nonexistent code | **Unproven, and the risk is concrete, not hypothetical.** The script's own comments record a prior real incident where a *different* rewrite of this exact surface-detection logic silently shrank coverage from 333 exports to 9, undetected until later. A blob-based module-resolution rewrite is the same class of change (cross-package resolution, aliasing, `node_modules` handling) with zero current test coverage for the new path. This cannot be certified non-weakening without new regression tests built first — effort and risk this option's own §3 entry already flagged as highest. |
-| **Stash-snapshot dance** (`git stash push --keep-index --include-untracked` around `git commit`) | No — no file touched at all; the *procedure* runs outside any tracked script | `HEAD` + staged, identical to A, achieved by temporarily removing everything else from disk | **No** for the API-stability guarantee itself (same proof as A). **Caveat:** because it reuses *today's* `.husky/pre-commit` content unmodified, it runs the **current, full 19-check suite** against even the earliest milestones — including checks (`FF-FR-01`, `FF-ENT-01`, tracking rules) that reference code many tiers away. This doesn't weaken anything (those checks simply find no matches and pass trivially, or in `checkGovernanceDocs`'s case, correctly fail because the required docs genuinely aren't committed yet) but it is **anachronistic**: it enforces rules against commits from before those rules — or Governance itself — existed in real history. Not unsafe; not historically faithful either. |
-| **Worktree + temporary branch** | No — no file touched at all | Exactly whatever is committed at that point in the *reconstructed* branch, including whatever `.husky/pre-commit` itself looked like at that point (base `lint-staged`-only from `ed3654d`/Sprint 0.2 onward; governance line added only once Governance's own milestone lands) | **No, and more historically accurate than any other option.** Proof in §9. |
-| **Index/plumbing commit construction** (`git hash-object` / `git commit-tree`, bypassing porcelain `git commit` entirely) | No file touched, but the hook **never executes at all**, for any commit made this way | N/A — the check simply doesn't run | **Effectively yes, in substance if not in mechanism.** No script or config file is modified, but the practical effect — a commit lands with zero governance evaluation — is indistinguishable from `--no-verify`, which you've already ruled unacceptable. Flagging this explicitly so it isn't mistaken for a "zero modification, therefore safe" option: the instruction's intent is clearly that governance actually runs, not merely that no file gets edited. **Not recommended**, despite technically satisfying "don't modify any file." |
+| Solution                                                                                                                  | Detection logic touched?                                                                                       | Tree it evaluates                                                                                                                                                                                                                                                               | Weakens a guarantee?                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **A — lint-staged sandbox**                                                                                               | No — `walk`/`read`/`apiSurface`/`diffApiSurface` unmodified                                                    | `HEAD` + staged (exactly the commit being made)                                                                                                                                                                                                                                 | **No.** Today's tree (full working directory) is a superset containing unrelated noise; scoping to exactly the commit's own resulting state is the textbook-correct scope, strictly _more_ accurate, not weaker. Proof: any export the commit itself removes/changes is still present in this tree and still caught; nothing the commit doesn't touch is newly exempted, because unrelated files are simply matching their `HEAD` state either way.                                                                                                                                                                                                                                                                            |
+| **B — `governance:update` per milestone**                                                                                 | No — this is the script's own pre-existing, documented "approval act"                                          | Whatever tree exists when `--update` is run                                                                                                                                                                                                                                     | **No, conditional on A already being in effect.** Re-baselining is not bypassing the gate, it _is_ the gate's designed reviewed-approval path. **Proof this must follow A:** without A, `--update` would run against the full live tree (750+ uncommitted files), silently pre-approving every future tier's API surface under the current commit's name — a real weakening, since later milestones would then land with zero API-diff scrutiny (this is the "B without A is unsound" finding from §4, reaffirmed here). With A in place first, `--update` only ever captures "prior approved baseline + this commit's own change," which is exactly what a ratchet is supposed to do.                                         |
+| **C — git-ref-aware `--against=<ref>` rewrite**                                                                           | **Yes** — replaces `walk`/`read` with a new blob-reading/in-memory-compiler-host path, shared by all 19 checks | A git ref, via new, currently-nonexistent code                                                                                                                                                                                                                                  | **Unproven, and the risk is concrete, not hypothetical.** The script's own comments record a prior real incident where a _different_ rewrite of this exact surface-detection logic silently shrank coverage from 333 exports to 9, undetected until later. A blob-based module-resolution rewrite is the same class of change (cross-package resolution, aliasing, `node_modules` handling) with zero current test coverage for the new path. This cannot be certified non-weakening without new regression tests built first — effort and risk this option's own §3 entry already flagged as highest.                                                                                                                         |
+| **Stash-snapshot dance** (`git stash push --keep-index --include-untracked` around `git commit`)                          | No — no file touched at all; the _procedure_ runs outside any tracked script                                   | `HEAD` + staged, identical to A, achieved by temporarily removing everything else from disk                                                                                                                                                                                     | **No** for the API-stability guarantee itself (same proof as A). **Caveat:** because it reuses _today's_ `.husky/pre-commit` content unmodified, it runs the **current, full 19-check suite** against even the earliest milestones — including checks (`FF-FR-01`, `FF-ENT-01`, tracking rules) that reference code many tiers away. This doesn't weaken anything (those checks simply find no matches and pass trivially, or in `checkGovernanceDocs`'s case, correctly fail because the required docs genuinely aren't committed yet) but it is **anachronistic**: it enforces rules against commits from before those rules — or Governance itself — existed in real history. Not unsafe; not historically faithful either. |
+| **Worktree + temporary branch**                                                                                           | No — no file touched at all                                                                                    | Exactly whatever is committed at that point in the _reconstructed_ branch, including whatever `.husky/pre-commit` itself looked like at that point (base `lint-staged`-only from `ed3654d`/Sprint 0.2 onward; governance line added only once Governance's own milestone lands) | **No, and more historically accurate than any other option.** Proof in §9.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Index/plumbing commit construction** (`git hash-object` / `git commit-tree`, bypassing porcelain `git commit` entirely) | No file touched, but the hook **never executes at all**, for any commit made this way                          | N/A — the check simply doesn't run                                                                                                                                                                                                                                              | **Effectively yes, in substance if not in mechanism.** No script or config file is modified, but the practical effect — a commit lands with zero governance evaluation — is indistinguishable from `--no-verify`, which you've already ruled unacceptable. Flagging this explicitly so it isn't mistaken for a "zero modification, therefore safe" option: the instruction's intent is clearly that governance actually runs, not merely that no file gets edited. **Not recommended**, despite technically satisfying "don't modify any file."                                                                                                                                                                                |
 
 ## 9. Can recovery be completed without modifying the hook at all?
 
@@ -340,30 +340,30 @@ consequences, both confirmed by the evidence in §7 rather than assumed:
    still historically correct (it matches real history exactly, rather than approximating "no
    enforcement"): early commits in this repository's real lifetime were genuinely checked by
    `lint-staged` (auto-formatting staged files, already observed behaving correctly in the Tier 9
-   staging attempt cited in §1), just not by *governance*. The prior claim — "no hook file exists at
+   staging attempt cited in §1), just not by _governance_. The prior claim — "no hook file exists at
    all that early, so nothing runs" — is false and should not be used to justify the worktree
-   strategy; the correct justification is narrower: no *governance* enforcement exists that early,
+   strategy; the correct justification is narrower: no _governance_ enforcement exists that early,
    base lint-staged enforcement does.
-2. Once "Governance Suite" (§7's recommended milestone) is itself committed *within this same
-   reconstructed branch*, every subsequent commit in that worktree starts being gated by exactly the
+2. Once "Governance Suite" (§7's recommended milestone) is itself committed _within this same
+   reconstructed branch_, every subsequent commit in that worktree starts being gated by exactly the
    hook content that milestone introduced (the governance line added on top of the pre-existing
    lint-staged line) — again matching real history, not approximating it.
 
 Practical cost: each worktree needs its own `pnpm install` (disk + time), and milestone files must be
 deliberately copied in per the plan's own file lists rather than bulk-copied — which is actually a
-*safety improvement* over `git add <list>` in the shared tree, since a file that was never copied in
+_safety improvement_ over `git add <list>` in the shared tree, since a file that was never copied in
 cannot accidentally be staged.
 
 **Temporary recovery branch (safety wrapper, not itself an isolation technique).** `git branch
 recovery/history-reconstruction` at current `HEAD`, with all sequenced commits landing there instead
 of directly on `main`. This doesn't solve tree-scoping by itself (a bare branch checked out in the
-*same* directory still has the same pile of uncommitted files present) — its value is reversibility:
+_same_ directory still has the same pile of uncommitted files present) — its value is reversibility:
 the real `main` stays untouched and reviewable until the whole sequence is complete, matching this
 system's general guidance to prefer reversible steps for git history operations. Recommended
-*alongside* the worktree, not instead of it.
+_alongside_ the worktree, not instead of it.
 
 **Detached HEAD** is an ingredient, not a standalone technique — it's simply what a worktree/branch
-checkout looks like structurally. On its own, checking out `830138a` detached in the *same* directory
+checkout looks like structurally. On its own, checking out `830138a` detached in the _same_ directory
 does not remove the uncommitted pile from disk, so it doesn't solve anything by itself.
 
 **Staged-snapshot execution via `git stash --keep-index`** (performed as an external procedure around
@@ -381,17 +381,17 @@ stash-snapshot dance in the current tree).
 
 ## 10. Comparison matrix
 
-| Solution | Safety | Governance | Architecture | Complexity | Recommended |
-|---|---|---|---|---|---|
-| A only — lint-staged sandbox (hook file edited) | High (reversible edit, but *is* a modification you asked to hold) | Corrected scope, no logic change | None | Low | Hold per your instruction |
-| A + B — sandbox + re-baseline discipline (hook file edited) | High | Corrected scope + proper ratchet | None | Low–Medium (repeated per milestone) | Hold per your instruction |
-| C — git-ref-aware rewrite | Low (new, untested code path in a governance-critical script) | **Unproven** — cannot certify non-weakening without new tests | None to product; real risk to the check's own integrity | High | No |
-| Stash-snapshot dance (zero file modification) | Medium–High (must guarantee stash pop; nothing lost even if interrupted, but requires care) | Preserved, but anachronistic on pre-Governance commits (§8) | None | Low | Conditional — good fallback |
-| **Worktree + temporary branch (zero file modification)** | **High** (fully reversible; `main` untouched until reviewed; nothing physically at risk since source files are copied, not moved) | **Preserved exactly, and historically accurate** (no enforcement before hooks existed, full enforcement once Governance's own milestone lands) | None | Medium (per-worktree `pnpm install`, deliberate file copying) | **Yes — primary recommendation** |
-| Temporary branch alone (no worktree) | High | Unchanged from today's broken state (§1–3) — doesn't solve the blocker | None | Low | No — doesn't address the root cause |
-| Detached HEAD alone (no worktree) | High | Unchanged — doesn't solve the blocker | None | Low | No — not a standalone technique |
-| Index/plumbing bypass (`commit-tree`, no file modified) | Medium (mechanically safe, but the *intent* is a bypass) | **Effectively defeated** — hook never runs | None | Medium | **No** — substance equivalent to `--no-verify` |
-| `git commit --no-verify` | N/A | Defeated | N/A | N/A | **No — already ruled out by you** |
+| Solution                                                    | Safety                                                                                                                            | Governance                                                                                                                                     | Architecture                                            | Complexity                                                    | Recommended                                    |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------- |
+| A only — lint-staged sandbox (hook file edited)             | High (reversible edit, but _is_ a modification you asked to hold)                                                                 | Corrected scope, no logic change                                                                                                               | None                                                    | Low                                                           | Hold per your instruction                      |
+| A + B — sandbox + re-baseline discipline (hook file edited) | High                                                                                                                              | Corrected scope + proper ratchet                                                                                                               | None                                                    | Low–Medium (repeated per milestone)                           | Hold per your instruction                      |
+| C — git-ref-aware rewrite                                   | Low (new, untested code path in a governance-critical script)                                                                     | **Unproven** — cannot certify non-weakening without new tests                                                                                  | None to product; real risk to the check's own integrity | High                                                          | No                                             |
+| Stash-snapshot dance (zero file modification)               | Medium–High (must guarantee stash pop; nothing lost even if interrupted, but requires care)                                       | Preserved, but anachronistic on pre-Governance commits (§8)                                                                                    | None                                                    | Low                                                           | Conditional — good fallback                    |
+| **Worktree + temporary branch (zero file modification)**    | **High** (fully reversible; `main` untouched until reviewed; nothing physically at risk since source files are copied, not moved) | **Preserved exactly, and historically accurate** (no enforcement before hooks existed, full enforcement once Governance's own milestone lands) | None                                                    | Medium (per-worktree `pnpm install`, deliberate file copying) | **Yes — primary recommendation**               |
+| Temporary branch alone (no worktree)                        | High                                                                                                                              | Unchanged from today's broken state (§1–3) — doesn't solve the blocker                                                                         | None                                                    | Low                                                           | No — doesn't address the root cause            |
+| Detached HEAD alone (no worktree)                           | High                                                                                                                              | Unchanged — doesn't solve the blocker                                                                                                          | None                                                    | Low                                                           | No — not a standalone technique                |
+| Index/plumbing bypass (`commit-tree`, no file modified)     | Medium (mechanically safe, but the _intent_ is a bypass)                                                                          | **Effectively defeated** — hook never runs                                                                                                     | None                                                    | Medium                                                        | **No** — substance equivalent to `--no-verify` |
+| `git commit --no-verify`                                    | N/A                                                                                                                               | Defeated                                                                                                                                       | N/A                                                     | N/A                                                           | **No — already ruled out by you**              |
 
 ## 11. Which solution preserves 100% of the current governance guarantees
 
@@ -401,16 +401,16 @@ the 19 checks runs with its exact current detection logic, whenever it runs at a
 2026-07-27:** "whenever it runs at all" does not mean "never before Governance's milestone" — base
 `lint-staged` enforcement has real, recoverable history from `ed3654d` (Sprint 0.2) onward and will
 run in the worktree from the very first reconstructed commit at or after that point; only the
-*governance* checks have no recoverable history before wherever this sequence chooses to commit them.
+_governance_ checks have no recoverable history before wherever this sequence chooses to commit them.
 A worktree that runs `lint-staged` from Sprint 0.2 onward and adds governance only at Governance's own
-milestone is not weaker than the truth, it *is* the truth as best this session can establish it.
+milestone is not weaker than the truth, it _is_ the truth as best this session can establish it.
 
 The stash-snapshot dance also preserves the API-stability guarantee's substance with zero file
 modification, but — because it reuses today's hook content unmodified from the very first recovery
 commit — it imposes today's full 19-check suite (including rules that reference services many tiers
 away) on commits that, historically, could never have been checked against them. That is not a safety
 problem (nothing is weakened; at worst a check trivially passes on an empty match set, or
-`checkGovernanceDocs` correctly fails until its own docs are committed), but it is *less accurate* to
+`checkGovernanceDocs` correctly fails until its own docs are committed), but it is _less accurate_ to
 "what this repository's history actually was" than the worktree approach — a distinction worth having
 you weigh, since accuracy to real history is this whole recovery's stated purpose.
 

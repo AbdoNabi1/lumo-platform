@@ -31,7 +31,7 @@ Grounding this in the current, frozen architecture is decisive:
   **Recommendations**/**Search**.
 - **`@platform/feature-flags`** already declares Experimentation as its future production source; its
   `FeatureFlags`/`EvaluationContext` ports are public and must not change.
-- arch 03 rule: *adding/merging/splitting a bounded context requires an ADR.* The forcing question is
+- arch 03 rule: _adding/merging/splitting a bounded context requires an ADR._ The forcing question is
   therefore whether any responsibility here **lacks** a home — and none does.
 
 ## Decision
@@ -41,15 +41,15 @@ within contexts already sanctioned by arch 03, plus additive extensions. Specifi
 
 1. **Placement (each responsibility → existing context):**
 
-   | Responsibility (Sprint 1.5 §) | Owning context (arch 03) | Additive? |
-   |---|---|---|
-   | Product layout builder + product blocks (§11, §12) | **Content/CMS** (`cms`) | new aggregates in an existing context |
-   | Store-wide storefront experience settings: cart behavior (§5), product-experience defaults (§4), badge/trust **display** config (§9, §10) | **Content/CMS** (theme/storefront settings) | new aggregate |
-   | A/B testing (§14) + feature flags (§15) | **Experimentation** (`experiment`) | new aggregates in an existing context |
-   | Upsell/cross-sell **relations** (§6, §7) + **bundles** + **badge/safety-cert assignment** (§9) | **Catalog** (`catalog`) | additive aggregates (already Catalog-owned per arch 03) |
-   | Checkout experience: one-page/multi-step/guest/express/quick (§13) | **Checkout** flow definitions | additive |
-   | Recommendation providers (§8) incl. best-seller/FBT/similar/recently-viewed/also-bought/highest-rated/most-viewed/AI | **Recommendations** (+**Search**) | **contracts/ports only**; compute deferred |
-   | Wishlist toggle (§4) — list data | **social** | contract only; deferred |
+   | Responsibility (Sprint 1.5 §)                                                                                                             | Owning context (arch 03)                    | Additive?                                               |
+   | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------- |
+   | Product layout builder + product blocks (§11, §12)                                                                                        | **Content/CMS** (`cms`)                     | new aggregates in an existing context                   |
+   | Store-wide storefront experience settings: cart behavior (§5), product-experience defaults (§4), badge/trust **display** config (§9, §10) | **Content/CMS** (theme/storefront settings) | new aggregate                                           |
+   | A/B testing (§14) + feature flags (§15)                                                                                                   | **Experimentation** (`experiment`)          | new aggregates in an existing context                   |
+   | Upsell/cross-sell **relations** (§6, §7) + **bundles** + **badge/safety-cert assignment** (§9)                                            | **Catalog** (`catalog`)                     | additive aggregates (already Catalog-owned per arch 03) |
+   | Checkout experience: one-page/multi-step/guest/express/quick (§13)                                                                        | **Checkout** flow definitions               | additive                                                |
+   | Recommendation providers (§8) incl. best-seller/FBT/similar/recently-viewed/also-bought/highest-rated/most-viewed/AI                      | **Recommendations** (+**Search**)           | **contracts/ports only**; compute deferred              |
+   | Wishlist toggle (§4) — list data                                                                                                          | **social**                                  | contract only; deferred                                 |
 
 2. **Configuration is data — flag-gated, versioned.** Every experience/module is either a page-builder
    block/section (Content) or a settings/rule record, sits behind a feature flag with an instant kill
@@ -99,7 +99,7 @@ within contexts already sanctioned by arch 03, plus additive extensions. Specifi
   arch 03 already assigns product-page composition/blocks to **Content/CMS**, checkout flow to
   **Checkout**, and relations/bundles to **Catalog**. A new context would duplicate ownership,
   contradict arch 03, and violate "no unnecessary contexts." Its only genuinely homeless piece —
-  store-wide storefront *settings* — is a natural Content/CMS (theme-settings) aggregate, not a
+  store-wide storefront _settings_ — is a natural Content/CMS (theme-settings) aggregate, not a
   context.
 - **A single "Growth" mega-context** — rejected: growth spans Experimentation × Content × Catalog ×
   Recommendations with different change cadences and languages; growth/07 §4 explicitly requires each

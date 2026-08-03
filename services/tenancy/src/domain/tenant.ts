@@ -1,6 +1,6 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { TenancyChanged, type TenancyEventName } from "./events/tenancy-changed.event";
-import { TenantSlug } from "./value-objects/tenant-slug";
+import { type TenantSlug } from "./value-objects/tenant-slug";
 
 /** Tenant lifecycle. The Operations Center + Licensing subscription state react to suspend/activate/cancel. */
 export type TenantStatus = "active" | "suspended" | "cancelled";

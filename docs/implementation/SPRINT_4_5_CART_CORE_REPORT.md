@@ -11,27 +11,27 @@ controller. No cart ADR exists. So this sprint **extends** the existing aggregat
 don't rebuild" instruction) — **CartSession** is realized as the cart's session binding and **SavedCart** as a
 `saved`-status cart, not as separate aggregates/tables.
 
-| Mission capability | Action |
-| --- | --- |
-| Create / Add Item / Remove Item / Change Quantity | already existed — reused |
-| **Guest Cart / Customer Cart** | **built** (`customerRef` optional + `sessionRef`) |
-| **Merge Guest → Customer** | **built** (`assignCustomer` + `merge`) |
-| **Replace Variant / Clear Cart** | **built** |
-| **Save For Later / Restore (SavedCart) / Cart Lock / Cart Expiration** | **built** (status transitions) |
-| **Cart Snapshot** | **built** (`CartItem` inventory snapshot + metadata, caller-supplied) |
+| Mission capability                                                     | Action                                                                |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Create / Add Item / Remove Item / Change Quantity                      | already existed — reused                                              |
+| **Guest Cart / Customer Cart**                                         | **built** (`customerRef` optional + `sessionRef`)                     |
+| **Merge Guest → Customer**                                             | **built** (`assignCustomer` + `merge`)                                |
+| **Replace Variant / Clear Cart**                                       | **built**                                                             |
+| **Save For Later / Restore (SavedCart) / Cart Lock / Cart Expiration** | **built** (status transitions)                                        |
+| **Cart Snapshot**                                                      | **built** (`CartItem` inventory snapshot + metadata, caller-supplied) |
 
 ## 2. What was built (extends the existing aggregate)
 
-| Layer | Artifacts |
-| --- | --- |
-| Domain | `Cart` gained: guest support (`customerRef?` + `sessionRef`, `isGuest`), `assignCustomer`, `merge`, `replaceItemVariant`, `clear`, `lock`/`unlock`, `saveForLater`/`restore`, `expire`; statuses `locked`/`saved`/`expired`. `CartItem` gained an inventory snapshot + metadata (caller-supplied `CartItemSnapshots`). New events `cart.merged`/`.locked`/`.saved`/`.expired` |
-| Application | `MergeGuestCart`, `ReplaceVariant`, and `cart-lifecycle.use-cases` (Lock/Unlock/SaveForLater/Restore/Expire/Clear via a shared base); `CreateCart` + `AddItem` extended for guest/session + snapshots |
-| Ports / Repos | reused `CartRepository` (+ in-memory/Prisma/Redis-cached); no new port |
-| Prisma / Mappers | `carts.customer_ref` → nullable + new `session_ref`; `cart_items` + `inventory_snapshot`/`metadata`; migration `20260712030000_cart_core_sprint45`; `CartMapper` toDomain/toCartRow/toCartUpdate/toItemRows updated |
-| Event translation | translator maps the 4 new events; `CART_PUBLISHED_EVENTS` contract exported (6 types) |
-| HTTP API | new `CartAdminController` + `cart-routes` (12 versioned zod routes under `/carts`) wired into the admin transport — Cart had no HTTP surface before |
-| Runtime | new `cartModule()` (validates `DATABASE_URL` + published-event contract, fail-closed) registered in `createPlatformRuntime()`; `@platform/cart` added to runtime + admin deps |
-| Tests | domain (guest, replace/clear, lock/save/expire, merge) + e2e (guest→customer merge, lifecycle) + runtime boot (now 7 modules) + admin OpenAPI surface |
+| Layer             | Artifacts                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain            | `Cart` gained: guest support (`customerRef?` + `sessionRef`, `isGuest`), `assignCustomer`, `merge`, `replaceItemVariant`, `clear`, `lock`/`unlock`, `saveForLater`/`restore`, `expire`; statuses `locked`/`saved`/`expired`. `CartItem` gained an inventory snapshot + metadata (caller-supplied `CartItemSnapshots`). New events `cart.merged`/`.locked`/`.saved`/`.expired` |
+| Application       | `MergeGuestCart`, `ReplaceVariant`, and `cart-lifecycle.use-cases` (Lock/Unlock/SaveForLater/Restore/Expire/Clear via a shared base); `CreateCart` + `AddItem` extended for guest/session + snapshots                                                                                                                                                                         |
+| Ports / Repos     | reused `CartRepository` (+ in-memory/Prisma/Redis-cached); no new port                                                                                                                                                                                                                                                                                                        |
+| Prisma / Mappers  | `carts.customer_ref` → nullable + new `session_ref`; `cart_items` + `inventory_snapshot`/`metadata`; migration `20260712030000_cart_core_sprint45`; `CartMapper` toDomain/toCartRow/toCartUpdate/toItemRows updated                                                                                                                                                           |
+| Event translation | translator maps the 4 new events; `CART_PUBLISHED_EVENTS` contract exported (6 types)                                                                                                                                                                                                                                                                                         |
+| HTTP API          | new `CartAdminController` + `cart-routes` (12 versioned zod routes under `/carts`) wired into the admin transport — Cart had no HTTP surface before                                                                                                                                                                                                                           |
+| Runtime           | new `cartModule()` (validates `DATABASE_URL` + published-event contract, fail-closed) registered in `createPlatformRuntime()`; `@platform/cart` added to runtime + admin deps                                                                                                                                                                                                 |
+| Tests             | domain (guest, replace/clear, lock/save/expire, merge) + e2e (guest→customer merge, lifecycle) + runtime boot (now 7 modules) + admin OpenAPI surface                                                                                                                                                                                                                         |
 
 Requirements honored: multi-tenant, optimistic locking, versioned aggregates, read-model-friendly, outbox-
 ready, analytics-compatible.

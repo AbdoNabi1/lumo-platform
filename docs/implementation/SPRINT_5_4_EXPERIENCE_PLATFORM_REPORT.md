@@ -6,16 +6,16 @@ context (Content Blocks)._
 
 ## Contexts delivered (8)
 
-| # | Context | Service | Aggregates | Owns | Runtime module |
-|---|---------|---------|------------|------|----------------|
-| 1 | Content Blocks | `services/content` | `ContentBlock` | reusable modular content (versioned/scheduled/localized) | `content` |
-| 2 | Localization | `services/localization` | `Locale`, `TranslationSet` (`Translation`) | translations + fallback chains | `localization` |
-| 3 | Media Library | `services/media` (extended) | `Folder`, `MediaAsset` | asset organization over object storage | `media` |
-| 4 | SEO | `services/seo` | `SeoProfile`, `Redirect`, `Sitemap`, `RobotsPolicy` | metadata only | `seo` |
-| 5 | Component Library | `services/components` | `ComponentDefinition` | schema-driven rendering contract | `components` |
-| 6 | Theme System | `services/theme` | `Theme` (`ThemeVersion`, `ThemeVariables`) | appearance | `theme` |
-| 7 | Experience Builder + Layout Engine | `services/experience` | `Experience` (`Canvas`→`Section`→`Slot`→`ComponentInstance`, `ExperienceVersion`) | layouts | `experience` |
-| 8 | Dynamic Pages | `services/pages` | `Page`, `Template` | routing + reusable templates | `pages` |
+| #   | Context                            | Service                     | Aggregates                                                                        | Owns                                                     | Runtime module |
+| --- | ---------------------------------- | --------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------- |
+| 1   | Content Blocks                     | `services/content`          | `ContentBlock`                                                                    | reusable modular content (versioned/scheduled/localized) | `content`      |
+| 2   | Localization                       | `services/localization`     | `Locale`, `TranslationSet` (`Translation`)                                        | translations + fallback chains                           | `localization` |
+| 3   | Media Library                      | `services/media` (extended) | `Folder`, `MediaAsset`                                                            | asset organization over object storage                   | `media`        |
+| 4   | SEO                                | `services/seo`              | `SeoProfile`, `Redirect`, `Sitemap`, `RobotsPolicy`                               | metadata only                                            | `seo`          |
+| 5   | Component Library                  | `services/components`       | `ComponentDefinition`                                                             | schema-driven rendering contract                         | `components`   |
+| 6   | Theme System                       | `services/theme`            | `Theme` (`ThemeVersion`, `ThemeVariables`)                                        | appearance                                               | `theme`        |
+| 7   | Experience Builder + Layout Engine | `services/experience`       | `Experience` (`Canvas`→`Section`→`Slot`→`ComponentInstance`, `ExperienceVersion`) | layouts                                                  | `experience`   |
+| 8   | Dynamic Pages                      | `services/pages`            | `Page`, `Template`                                                                | routing + reusable templates                             | `pages`        |
 
 Runtime module count: **25 → 33**. Every context ships Domain → VOs → Aggregates → Domain Events →
 Application → Ports → Repository → Mapper → Prisma → HTTP (admin) → Runtime module → Tests.

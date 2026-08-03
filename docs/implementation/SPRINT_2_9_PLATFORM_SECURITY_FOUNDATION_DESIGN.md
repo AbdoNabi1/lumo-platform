@@ -5,6 +5,7 @@
 > **Refines the Security portion of ADR-0021** into a two-layer model (Performance context unaffected).
 >
 > **Two layers, no duplication:**
+>
 > - **Layer 1 — Platform Security** (`@platform/platform-security`) — the **highest security authority**,
 >   protecting Lumo itself (infra/APIs/services/DBs/containers/K8s/CI-CD/admin/AI/internal/public). Owns
 >   **policy + posture + SOC + incident**, and **governs (does not reimplement or modify) infrastructure
@@ -48,29 +49,29 @@ flowchart TB
 
 ## 2. Bounded-context placement
 
-| Concern | Owner |
-|---|---|
-| Platform policy, posture/score, SOC, incident, threat orchestration, scans, pentest, compliance, supply-chain, backup-health, security AI | **Platform Security** (Layer 1, new) |
-| Store fraud, checkout protection, customer-login protection, store alerts | **Store Security** (Layer 2 = ADR-0021 Security, consumes Layer 1) |
-| **Enforcement (governed, not owned):** WAF/DDoS/mTLS/Vault/CI-scan/Falco/rate-limit/auth/audit | **Infrastructure** + Identity/Kratos/Keto (D-048), Vault/arch 14, Redis (D-044), `@platform/http` (D-047), AuditTrail (ADR-0009) |
+| Concern                                                                                                                                   | Owner                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Platform policy, posture/score, SOC, incident, threat orchestration, scans, pentest, compliance, supply-chain, backup-health, security AI | **Platform Security** (Layer 1, new)                                                                                             |
+| Store fraud, checkout protection, customer-login protection, store alerts                                                                 | **Store Security** (Layer 2 = ADR-0021 Security, consumes Layer 1)                                                               |
+| **Enforcement (governed, not owned):** WAF/DDoS/mTLS/Vault/CI-scan/Falco/rate-limit/auth/audit                                            | **Infrastructure** + Identity/Kratos/Keto (D-048), Vault/arch 14, Redis (D-044), `@platform/http` (D-047), AuditTrail (ADR-0009) |
 
 **No new context for enforcement** — it stays infra + existing contexts; the two new/recast contexts
 own **policy + posture + response**, not enforcement.
 
 ## 3. Aggregates & read models (`platform_security`)
 
-| Item | Purpose |
-|---|---|
-| **SecurityPolicy** _(the single source)_ | auth/API/WAF/rate-limit/encryption/zero-trust/compliance policy that **governs** infra controls (no duplication) |
-| **SecurityPosture / SecurityScore** _(read model)_ | platform/tenant/store score + trend + recommendations |
-| **SecurityOperationsCenter (SOC)** _(read model)_ | threat timeline, attack feed/map, critical alerts, attack origins, top attackers, live status, health |
-| **ThreatEvent** _(read model)_ | suspicious login/API/privilege-escalation/abnormal-traffic/malware/exfiltration/ATO/session-abuse (from infra + auth signals) |
-| **Incident** _(aggregate)_ | detection → classification → **containment (approval-based, Workflow)** → recovery → postmortem → evidence collection |
-| **VulnerabilityScan** / **PenTest** | scan admin/storefront/API/themes/integrations/AI; automated OWASP-Top-10/API/authn/authz/business-logic (from CI/DAST) |
-| **SupplyChainAttestation** _(read model)_ | SBOM + dependency/image scan + signatures + CI verification |
-| **ComplianceStatus** _(read model)_ | GDPR/CCPA/SOC2/ISO27001/PCI-DSS posture |
-| **BackupHealth** _(read model)_ | snapshots/PITR/cross-region/geo-replication/RPO/RTO/restore-verification (**infra-owned**, surfaced) |
-| **SecurityAdvisory** _(proposes-only)_ | AI: anomaly/incident analysis/remediation/report/risk prediction — **never auto-executes** |
+| Item                                               | Purpose                                                                                                                       |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **SecurityPolicy** _(the single source)_           | auth/API/WAF/rate-limit/encryption/zero-trust/compliance policy that **governs** infra controls (no duplication)              |
+| **SecurityPosture / SecurityScore** _(read model)_ | platform/tenant/store score + trend + recommendations                                                                         |
+| **SecurityOperationsCenter (SOC)** _(read model)_  | threat timeline, attack feed/map, critical alerts, attack origins, top attackers, live status, health                         |
+| **ThreatEvent** _(read model)_                     | suspicious login/API/privilege-escalation/abnormal-traffic/malware/exfiltration/ATO/session-abuse (from infra + auth signals) |
+| **Incident** _(aggregate)_                         | detection → classification → **containment (approval-based, Workflow)** → recovery → postmortem → evidence collection         |
+| **VulnerabilityScan** / **PenTest**                | scan admin/storefront/API/themes/integrations/AI; automated OWASP-Top-10/API/authn/authz/business-logic (from CI/DAST)        |
+| **SupplyChainAttestation** _(read model)_          | SBOM + dependency/image scan + signatures + CI verification                                                                   |
+| **ComplianceStatus** _(read model)_                | GDPR/CCPA/SOC2/ISO27001/PCI-DSS posture                                                                                       |
+| **BackupHealth** _(read model)_                    | snapshots/PITR/cross-region/geo-replication/RPO/RTO/restore-verification (**infra-owned**, surfaced)                          |
+| **SecurityAdvisory** _(proposes-only)_             | AI: anomaly/incident analysis/remediation/report/risk prediction — **never auto-executes**                                    |
 
 **Store Security (Layer 2, `store_security`):** `FraudRiskSignal` (Rule Engine), `StoreSecurityScore`,
 `StoreAlert`, `CheckoutProtectionConfig`, `CustomerLoginProtectionConfig` — **consume Layer 1**.
@@ -150,20 +151,20 @@ auth events, rate-limit hits) stays **observability/tracking** (arch 13/16) — 
 
 ## 12. Risks
 
-1. **Reimplementing/modifying infrastructure** (the cardinal risk). *Mitigation:* enforcement stays
+1. **Reimplementing/modifying infrastructure** (the cardinal risk). _Mitigation:_ enforcement stays
    infra (mesh/WAF/CDN/Vault/CI/Falco); Platform Security defines policy + observes + orchestrates;
    arch fitness rule forbids infra modification.
-2. **Layer duplication.** *Mitigation:* Layer 1 = authority, Layer 2 consumes; no duplicated auth/
+2. **Layer duplication.** _Mitigation:_ Layer 1 = authority, Layer 2 consumes; no duplicated auth/
    encryption/secrets/rate-limit/WAF/threat-detection.
-3. **AI auto-executing security actions.** *Mitigation:* proposes-only; **containment approval-based**
+3. **AI auto-executing security actions.** _Mitigation:_ proposes-only; **containment approval-based**
    (Workflow); remediation via owning commands + audit.
-4. **Secrets exposure.** *Mitigation:* only metadata/expiry in schemas; values stay in Vault.
-5. **Performance impact.** *Mitigation:* edge/async/background/cached/risk-based validation (reuse
+4. **Secrets exposure.** _Mitigation:_ only metadata/expiry in schemas; values stay in Vault.
+5. **Performance impact.** _Mitigation:_ edge/async/background/cached/risk-based validation (reuse
    D-044/doc 25) — security must not noticeably slow the storefront.
-6. **Compliance/pentest overclaim.** *Mitigation:* the context tracks posture + orchestrates; external
+6. **Compliance/pentest overclaim.** _Mitigation:_ the context tracks posture + orchestrates; external
    audit/legal is separate; PCI scope stays minimized (no PAN — arch 14).
-7. **Backup/DR ownership.** *Mitigation:* infrastructure-owned; surfaced as RPO/RTO/health read model.
-8. **Infra-signal / observability / ClickHouse dependencies (G-8).** *Mitigation:* policy/posture/
+7. **Backup/DR ownership.** _Mitigation:_ infrastructure-owned; surfaced as RPO/RTO/health read model.
+8. **Infra-signal / observability / ClickHouse dependencies (G-8).** _Mitigation:_ policy/posture/
    incident/scan logic testable on fixtures; signal wiring deferred — never faked.
 
 ## 13. ADR impact
@@ -179,15 +180,16 @@ existing enforcement contract modified** (changing arch 14 controls still needs 
 **New D-070** (paired with ADR-0022): security is a **two-layer model** — **Platform Security** (Layer 1,
 new context, the highest authority protecting Lumo infra/APIs/services/DBs/containers/K8s/CI-CD/admin/AI/
 internal/public) owns **policy + posture/score + SOC + incident + scans/pentest + supply-chain + compliance
-+ backup-health + security-AI**, and **governs (never reimplements or modifies) the infrastructure
-enforcement** (mesh mTLS/zero-trust, WAF/Bot/DDoS edge, Vault secrets/rotation, CI SBOM/scan/signing,
-Falco runtime, Redis rate-limit D-044, Kratos/Keto auth D-048, WORM audit ADR-0009); **Store Security**
-(Layer 2, recast ADR-0021 Security context) **consumes** Layer 1 and owns only fraud/checkout-protection/
-customer-login-protection/store-alerts — **no duplication**. AI **proposes only** (never auto-executes;
-containment approval-based via Workflow); audit is **WORM + hash-chained chain-of-evidence**; secure ≠
-slow (edge/async/cached/risk-based, D-044/doc 25); the §Architectural-Principles (platform-owns-protection,
-store-consumes, zero-trust, least-privilege, defense-in-depth, secure/deny-by-default, privacy-by-design)
-are recorded as governance. Infrastructure/public-APIs/Feature-Flags API untouched.
+
+- backup-health + security-AI**, and **governs (never reimplements or modifies) the infrastructure
+  enforcement** (mesh mTLS/zero-trust, WAF/Bot/DDoS edge, Vault secrets/rotation, CI SBOM/scan/signing,
+  Falco runtime, Redis rate-limit D-044, Kratos/Keto auth D-048, WORM audit ADR-0009); **Store Security**
+  (Layer 2, recast ADR-0021 Security context) **consumes** Layer 1 and owns only fraud/checkout-protection/
+  customer-login-protection/store-alerts — **no duplication**. AI **proposes only** (never auto-executes;
+  containment approval-based via Workflow); audit is **WORM + hash-chained chain-of-evidence**; secure ≠
+  slow (edge/async/cached/risk-based, D-044/doc 25); the §Architectural-Principles (platform-owns-protection,
+  store-consumes, zero-trust, least-privilege, defense-in-depth, secure/deny-by-default, privacy-by-design)
+  are recorded as governance. Infrastructure/public-APIs/Feature-Flags API untouched.
 
 ## 15. Sprint roadmap (milestones — later, approved build sprint)
 
@@ -212,20 +214,20 @@ infrastructure (own ADRs).
 
 ## Requirements → design mapping
 
-| Requirement | Where | Requirement | Where |
-|---|---|---|---|
-| Two layers | §2 (Platform=L1, Store=L2) | Runtime security | §7 RuntimePort (Falco/K8s — infra) |
-| Identity security (MFA/passkeys/device) | Identity+Kratos (D-048) + §3 threat | Threat detection | §3 ThreatEvent + SOC |
-| API security | @platform/auth+http (D-047/48) + §3 policy | SOC | §3 SecurityOperationsCenter |
-| WAF | infra + §3 SecurityPolicy (WAF rules) | Incident response | §3 Incident (Workflow) |
-| Bot protection | §5 BotSignal + WafPort | Vulnerability scanner | §3 VulnerabilityScan |
-| DDoS | §5 DdosLayer + edge/CDN (infra) | Penetration testing | §3 PenTest |
-| Secrets | Vault + §7 VaultPort (metadata only) | Compliance | §3 ComplianceStatus |
-| Encryption | arch 14 + ADR-0006 (per-tenant/envelope) | Security score | §3 SecurityScore |
-| Zero trust | mesh mTLS + §3 SecurityPolicy | Backup & DR | §3 BackupHealth (infra) |
-| Supply chain | §3 SupplyChainAttestation (CI) | Audit | WORM + chain-of-evidence (ADR-0009) |
-| Rate limiting | Redis (D-044) + §3 policy | Security AI | §3 SecurityAdvisory (proposes-only) |
-| Store: fraud/checkout/login/alerts | §3 Store Security (L2) | Performance / Principles | §12 / governance |
+| Requirement                             | Where                                      | Requirement              | Where                               |
+| --------------------------------------- | ------------------------------------------ | ------------------------ | ----------------------------------- |
+| Two layers                              | §2 (Platform=L1, Store=L2)                 | Runtime security         | §7 RuntimePort (Falco/K8s — infra)  |
+| Identity security (MFA/passkeys/device) | Identity+Kratos (D-048) + §3 threat        | Threat detection         | §3 ThreatEvent + SOC                |
+| API security                            | @platform/auth+http (D-047/48) + §3 policy | SOC                      | §3 SecurityOperationsCenter         |
+| WAF                                     | infra + §3 SecurityPolicy (WAF rules)      | Incident response        | §3 Incident (Workflow)              |
+| Bot protection                          | §5 BotSignal + WafPort                     | Vulnerability scanner    | §3 VulnerabilityScan                |
+| DDoS                                    | §5 DdosLayer + edge/CDN (infra)            | Penetration testing      | §3 PenTest                          |
+| Secrets                                 | Vault + §7 VaultPort (metadata only)       | Compliance               | §3 ComplianceStatus                 |
+| Encryption                              | arch 14 + ADR-0006 (per-tenant/envelope)   | Security score           | §3 SecurityScore                    |
+| Zero trust                              | mesh mTLS + §3 SecurityPolicy              | Backup & DR              | §3 BackupHealth (infra)             |
+| Supply chain                            | §3 SupplyChainAttestation (CI)             | Audit                    | WORM + chain-of-evidence (ADR-0009) |
+| Rate limiting                           | Redis (D-044) + §3 policy                  | Security AI              | §3 SecurityAdvisory (proposes-only) |
+| Store: fraud/checkout/login/alerts      | §3 Store Security (L2)                     | Performance / Principles | §12 / governance                    |
 
 ---
 

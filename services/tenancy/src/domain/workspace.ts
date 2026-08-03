@@ -1,4 +1,4 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { TenancyChanged, type TenancyEventName } from "./events/tenancy-changed.event";
 import { WorkspaceConfig, type WorkspaceConfigProps } from "./value-objects/workspace-config";
 

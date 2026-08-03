@@ -1,5 +1,5 @@
 import { Entity, type UniqueEntityId } from "@platform/domain";
-import { PlanLimits, PlanPricing } from "./value-objects/plan-spec";
+import { type PlanLimits, type PlanPricing } from "./value-objects/plan-spec";
 
 /** A plan version's lifecycle. Once `published` (or `archived`) a version snapshot is **immutable**. */
 export type PlanVersionStatus = "draft" | "scheduled" | "published" | "archived";

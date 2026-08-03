@@ -35,7 +35,9 @@ export interface KetoRelationshipClientOptions {
 const SUBJECT_SET = /^([^#]+)#([^#]+)$/;
 
 /** Splits a subject-set subject (`object#relation`) into its parts, or `null` for a direct subject id. */
-function asSubjectSet(subject: string): { readonly object: string; readonly relation: string } | null {
+function asSubjectSet(
+  subject: string,
+): { readonly object: string; readonly relation: string } | null {
   const match = SUBJECT_SET.exec(subject);
   if (match === null) return null;
   const [, object, relation] = match;
@@ -104,7 +106,9 @@ export class KetoRelationshipClient {
       body: JSON.stringify(this.toBody(tuple)),
     });
     if (response.status !== 200 && response.status !== 201 && response.status !== 204) {
-      throw new Error(`keto relation-tuple write failed (status ${response.status}) for ${keyOf(tuple)}`);
+      throw new Error(
+        `keto relation-tuple write failed (status ${response.status}) for ${keyOf(tuple)}`,
+      );
     }
   }
 
@@ -122,7 +126,9 @@ export class KetoRelationshipClient {
       { method: "DELETE" },
     );
     if (response.status !== 204 && response.status !== 200 && response.status !== 404) {
-      throw new Error(`keto relation-tuple delete failed (status ${response.status}) for ${keyOf(tuple)}`);
+      throw new Error(
+        `keto relation-tuple delete failed (status ${response.status}) for ${keyOf(tuple)}`,
+      );
     }
   }
 

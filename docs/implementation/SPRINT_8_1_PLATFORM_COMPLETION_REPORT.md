@@ -10,35 +10,36 @@ Per the sprint's Rule 0, the repository was audited end-to-end before writing an
 and `SPRINT_8_RUNTIME_PLATFORM_REPORT.md` were read first, then every bounded context's read-side was
 inventoried directly from source (not inferred from file names) — every `services/*/src/domain/*repository*.ts`
 for `list()`/pagination support, every `apps/admin/src/http/*-routes.ts` for `GET` routes, `apps/runtime/src/platform.ts`
-+ the three entrypoints for module registration, both `docker-compose*.yml` files, `apps/runtime/src/seed.ts`,
-and `apps/storefront/src/{app,lib}/**`. Findings:
 
-- **Read-side gap was exactly as Phase 8 recorded**: Catalog (`GET /products`) and Finance/Checkout were
+- the three entrypoints for module registration, both `docker-compose*.yml` files, `apps/runtime/src/seed.ts`,
+  and `apps/storefront/src/{app,lib}/**`. Findings:
+
+* **Read-side gap was exactly as Phase 8 recorded**: Catalog (`GET /products`) and Finance/Checkout were
   the only contexts with any HTTP read route. Pricing, Inventory, and Catalog's own Category/Collection
   sub-aggregates had list-capable repositories with **zero** use-case/controller/route wiring above them.
-- **Customer-360 had the richest read/query application layer in the platform** (`GetCustomerProfile`,
+* **Customer-360 had the richest read/query application layer in the platform** (`GetCustomerProfile`,
   `GetIdentityTimeline`, `GetJourneyTimeline`, `GetJourneyState` — Phases 6.2/6.3) with **zero** HTTP
   exposure — not even wired into `apps/admin`'s composition root at all.
-- **Feature Registry** (P1.1 Control Plane) already had a *complete* read-only application layer
+* **Feature Registry** (P1.1 Control Plane) already had a _complete_ read-only application layer
   (`ListFeatures`, `ResolveFeature`, `AnalyzeCapabilityGraph`, `ListBundles`, `ValidateRegistry`) — again,
   zero admin wiring.
-- **Security** (ADR-0023) already had a fully-built **`SecurityConsoleReadModels`** (Part 10 — identity
+* **Security** (ADR-0023) already had a fully-built **`SecurityConsoleReadModels`** (Part 10 — identity
   overview, permission explorer, audit explorer, device/incident/session/policy/risk/secret/AI-governance
   explorers, trust center, security analytics, registry explorer — 15 read models) already passthrough-exposed
   on `SecurityController`, again with zero admin/HTTP wiring. This was the single largest under-exposed
   asset found this sprint.
-- **Feature Flags** repo genuinely had no `list()` at all (only `findById`/`findByKey`) — the one context
+* **Feature Flags** repo genuinely had no `list()` at all (only `findById`/`findByKey`) — the one context
   in scope that needed a new repository method, not just wiring above an existing one.
-- **`pnpm dev`** started only the Runtime API + Storefront — Worker and Scheduler had no local dev path
+* **`pnpm dev`** started only the Runtime API + Storefront — Worker and Scheduler had no local dev path
   (only `pnpm dev:up`'s Docker containers, or manual `start:worker`/`start:scheduler`).
-- **Docker**: the CLI (v29.5.3 / Compose v5.1.4) is present in this environment (unlike every prior
+* **Docker**: the CLI (v29.5.3 / Compose v5.1.4) is present in this environment (unlike every prior
   sprint) but the daemon is not running — `docker compose config` was used to validate offline (§10).
-- **Seed**: covers Catalog/Identity/Pricing/Inventory via real Prisma persistence. Customer-360's
+* **Seed**: covers Catalog/Identity/Pricing/Inventory via real Prisma persistence. Customer-360's
   composition (`services/customer-360/src/composition.ts`) has **no Prisma wiring at all** — `wireCustomer360`
   is in-memory-only regardless of arguments — so seeding it from the one-shot seed script would populate
   memory that vanishes when the script exits, never reaching the running API's own separate instance.
   Not implemented — see §15.
-- **Analytics** has no `interfaces`/`composition.ts` layer at all — it's a library consumed internally by
+* **Analytics** has no `interfaces`/`composition.ts` layer at all — it's a library consumed internally by
   Finance, not a bounded context with its own HTTP surface. Building one is new design work, not a gap-fill.
 
 ## 2. Existing implementation found (reused, not rebuilt)
@@ -55,8 +56,8 @@ and `apps/storefront/src/{app,lib}/**`. Findings:
   read logic, only a new `interfaces/` boundary (which every other context already has and this one didn't).
 - `FeatureRegistryController.list/resolve/analyzeGraph/listBundles/validate` — reused verbatim.
 - `SecurityController.identityOverview/permissionExplorer/auditExplorer/securityDashboard/deviceExplorer/
-  machineIdentityExplorer/registryExplorer/incidentExplorer/trustCenter/securityAnalytics/sessionExplorer/
-  policyExplorer/riskExplorer/secretExplorer/aiGovernanceExplorer` — reused verbatim, all 15.
+machineIdentityExplorer/registryExplorer/incidentExplorer/trustCenter/securityAnalytics/sessionExplorer/
+policyExplorer/riskExplorer/secretExplorer/aiGovernanceExplorer` — reused verbatim, all 15.
 - `apps/admin`'s `ProductsAdminController`/`AdminGuard`/`defineRoute` conventions — every new admin
   controller and route file follows the exact existing pattern (principal-first guard check, pure
   delegation, `Parameters<Controller["method"]>` pass-through).
@@ -72,19 +73,19 @@ and `apps/storefront/src/{app,lib}/**`. Findings:
 
 ## 4. New implementation (all additive, all gap-only)
 
-| Area | What | Files (representative) |
-|---|---|---|
-| Runtime — Worker/Scheduler in `pnpm dev` | New zero-dependency `apps/runtime/scripts/dev-all.mjs` spawns api/worker/scheduler as local `tsx watch` processes with distinct `PORT` per child (3080/3081/3082, mirroring the Docker overlay's own host-port convention, since all three share one `PORT` config field). `apps/runtime`'s `dev` script now runs it; `dev:api` added for the old single-process behavior. Root `dev:up:infra`/`dev:down:infra` added (base compose only) so the local flow has a non-colliding infra pairing. | `apps/runtime/scripts/dev-all.mjs`, `apps/runtime/package.json`, `package.json` |
-| Pricing read API | `ListPrices` use-case, `PriceController.list()`, admin `listPrices`, `GET /prices` | `services/pricing/src/application/list-prices.use-case.ts` |
-| Inventory read API | `ListInventoryItems` use-case, `InventoryController.list()`, admin `listInventory`, `GET /inventory` | `services/inventory/src/application/list-inventory-items.use-case.ts` |
-| Catalog Category/Collection reads | `ListCategories`/`ListCollections` use-cases, controller `.list()` methods, `collections` added to `ProductsAdminController` (was entirely unwired), `GET /categories`, `GET /collections` | `services/catalog/src/application/list-categories.use-case.ts`, `list-collections.use-case.ts` |
-| Customer-360 read API | **New `interfaces/` layer** (`presenter.ts` + `Customer360Controller`, matching every other context's shape) wrapping the four existing read use-cases; `customer360` field added to `WiredCustomer360`; new `Customer360AdminController`; `GET /customer-360/{profile,identity-timeline,journey-timeline,journey-state}` | `services/customer-360/src/interfaces/customer-360.controller.ts` |
-| Feature Registry read API | New `FeatureRegistryAdminController` (read-only — write actions intentionally left unexposed), `GET /feature-registry/{features,features/resolve,capability-graph,bundles,validation}` | `apps/admin/src/interfaces/feature-registry.admin-controller.ts` |
-| Feature Flags read API | `list()` added to `FeatureFlagRepository` port + both in-memory and Prisma implementations (genuinely new — this repo had no list method); `ListFeatureFlags` use-case; `GET /feature-flags` | `services/feature-flags/src/domain/feature-flag-repository.ts`, `list-inventory-items.use-case.ts`-equivalent `ListFeatureFlags` |
-| Security read API | New `SecurityAdminController` wrapping all 15 existing `SecurityConsoleReadModels`-backed methods; `GET /security/{identity-overview,permission-explorer,audit-explorer,dashboard,device-explorer,machine-identity-explorer,registry-explorer,incident-explorer,trust-center,analytics,session-explorer,policy-explorer,risk-explorer,secret-explorer,ai-governance-explorer}` | `apps/admin/src/interfaces/security.admin-controller.ts` |
-| Platform Console fix | `POST` → `GET /platform/kpis` | `apps/admin/src/http/platform-console-routes.ts` |
-| Storefront | `runtime-api.ts` gains `getCategories`/`getCollections`/`getPrices`/`getInventory` (shared `fetchList<T>` helper, replacing the one-off `getProducts` body); home page renders Categories/Collections cards and per-product stock, all independently degrading | `apps/storefront/src/lib/runtime-api.ts`, `apps/storefront/src/app/page.tsx` |
-| Smoke tests | `apps/admin/src/http/smoke.e2e.test.ts` (health/JWT/admin-UI/every new+key existing read route, offline with fakes); `apps/runtime/src/platform.smoke.test.ts` (api/worker/scheduler module-registration graphs build without duplicate/unknown-module errors, zero I/O) | new files |
+| Area                                     | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Files (representative)                                                                                                           |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime — Worker/Scheduler in `pnpm dev` | New zero-dependency `apps/runtime/scripts/dev-all.mjs` spawns api/worker/scheduler as local `tsx watch` processes with distinct `PORT` per child (3080/3081/3082, mirroring the Docker overlay's own host-port convention, since all three share one `PORT` config field). `apps/runtime`'s `dev` script now runs it; `dev:api` added for the old single-process behavior. Root `dev:up:infra`/`dev:down:infra` added (base compose only) so the local flow has a non-colliding infra pairing. | `apps/runtime/scripts/dev-all.mjs`, `apps/runtime/package.json`, `package.json`                                                  |
+| Pricing read API                         | `ListPrices` use-case, `PriceController.list()`, admin `listPrices`, `GET /prices`                                                                                                                                                                                                                                                                                                                                                                                                             | `services/pricing/src/application/list-prices.use-case.ts`                                                                       |
+| Inventory read API                       | `ListInventoryItems` use-case, `InventoryController.list()`, admin `listInventory`, `GET /inventory`                                                                                                                                                                                                                                                                                                                                                                                           | `services/inventory/src/application/list-inventory-items.use-case.ts`                                                            |
+| Catalog Category/Collection reads        | `ListCategories`/`ListCollections` use-cases, controller `.list()` methods, `collections` added to `ProductsAdminController` (was entirely unwired), `GET /categories`, `GET /collections`                                                                                                                                                                                                                                                                                                     | `services/catalog/src/application/list-categories.use-case.ts`, `list-collections.use-case.ts`                                   |
+| Customer-360 read API                    | **New `interfaces/` layer** (`presenter.ts` + `Customer360Controller`, matching every other context's shape) wrapping the four existing read use-cases; `customer360` field added to `WiredCustomer360`; new `Customer360AdminController`; `GET /customer-360/{profile,identity-timeline,journey-timeline,journey-state}`                                                                                                                                                                      | `services/customer-360/src/interfaces/customer-360.controller.ts`                                                                |
+| Feature Registry read API                | New `FeatureRegistryAdminController` (read-only — write actions intentionally left unexposed), `GET /feature-registry/{features,features/resolve,capability-graph,bundles,validation}`                                                                                                                                                                                                                                                                                                         | `apps/admin/src/interfaces/feature-registry.admin-controller.ts`                                                                 |
+| Feature Flags read API                   | `list()` added to `FeatureFlagRepository` port + both in-memory and Prisma implementations (genuinely new — this repo had no list method); `ListFeatureFlags` use-case; `GET /feature-flags`                                                                                                                                                                                                                                                                                                   | `services/feature-flags/src/domain/feature-flag-repository.ts`, `list-inventory-items.use-case.ts`-equivalent `ListFeatureFlags` |
+| Security read API                        | New `SecurityAdminController` wrapping all 15 existing `SecurityConsoleReadModels`-backed methods; `GET /security/{identity-overview,permission-explorer,audit-explorer,dashboard,device-explorer,machine-identity-explorer,registry-explorer,incident-explorer,trust-center,analytics,session-explorer,policy-explorer,risk-explorer,secret-explorer,ai-governance-explorer}`                                                                                                                 | `apps/admin/src/interfaces/security.admin-controller.ts`                                                                         |
+| Platform Console fix                     | `POST` → `GET /platform/kpis`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `apps/admin/src/http/platform-console-routes.ts`                                                                                 |
+| Storefront                               | `runtime-api.ts` gains `getCategories`/`getCollections`/`getPrices`/`getInventory` (shared `fetchList<T>` helper, replacing the one-off `getProducts` body); home page renders Categories/Collections cards and per-product stock, all independently degrading                                                                                                                                                                                                                                 | `apps/storefront/src/lib/runtime-api.ts`, `apps/storefront/src/app/page.tsx`                                                     |
+| Smoke tests                              | `apps/admin/src/http/smoke.e2e.test.ts` (health/JWT/admin-UI/every new+key existing read route, offline with fakes); `apps/runtime/src/platform.smoke.test.ts` (api/worker/scheduler module-registration graphs build without duplicate/unknown-module errors, zero I/O)                                                                                                                                                                                                                       | new files                                                                                                                        |
 
 Every new admin route follows the existing `permission: "<context>:read"` + `AdminGuard.ensure()` +
 `present()` convention — no new authorization mechanism was introduced.
@@ -92,11 +93,12 @@ Every new admin route follows the existing `permission: "<context>:read"` + `Adm
 ## 5. Ownership verification
 
 No bounded context gained data it doesn't own, and no ownership moved between contexts:
+
 - Category/Collection reads stay inside Catalog (same repos, same aggregates).
 - Customer-360's new `interfaces/` layer only wraps use-cases that already lived in that package.
 - Feature Registry's and Security's new admin controllers call existing controller methods on the
   existing `FeatureRegistryController`/`SecurityController` — no logic moved into `apps/admin`.
-- Feature Flags' new `list()` reads the *same* underlying store the existing `save`/`findByKey` write to
+- Feature Flags' new `list()` reads the _same_ underlying store the existing `save`/`findByKey` write to
   (confirmed: `InMemoryFeatureFlagRepository`/`PrismaFeatureFlagRepository` are single classes implementing
   both read and write methods — no second repository, no duplicate store).
 
@@ -219,7 +221,7 @@ architecture, and ownership boundaries. No ADR was created, amended, or violated
 
 **≈72%.** Reasoning: the domain/application layers across all ~41 bounded contexts are genuinely
 production-grade (DDD, hexagonal, outbox, idempotent, versioned, tenant-aware — verified by 77/77 green
-packages and 0 architecture violations). What's missing is entirely at the *operational* layer: this
+packages and 0 architecture violations). What's missing is entirely at the _operational_ layer: this
 sprint closed most of the read-API and local-runnability gaps (workers/scheduler in `pnpm dev`, read
 routes for Catalog sub-aggregates/Pricing/Inventory/Customer-360/Feature-Registry/Feature-Flags/Security,
 storefront consuming them, an offline smoke suite), but the platform has **never been run against live

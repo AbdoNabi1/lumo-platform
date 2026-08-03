@@ -17,7 +17,8 @@ export function contentModule(): RuntimeModule {
         throw new Error("content requires DATABASE_URL (content blocks are Postgres-backed)");
       }
       const invalid = CONTENT_PUBLISHED_EVENTS.filter((type) => !EVENT_TYPE.test(type));
-      if (invalid.length > 0) throw new Error(`content publishes invalid event type(s): ${invalid.join(", ")}`);
+      if (invalid.length > 0)
+        throw new Error(`content publishes invalid event type(s): ${invalid.join(", ")}`);
     },
   };
 }

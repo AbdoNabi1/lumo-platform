@@ -24,18 +24,18 @@ dependency-graph algorithm either — incremental recompute reuses `domain/attri
 
 ## 2. Two ledgers plus one cache, plus one read-write configuration table
 
-| Store | Table | Written by | Never |
-| --- | --- | --- | --- |
-| **Membership history** (`SegmentHistoryStore`) | `customer_360.segment_history` | `UpdateSegmentMembershipProjection`, `RebuildSegmentMembership` | updated or deleted — one row per snapshot, forever |
-| **Current cache** (`SegmentStore`) | `customer_360.segment_membership` | same two use cases | treated as durable — a disposable, rebuildable projection |
-| **Definitions** (`SegmentDefinitionRegistry`) | `customer_360.segment_definition` | `CreateSegment` / `UpdateSegment` / `DeleteSegment` | evaluated as if it were per-identifier state — it is shared configuration, read by every evaluation |
+| Store                                          | Table                             | Written by                                                      | Never                                                                                               |
+| ---------------------------------------------- | --------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Membership history** (`SegmentHistoryStore`) | `customer_360.segment_history`    | `UpdateSegmentMembershipProjection`, `RebuildSegmentMembership` | updated or deleted — one row per snapshot, forever                                                  |
+| **Current cache** (`SegmentStore`)             | `customer_360.segment_membership` | same two use cases                                              | treated as durable — a disposable, rebuildable projection                                           |
+| **Definitions** (`SegmentDefinitionRegistry`)  | `customer_360.segment_definition` | `CreateSegment` / `UpdateSegment` / `DeleteSegment`             | evaluated as if it were per-identifier state — it is shared configuration, read by every evaluation |
 
 This mirrors Computed Attributes' ledger/cache/configuration split (`COMPUTED_ATTRIBUTES_MODEL.md`
 §2) with one deliberate structural change and one deliberate behavioral change:
 
 - **Structural — the cache is keyed by `(identifier, segmentId)`, one row per membership, not one
   JSON blob per identifier.** `ComputedAttributeCache` stores an identifier's whole attribute map as
-  one blob because nothing in that engine needs to query *across* identifiers by attribute value.
+  one blob because nothing in that engine needs to query _across_ identifiers by attribute value.
   `GetSegmentMembers(segmentId)` is a first-class requirement here — "every identifier currently
   entered in segment X" — which needs `WHERE segment_id = X AND status = 'entered'`, only achievable
   with a per-membership row. This also gives finer-grained optimistic concurrency: writes to two
@@ -61,7 +61,7 @@ A `SegmentDefinition` (`ports/segment-definition.ts`) is:
 - `name` / `description?` — authored metadata, never evaluated.
 - `version` — bumped on every `UpdateSegment`; carried onto every `SegmentMembership` it produces.
 - `ruleSet` — a **`RuleSet<boolean>`**, not `RuleSet<CustomerContext>`: `RuleSet<TOutcome>`
-  (`packages/rules/src/rule.ts`) is generic over what a *matching rule produces*, not over the shape
+  (`packages/rules/src/rule.ts`) is generic over what a _matching rule produces_, not over the shape
   of the context it reads (the context is always the fixed `EvaluationContext` from
   `@platform/expression`). A segment rule matches and produces `then: true`; the set's `fallback` is
   `false` (or omitted — no match with no fallback also resolves to "not a member"). No bespoke
@@ -101,7 +101,7 @@ Segmentation introduces **no second dependency-graph implementation**. `domain/a
 (`AttributeDependency { attribute, dependsOn }`, `dependentsOf`, `topologicalOrder`) is reused
 verbatim — there is no `domain/segment-dependency.ts`.
 
-What differs from Computed Attributes is the graph's *shape*, not its *mechanism*: a segment's
+What differs from Computed Attributes is the graph's _shape_, not its _mechanism_: a segment's
 `RuleSet<boolean>` only ever reads fact paths (`profile.ltv`, `attributes.vip_tier`,
 `journey.sessionCount`) via `Expression`'s `ref`/`exists` nodes — nothing in the evaluation context
 (§4) gives one segment visibility into another segment's own outcome. So the graph is a **bipartite
@@ -215,7 +215,7 @@ template, not a renamed copy of its worker.
 `customer360.segment_membership.entered.v1` / `.exited.v1` / `.rebuilt.v1` (membership lifecycle —
 payload `{ identifierType, identifierValue, segmentId, definitionId, definitionVersion, version }`,
 no evaluated fact values) — see [20-events-catalog.md §1.1](../architecture/20-events-catalog.md). No
-segment-defining criteria, no evaluated fact, and no membership *reason* beyond ids/versions ever
+segment-defining criteria, no evaluated fact, and no membership _reason_ beyond ids/versions ever
 appears on the wire — the same ADR-0006 discipline the other four engines' events already follow,
 applied here to both the segment's authored definition and its evaluated membership. `entered`/`exited`
 are raised only on a real `transition` (§6), never for a no-op or a version-bump-only re-evaluation — a

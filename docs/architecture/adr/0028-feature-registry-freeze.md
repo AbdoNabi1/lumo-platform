@@ -31,6 +31,7 @@ Plans/Subscriptions/Entitlements (and **enforces** constraints). Usage owns Usag
 Feature Flags own Runtime Flags. No ownership moves.
 
 **Enforcement (two permanent gates):**
+
 1. **Governance FF-FR-01** (`scripts/governance/run.mjs`): no service/app other than `services/feature-registry`
    may declare a `FeatureDefinition`/`FeatureBundle`/`FeatureGroup`/`CapabilityGraph` class or publish a
    `feature_registry.*` event. Blocking.
@@ -42,7 +43,7 @@ Feature Flags own Runtime Flags. No ownership moves.
 
 - The Feature Registry can be relied upon as the stable spine for Licensing, Billing, Marketplace, AI, Platform
   Console, and every future phase — its shape will not change underneath them.
-- New capability *metadata* remains additive and cheap (validated by the deterministic `FeatureRegistryValidator`).
+- New capability _metadata_ remains additive and cheap (validated by the deterministic `FeatureRegistryValidator`).
 - Attempts to fork feature/bundle/capability concepts elsewhere fail the governance and architecture gates by
   construction.
 - Any genuinely new structural need is a deliberate, ADR-gated event — not an incidental refactor.

@@ -93,7 +93,7 @@ describe("ComputedAttribute domain — property tests", () => {
   it("re-evaluating the exact same (value, definitionVersion) twice in a row is always a no-op (30 random trials)", () => {
     for (let trial = 0; trial < 30; trial += 1) {
       const rng = mulberry32(trial + 2000);
-      let attribute: ComputedAttribute = createEmptyComputedAttribute(
+      const attribute: ComputedAttribute = createEmptyComputedAttribute(
         IDENTIFIER.type,
         IDENTIFIER.value,
         "2026-07-21T00:00:00.000Z",

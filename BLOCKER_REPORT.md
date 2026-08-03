@@ -111,7 +111,7 @@ git log --oneline -- .husky/pre-commit
   on every commit from the first reconstructed milestone onward — expected to be harmless (it only
   auto-formats staged files, already observed to behave correctly in a prior Tier-9 staging attempt
   per `GOVERNANCE_HISTORY_RECOVERY_ANALYSIS.md` §1), but the documents' claim of "no enforcement at all"
-  for early commits is not accurate; it should read "no *governance* enforcement," lint-staged still runs.
+  for early commits is not accurate; it should read "no _governance_ enforcement," lint-staged still runs.
 - `REPOSITORY_HISTORY_RECOVERY.md` §0's own commit inventory should be corrected to include `ed3654d`
   and `bf748f8` before being relied on as the definitive "do not touch" baseline list.
 
@@ -137,7 +137,7 @@ content unmodified — meaning it **would** invoke the governance script from th
 that script is confirmed failing right now (§1). Making this viable would require either neutralizing
 the governance line for the stash window (itself a modification to `.husky/pre-commit`, which the
 process rules forbid) or waiting until Governance's own milestone + a correct baseline exist — at which
-point it stops being useful for the *early* milestones it would need to cover. Strictly worse than A for
+point it stops being useful for the _early_ milestones it would need to cover. Strictly worse than A for
 Milestone 1 specifically.
 
 **C — Commit anyway / `--no-verify`.** Not viable: confirmed failing (§1); `--no-verify` is explicitly

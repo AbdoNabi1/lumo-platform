@@ -45,29 +45,29 @@ flowchart TB
 
 **One `Security` context** hosting the Security Engine; **three layers are scopes**, not contexts:
 
-| Layer | Scope | Enforcement (reused, not owned) |
-|---|---|---|
-| **Platform** | infra/cloud/K8s/container/APIs/secrets/CI-CD/supply-chain/AI-platform/admin/observability + SOC/incident/compliance/policy/risk/AI | infrastructure (mesh/WAF/CDN/Vault/CI/Falco) + arch 14 |
-| **Merchant** | admin login/RBAC/staff/teams/sessions/MFA/passkeys/trusted-devices/approval-workflows/store-policies/merchant-audit | Identity + Kratos + Keto (D-048/ADR-0007) + AuditTrail (ADR-0009) |
-| **Customer** | customer login/checkout-protection/OTP/passkeys/fraud/credential-stuffing/ATO/device-fingerprint/bot/risk-scoring | Kratos (customer) + storefront + Payments + Rule Engine (fraud) |
+| Layer        | Scope                                                                                                                              | Enforcement (reused, not owned)                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Platform** | infra/cloud/K8s/container/APIs/secrets/CI-CD/supply-chain/AI-platform/admin/observability + SOC/incident/compliance/policy/risk/AI | infrastructure (mesh/WAF/CDN/Vault/CI/Falco) + arch 14            |
+| **Merchant** | admin login/RBAC/staff/teams/sessions/MFA/passkeys/trusted-devices/approval-workflows/store-policies/merchant-audit                | Identity + Kratos + Keto (D-048/ADR-0007) + AuditTrail (ADR-0009) |
+| **Customer** | customer login/checkout-protection/OTP/passkeys/fraud/credential-stuffing/ATO/device-fingerprint/bot/risk-scoring                  | Kratos (customer) + storefront + Payments + Rule Engine (fraud)   |
 
 **No new context for enforcement**; the Security Engine is the shared brain all layers consume.
 
 ## 3. Aggregates & read models (`security`)
 
-| Item | Purpose |
-|---|---|
-| **SecurityPolicy** _(aggregate, per layer/scope)_ | mode (`PolicyMode`: strict/balanced/relaxed/custom) + `SecurityRule[]` |
+| Item                                                                      | Purpose                                                                                                                                                  |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SecurityPolicy** _(aggregate, per layer/scope)_                         | mode (`PolicyMode`: strict/balanced/relaxed/custom) + `SecurityRule[]`                                                                                   |
 | **SecurityRule** _(aggregate — visual rule builder over the Rule Engine)_ | IF conditions (country/risk/failed-logins/AI-risk/…) THEN `RuleAction[]` (block/challenge/require_mfa/lock_session/notify/create_incident/manual_review) |
-| **RiskAssessment** _(evaluation + read model)_ | per subject: `RiskFactor`s (identity/session/device/risk/policy/permission/environment) → `RiskScore` |
-| **ReputationEntry** _(threat-intelligence read model)_ | malicious_ip/tor/vpn/proxy/asn/country/bot_network/attacker/credential_stuffing_list/device/behavior reputation |
-| **ThreatEvent** _(read model)_ | detections (suspicious login/API/priv-esc/abnormal-traffic/malware/exfiltration/ATO/session-abuse) |
-| **SecurityTimeline** _(read model)_ | single chronological chain (failed-login→bot→rate-limit→risk↑→IP-blocked→admin-notified→incident-closed) |
-| **Incident** _(aggregate)_ | detection→classification→containment (approval-based, Workflow)→recovery→postmortem→evidence |
-| **SecurityScan** / **AttackSimulation** _(aggregate)_ | vuln scan + sandboxed OWASP/brute-force/credential-stuffing/session-hijacking/bot sims → reports (**never production**) |
-| **DeviceTrust** _(aggregate/read model)_ | `DeviceFingerprint` + `TrustLevel` |
-| **SecurityScore** _(read model)_ | the multiple scores (`ScoreType`) — current/trend/history/recommendations |
-| **SecurityAdvisory** _(proposes-only)_ | AI recommendations (IP attacked N stores / credential-stuffing 94% / new-country admin login / checkout abuse / suspicious API) |
+| **RiskAssessment** _(evaluation + read model)_                            | per subject: `RiskFactor`s (identity/session/device/risk/policy/permission/environment) → `RiskScore`                                                    |
+| **ReputationEntry** _(threat-intelligence read model)_                    | malicious_ip/tor/vpn/proxy/asn/country/bot_network/attacker/credential_stuffing_list/device/behavior reputation                                          |
+| **ThreatEvent** _(read model)_                                            | detections (suspicious login/API/priv-esc/abnormal-traffic/malware/exfiltration/ATO/session-abuse)                                                       |
+| **SecurityTimeline** _(read model)_                                       | single chronological chain (failed-login→bot→rate-limit→risk↑→IP-blocked→admin-notified→incident-closed)                                                 |
+| **Incident** _(aggregate)_                                                | detection→classification→containment (approval-based, Workflow)→recovery→postmortem→evidence                                                             |
+| **SecurityScan** / **AttackSimulation** _(aggregate)_                     | vuln scan + sandboxed OWASP/brute-force/credential-stuffing/session-hijacking/bot sims → reports (**never production**)                                  |
+| **DeviceTrust** _(aggregate/read model)_                                  | `DeviceFingerprint` + `TrustLevel`                                                                                                                       |
+| **SecurityScore** _(read model)_                                          | the multiple scores (`ScoreType`) — current/trend/history/recommendations                                                                                |
+| **SecurityAdvisory** _(proposes-only)_                                    | AI recommendations (IP attacked N stores / credential-stuffing 94% / new-country admin login / checkout abuse / suspicious API)                          |
 
 ## 4. Entities
 
@@ -166,19 +166,19 @@ expand-only; DDL later, **not now**.
 
 ## 12. Risks
 
-1. **Zero-trust on the hot path slowing storefronts.** *Mitigation:* sync path is cached/edge/non-
+1. **Zero-trust on the hot path slowing storefronts.** _Mitigation:_ sync path is cached/edge/non-
    blocking (policy + cached risk + device + session); deep analysis + AI are **async**; **no synchronous
    AI** (performance contract).
-2. **Duplicating enforcement/infra.** *Mitigation:* reuse Kratos/Keto/Vault/WAF/rate-limit/mesh; the
+2. **Duplicating enforcement/infra.** _Mitigation:_ reuse Kratos/Keto/Vault/WAF/rate-limit/mesh; the
    engine decides, enforcement points enforce; no infra modification.
-3. **AI auto-executing.** *Mitigation:* AI proposes-only; only deterministic configured rules auto-act;
+3. **AI auto-executing.** _Mitigation:_ AI proposes-only; only deterministic configured rules auto-act;
    destructive containment approval-based (Workflow).
-4. **Attack simulation hitting production.** *Mitigation:* sandboxed targets only; never production;
+4. **Attack simulation hitting production.** _Mitigation:_ sandboxed targets only; never production;
    reports only.
-5. **Secrets exposure.** *Mitigation:* metadata/expiry only; values stay in Vault.
-6. **Threat-intel feed quality / false positives.** *Mitigation:* confidence-scored reputation + Rule
+5. **Secrets exposure.** _Mitigation:_ metadata/expiry only; values stay in Vault.
+6. **Threat-intel feed quality / false positives.** _Mitigation:_ confidence-scored reputation + Rule
    Engine shadow mode + human review for high-impact.
-7. **Infra-signal / observability / feed dependencies (G-8).** *Mitigation:* evaluator/policy/rule/
+7. **Infra-signal / observability / feed dependencies (G-8).** _Mitigation:_ evaluator/policy/rule/
    incident logic testable on fixtures; signal/feed wiring deferred — never faked.
 
 ## 13. ADR impact

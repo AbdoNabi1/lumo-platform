@@ -23,6 +23,7 @@ branched on `deps.prisma` (unlike every sibling context's `wireIdentity`/`wireFi
 migration had ever been generated** for the schema at all.
 
 **Closed:**
+
 - `services/customer-360/src/composition.ts` rewritten: `if (deps.prisma !== undefined)` branch
   mirroring `wireIdentity`/`wireFinance` exactly, wiring all 13 Prisma stores. The ~35 use-case
   constructions were extracted into one shared `buildWiredCustomer360()` helper so they exist once,
@@ -48,6 +49,7 @@ exposure, despite a fully-built `SemanticEngine`/registry/resolver stack. `packa
 (`apps/runtime/src/tracking/`) since M6.2 but was never routed.
 
 **Closed:**
+
 - New `services/analytics` composition root (`wireAnalytics()`) + `AnalyticsConsoleController` +
   presenter, following the same shape every other context's `interfaces/` layer already uses.
   Deliberately **catalog-only** (`GET /analytics/metrics`, `/analytics/metrics/:id`,
@@ -55,14 +57,14 @@ exposure, despite a fully-built `SemanticEngine`/registry/resolver stack. `packa
   `AnalyticsReadStore` (ClickHouse in production) that no CDC/projection pipeline feeds yet; an
   endpoint that always returns empty results against an unpopulated store would be a fake
   capability, which the brief forbids.
-- New `apps/runtime/src/tracking/tracking-read-routes.ts` reusing the *existing*
+- New `apps/runtime/src/tracking/tracking-read-routes.ts` reusing the _existing_
   `PrismaEventRecordStore` (a second, stateless instance -- safe, unlike the stateful
   `TrackingRegistryHandle`) for `GET /tracking/events` (query) and `GET /tracking/events/:eventId`
   (get, with a cross-tenant leak fixed: the port takes no `tenantId`, so the route now verifies
   `record.tenantId === context.tenantId` and 404s on mismatch rather than leaking existence).
 - `createAdminHttpApi` gained an optional `extraRoutes` param so a context whose production wiring
   lives outside `apps/admin` (Tracking, owned by `apps/runtime` per ADR-0032's browser-safety
-  boundary) mounts through the *same* HTTP pipeline instead of a second server.
+  boundary) mounts through the _same_ HTTP pipeline instead of a second server.
 
 ## 3. Public Storefront API (Workstream 3)
 
@@ -72,6 +74,7 @@ environment gate** (`apps/storefront/src/lib/runtime-api.ts`) -- to call the sam
 routes `apps/admin` itself uses.
 
 **Closed (per user directive: extend the Runtime Gateway, do not stand up a parallel API):**
+
 - `RouteDefinition` gained an optional `public` flag (`packages/http`). When `true`, the pipeline
   skips authentication (resolves a fixed `{id:"public", kind:"customer", roles:[]}` principal) and
   the permission guard, but still runs tenant resolution, rate limiting (bucketed per
@@ -97,7 +100,7 @@ routes `apps/admin` itself uses.
   the classic CSRF vector (browser auto-attaching credentials cross-origin) does not exist here.
 - **Fail-loud audit/authz defaults:** `wireAdmin` previously defaulted silently to
   `AllowAllAccessControl`/`InMemoryAuditTrail` when a caller omitted them. It now throws unless a
-  new `appEnv` field is explicitly `"local"` -- and *omitting* `appEnv` is treated as the strict
+  new `appEnv` field is explicitly `"local"` -- and _omitting_ `appEnv` is treated as the strict
   case, not the lenient one, so a future caller who simply forgets to wire real auth fails loudly
   instead of silently running permissive.
 
@@ -146,7 +149,7 @@ solid -- verified, not rebuilt.
 ## 9. End-to-end validation (Workstream 9)
 
 Full offline gate suite green after every workstream (re-baselining governance's ratcheted API
-surface via `pnpm governance:update` for each *reviewed, additive* interface change -- new optional
+surface via `pnpm governance:update` for each _reviewed, additive_ interface change -- new optional
 fields on `Customer360WiringDeps`, `RouteDefinition`, `AdminWiringDeps`, and `WiredAdmin`'s new
 `publicReads`/`analytics` fields -- never a removal or a breaking rename). `docker compose config`
 re-validated. The request chain JWT -> tenant resolution -> guard/public-bypass -> Catalog/Pricing/
@@ -156,15 +159,15 @@ suites, not just unit tests with fakes.
 
 ## 10. Gate summary (final, full repo)
 
-| Gate | Result |
-|---|---|
-| `pnpm typecheck` | PASS -- 77/77 tasks |
-| `pnpm test` | PASS -- 77/77 tasks (one transient, unrelated `governance:test` failure during a concurrent-run race on a vitest scratch file; reproduced as passing in isolation and on a clean re-run) |
-| `pnpm governance` | PASS -- 0 blocking findings, 2573 exports guarded across 76 packages |
-| `pnpm arch` | PASS -- 0 violations, 1514 modules, 6822 dependencies |
-| `pnpm dup` | PASS -- 2.36% duplicated lines (ratchet threshold 3.2%) |
-| `docker compose config` (base + merged runtime overlay) | PASS |
-| `docker compose up` | Blocked -- no Docker daemon in this environment |
+| Gate                                                    | Result                                                                                                                                                                                   |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm typecheck`                                        | PASS -- 77/77 tasks                                                                                                                                                                      |
+| `pnpm test`                                             | PASS -- 77/77 tasks (one transient, unrelated `governance:test` failure during a concurrent-run race on a vitest scratch file; reproduced as passing in isolation and on a clean re-run) |
+| `pnpm governance`                                       | PASS -- 0 blocking findings, 2573 exports guarded across 76 packages                                                                                                                     |
+| `pnpm arch`                                             | PASS -- 0 violations, 1514 modules, 6822 dependencies                                                                                                                                    |
+| `pnpm dup`                                              | PASS -- 2.36% duplicated lines (ratchet threshold 3.2%)                                                                                                                                  |
+| `docker compose config` (base + merged runtime overlay) | PASS                                                                                                                                                                                     |
+| `docker compose up`                                     | Blocked -- no Docker daemon in this environment                                                                                                                                          |
 
 ## 11. Risk assessment
 
@@ -186,7 +189,7 @@ suites, not just unit tests with fakes.
 1. Live-infra validation (Docker daemon required) -- unchanged.
 2. Uncommitted git history -- unchanged, out of scope.
 3. Authorization still permissive by default outside `local` until Keto is live in every
-   environment -- unchanged (the WS4 fail-loud fix hardens a *different* footgun, not this one).
+   environment -- unchanged (the WS4 fail-loud fix hardens a _different_ footgun, not this one).
 4. G-39 production-context composition for the ~35 remaining in-memory-only contexts.
 5. Security/Feature-Registry admin UX gap (reads are live over HTTP, no operator screen) --
    unchanged.
@@ -195,7 +198,7 @@ suites, not just unit tests with fakes.
 
 ## 13. Production readiness: approximately 80% (up from Phase 8.1's approximately 72%)
 
-**Reasoning.** Phase 8.1 attributed its "missing 28%" almost entirely to the *operational* layer,
+**Reasoning.** Phase 8.1 attributed its "missing 28%" almost entirely to the _operational_ layer,
 not the domain/application layers (already production-grade per 77/77 green packages and 0
 architecture violations). Phase 9 closed a meaningful, concrete subset of that operational gap:
 Customer-360's durable persistence (explicit blocker #3 in Phase 8.1's list), a genuine public

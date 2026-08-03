@@ -17,14 +17,14 @@ import into `src/pipeline/*`).
 
 ## 2. The two ledgers
 
-| Ledger | Table | Written by | Never |
-| --- | --- | --- | --- |
-| **Identity graph** | `customer_360.identity_links` | `ObserveIdentityLink` (organic), `MergeIdentities` (explicit) | updated or deleted — one row per edge, forever |
-| **Identity decisions** | `customer_360.identity_decisions` | `MergeIdentities`, `SplitIdentity` | updated or deleted — a correction is a new row, not an edit |
+| Ledger                 | Table                             | Written by                                                    | Never                                                       |
+| ---------------------- | --------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Identity graph**     | `customer_360.identity_links`     | `ObserveIdentityLink` (organic), `MergeIdentities` (explicit) | updated or deleted — one row per edge, forever              |
+| **Identity decisions** | `customer_360.identity_decisions` | `MergeIdentities`, `SplitIdentity`                            | updated or deleted — a correction is a new row, not an edit |
 
 Both are append-only for the same reason `@platform/tracking`'s in-process graph is: identity
 history is the audit trail behind every later attribution/segmentation decision. If a stitch turns
-out wrong, we need to see *when* it was asserted and on what evidence — impossible if rows are
+out wrong, we need to see _when_ it was asserted and on what evidence — impossible if rows are
 edited in place.
 
 ## 3. Identifier types
@@ -61,7 +61,7 @@ Retracts one specific, previously-observed edge from future resolution — used 
 stitch turns out wrong (the textbook case: a family sharing one tablet gets merged into one
 person, cross-contaminating attribution and personal data). The graph itself is **never edited** —
 a split is a decision row identifying the exact retracted edge by its full evidence (endpoints +
-`observedAt` + `source`, not just *which* endpoints), so retracting one wrong observation can never
+`observedAt` + `source`, not just _which_ endpoints), so retracting one wrong observation can never
 affect a later, correct observation between the same two identifiers. `ResolveIdentity` excludes
 every retracted edge (via `excludeRetractedEdges`) before calling `resolveIdentity`;
 `GetIdentityTimeline` still shows the retracted observation, because the timeline is history, not
@@ -95,7 +95,7 @@ provenance only. Neither subsumes the other, and neither is the future Customer 
 ## 8. Events
 
 `customer360.identity.link_observed.v1` / `.merged.v1` / `.split.v1` — see
-[20-events-catalog.md §1.1](../architecture/20-events-catalog.md). No PII: identifier *values* on
+[20-events-catalog.md §1.1](../architecture/20-events-catalog.md). No PII: identifier _values_ on
 the wire are whatever was already on the envelope (raw internally, hashed once outbound per
 ADR-0006 — Customer 360 does not hash or unhash; that discipline lives entirely in
 `@platform/tracking`'s pipeline).

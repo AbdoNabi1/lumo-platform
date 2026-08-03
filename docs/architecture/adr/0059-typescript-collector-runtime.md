@@ -40,7 +40,7 @@ per request beyond a bus publish: no database read, no vendor call, no blocking 
 where the real cost lives — runs in the Tracking Runtime behind the bus, and is already isolated by
 back-pressure. A Node collector that does parse/validate/publish is not the bottleneck the Go assumption was
 protecting against, and if it ever becomes one, the fix is horizontal replicas or an edge deployment
-(see *Follow-ups*), neither of which requires a different language.
+(see _Follow-ups_), neither of which requires a different language.
 
 ## Decision
 
@@ -65,7 +65,7 @@ Specifically:
   declaration. A field added to the envelope is a compile error in the Collector, not a runtime surprise.
 - **Shared validation.** `validateEnvelope` is called at the edge and again at ingest. One implementation,
   two call sites — defense in depth without divergence. A Go collector would make these two implementations
-  that merely *agree today*.
+  that merely _agree today_.
 - **Shared event models.** The topic name, the event version and the payload shape are the same constants,
   not a copy in a `.proto` and a copy in TypeScript.
 - **Shared testing.** The Collector is exercised by the same vitest suite, with the same doubles, as the
@@ -121,7 +121,7 @@ optimization.** If a runtime genuinely cannot execute the shared logic, that is 
   outside every fitness function that would detect the drift. The throughput argument that motivated it does
   not apply to a parse-and-publish workload with no per-request I/O.
 - **Go collector sharing contracts via generated code** (protobuf/JSON-schema → Go types). Rejected: it fixes
-  the *shape* drift and not the *behaviour* drift, which is where the damage is. Normalization order, dedup
+  the _shape_ drift and not the _behaviour_ drift, which is where the damage is. Normalization order, dedup
   derivation and consent evaluation are logic, not schema; codegen would give a false sense of a shared
   contract while the rules diverged underneath.
 - **Rust/WASM collector embedding the TypeScript rules.** Rejected as over-engineering (Art. 5): there is no

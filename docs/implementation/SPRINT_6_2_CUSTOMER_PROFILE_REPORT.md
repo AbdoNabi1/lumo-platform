@@ -12,7 +12,7 @@
 - **`services/customer-360` already exists and already owns this contract** — the context-map row
   and D-058 explicitly reserve Profile/Timeline/Segments/Audiences for this same package. Building
   a new `services/customer-profile` service (which the brief's generic folder list — `domain/
-  application/ ports/ events/ infrastructure/ composition/ runtime/ tests/` — would superficially
+application/ ports/ events/ infrastructure/ composition/ runtime/ tests/` — would superficially
   suggest) would have duplicated the identity resolution reuse path and violated the explicit
   "extends this same context, not a new one" instruction. **Corrected before writing any code.**
 - **`IdentifierRef` already exists** (`ports/identity-decision.ts`, Phase 6.1) — reused as the
@@ -20,7 +20,7 @@
 - **`ResolveIdentity`/`IdentityCluster` already exist** (Phase 6.1) — reused directly, in-process,
   for the Profile Merge View. No second identity-resolution implementation.
 - **A "read-model / projection" pattern already exists** in this repo: `services/finance/src/
-  read-models/` (`ProjectionService`, `ReadModelStore`, `paginateRows`, cursor pagination). Read in
+read-models/` (`ProjectionService`, `ReadModelStore`, `paginateRows`, cursor pagination). Read in
   full before designing. Its generic `(model, key) -> value` `ReadModelStore` shape was considered
   and **rejected** for this sprint — see §3.
 - **A scheduled-job pattern already exists**: `apps/runtime/src/jobs.ts`'s `ScheduledJob`
@@ -41,14 +41,14 @@ Finance's read-model and domain patterns) — extended and reused, nothing rebui
 
 ## 2. Existing implementation found (what was reused verbatim)
 
-| Reused | From | How |
-|---|---|---|
-| `IdentifierRef` | `ports/identity-decision.ts` (Phase 6.1) | Every Profile port (`ProfileStore`, `ProfileHistoryStore`) and application input/output is keyed by it — zero new identity-key type at that layer. |
-| `ResolveIdentity` | `application/resolve-identity.use-case.ts` (Phase 6.1) | Injected directly into `GetCustomerProfile` — the Merge View resolves the cluster by calling it, not by re-deriving identity linkage. |
-| One `IdentityEventTranslator` | `infrastructure/identity-event-translator.ts` (Phase 1.1) | Extended (not duplicated) to also translate the 3 new Profile domain events — matches the established one-translator-per-context convention (e.g. Security's single translator spans all its sub-areas). |
-| One outbox / unit-of-work / relay | `composition.ts` (Phase 6.1) | `wireCustomer360` wires **one** `OutboxWriter`, **one** `InMemoryUnitOfWork`, **one** relay for both engines — not a second pipeline. |
-| `TransactionalUnitOfWork<unknown>`, `requireTx` Prisma guard pattern | `infrastructure/in-memory-unit-of-work.ts`, `prisma-identity-decision-store.ts` | Reused verbatim for `PrismaProfileHistoryStore` (same ADR-0003 discipline, same error message shape). |
-| `Prisma.InputJsonValue` boundary-cast pattern | `services/security/src/infrastructure/prisma-mappers.ts`'s `json()` helper | Same single-assertion-from-`unknown` shape adopted for `profile-fields-json.ts`, not reinvented. |
+| Reused                                                               | From                                                                            | How                                                                                                                                                                                                      |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `IdentifierRef`                                                      | `ports/identity-decision.ts` (Phase 6.1)                                        | Every Profile port (`ProfileStore`, `ProfileHistoryStore`) and application input/output is keyed by it — zero new identity-key type at that layer.                                                       |
+| `ResolveIdentity`                                                    | `application/resolve-identity.use-case.ts` (Phase 6.1)                          | Injected directly into `GetCustomerProfile` — the Merge View resolves the cluster by calling it, not by re-deriving identity linkage.                                                                    |
+| One `IdentityEventTranslator`                                        | `infrastructure/identity-event-translator.ts` (Phase 1.1)                       | Extended (not duplicated) to also translate the 3 new Profile domain events — matches the established one-translator-per-context convention (e.g. Security's single translator spans all its sub-areas). |
+| One outbox / unit-of-work / relay                                    | `composition.ts` (Phase 6.1)                                                    | `wireCustomer360` wires **one** `OutboxWriter`, **one** `InMemoryUnitOfWork`, **one** relay for both engines — not a second pipeline.                                                                    |
+| `TransactionalUnitOfWork<unknown>`, `requireTx` Prisma guard pattern | `infrastructure/in-memory-unit-of-work.ts`, `prisma-identity-decision-store.ts` | Reused verbatim for `PrismaProfileHistoryStore` (same ADR-0003 discipline, same error message shape).                                                                                                    |
+| `Prisma.InputJsonValue` boundary-cast pattern                        | `services/security/src/infrastructure/prisma-mappers.ts`'s `json()` helper      | Same single-assertion-from-`unknown` shape adopted for `profile-fields-json.ts`, not reinvented.                                                                                                         |
 
 ## 3. Architecture corrections (found and fixed mid-sprint, not shipped broken)
 
@@ -191,18 +191,18 @@ pnpm typecheck (all 80 workspace packages)        → 77/77 successful
 **76 tests added** (see file list below), all passing; **honestly gated** integration tests skip
 (not fake) without `DATABASE_URL_TEST`, same discipline as Identity Engine's own Prisma suite.
 
-| Requirement | Where |
-|---|---|
-| Unit tests | `domain/customer-profile.test.ts` (13), `domain/profile-snapshot.test.ts` (1), all 4 application use-case `*.test.ts` files (17), `profile-fields-json` exercised transitively via infra tests |
-| Property tests | `domain/customer-profile.property.test.ts` (5) — hand-rolled seeded-PRNG trials (no property-testing library is a workspace dependency; checked before adding one). Invariants proven: version never decreases; `applyFieldUpdate` never mutates its input; `mergeProfiles` is idempotent under duplication; `profileCompleteness` stays in `[0,1]`; `staleFields` is always a subset of the profile's own fields. |
-| Integration tests | `infrastructure/prisma-profile-stores.integration.test.ts` (6, gated) |
-| Runtime tests | `apps/runtime/src/module.test.ts` (Phase 6.1, unmodified) — its "boots every real bounded-context module" and "produces startup diagnostics" tests already exercise `customer360Module()`'s `validate()`, which iterates the now-6-entry `CUSTOMER360_PUBLISHED_EVENTS` generically; confirmed still green (162/162 in `apps/runtime`) with zero code change required there. |
-| Projection rebuild tests | `rebuild-profile-projection.use-case.test.ts` (4) + e2e `"rebuilds the current-view cache from history"` |
-| History tests | `in-memory-profile-history-store.test.ts` (3), snapshot round-trip test, `listFor`/`latestFor` ordering assertions |
-| Freshness tests | `profileFreshness`/`staleFields` unit tests + property test |
-| Version tests | Field-version-bump unit test, profile-version-monotonic property test, rebuild-does-not-inflate-version test |
-| Repository parity tests | `infrastructure/profile-store.contract.ts` — one shared assertion suite run against **both** `InMemoryProfileStore` and (gated) `PrismaProfileStore`, proving both honor the identical `ProfileStore` contract rather than each adapter's tests silently drifting |
-| e2e (composition root) | 5 new scenarios in `customer-360.e2e.test.ts`: field update → read-back → event published; Merge View across an Identity Engine cluster; stale update rejected end-to-end; rebuild recovers the cache; worker batch-rebuilds |
+| Requirement              | Where                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit tests               | `domain/customer-profile.test.ts` (13), `domain/profile-snapshot.test.ts` (1), all 4 application use-case `*.test.ts` files (17), `profile-fields-json` exercised transitively via infra tests                                                                                                                                                                                                                     |
+| Property tests           | `domain/customer-profile.property.test.ts` (5) — hand-rolled seeded-PRNG trials (no property-testing library is a workspace dependency; checked before adding one). Invariants proven: version never decreases; `applyFieldUpdate` never mutates its input; `mergeProfiles` is idempotent under duplication; `profileCompleteness` stays in `[0,1]`; `staleFields` is always a subset of the profile's own fields. |
+| Integration tests        | `infrastructure/prisma-profile-stores.integration.test.ts` (6, gated)                                                                                                                                                                                                                                                                                                                                              |
+| Runtime tests            | `apps/runtime/src/module.test.ts` (Phase 6.1, unmodified) — its "boots every real bounded-context module" and "produces startup diagnostics" tests already exercise `customer360Module()`'s `validate()`, which iterates the now-6-entry `CUSTOMER360_PUBLISHED_EVENTS` generically; confirmed still green (162/162 in `apps/runtime`) with zero code change required there.                                       |
+| Projection rebuild tests | `rebuild-profile-projection.use-case.test.ts` (4) + e2e `"rebuilds the current-view cache from history"`                                                                                                                                                                                                                                                                                                           |
+| History tests            | `in-memory-profile-history-store.test.ts` (3), snapshot round-trip test, `listFor`/`latestFor` ordering assertions                                                                                                                                                                                                                                                                                                 |
+| Freshness tests          | `profileFreshness`/`staleFields` unit tests + property test                                                                                                                                                                                                                                                                                                                                                        |
+| Version tests            | Field-version-bump unit test, profile-version-monotonic property test, rebuild-does-not-inflate-version test                                                                                                                                                                                                                                                                                                       |
+| Repository parity tests  | `infrastructure/profile-store.contract.ts` — one shared assertion suite run against **both** `InMemoryProfileStore` and (gated) `PrismaProfileStore`, proving both honor the identical `ProfileStore` contract rather than each adapter's tests silently drifting                                                                                                                                                  |
+| e2e (composition root)   | 5 new scenarios in `customer-360.e2e.test.ts`: field update → read-back → event published; Merge View across an Identity Engine cluster; stale update rejected end-to-end; rebuild recovers the cache; worker batch-rebuilds                                                                                                                                                                                       |
 
 ```
 pnpm --filter @platform/customer-360 test   → 65 passed | 8 honestly skipped (no test DB)
@@ -294,12 +294,12 @@ ownership per the Constitution's Level-3 approval criteria.
 
 ## Final gate summary
 
-| Gate | Result |
-|---|---|
-| `pnpm --filter @platform/customer-360 typecheck` | PASS |
-| `pnpm typecheck` (77 packages) | PASS |
-| `pnpm --filter @platform/customer-360 test` | PASS — 65 passed, 8 honestly skipped |
-| `pnpm test` (full repo) | PASS (see below) |
-| `pnpm governance` | PASS — 19/19 checks, 2300 exports guarded |
-| `pnpm arch` | PASS — 0 violations, 1369 modules |
-| `pnpm dup` | PASS — 1.85%, unchanged baseline, 0 new clones |
+| Gate                                             | Result                                         |
+| ------------------------------------------------ | ---------------------------------------------- |
+| `pnpm --filter @platform/customer-360 typecheck` | PASS                                           |
+| `pnpm typecheck` (77 packages)                   | PASS                                           |
+| `pnpm --filter @platform/customer-360 test`      | PASS — 65 passed, 8 honestly skipped           |
+| `pnpm test` (full repo)                          | PASS (see below)                               |
+| `pnpm governance`                                | PASS — 19/19 checks, 2300 exports guarded      |
+| `pnpm arch`                                      | PASS — 0 violations, 1369 modules              |
+| `pnpm dup`                                       | PASS — 1.85%, unchanged baseline, 0 new clones |

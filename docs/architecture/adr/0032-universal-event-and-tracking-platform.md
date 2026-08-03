@@ -25,7 +25,7 @@ against existing violations.
 Two structural questions had to be settled before code:
 
 1. **Is this a bounded context or platform foundation?** It stores immutable events and destination
-   configuration, which looks like context-owned data. But it serves *every* domain and must not depend on
+   configuration, which looks like context-owned data. But it serves _every_ domain and must not depend on
    any of them — Billing, Operations and Commerce all consume it, and none may be consumed by it.
 2. **What is the shared key between the browser pixel and the server-side forward?** Doc 16 §3–4 specifies a
    unique-per-occurrence `event_id` plus a deterministic shared `dedup_id`; a competing proposal collapsed
@@ -61,8 +61,8 @@ Two structural questions had to be settled before code:
    `ConsentPort`. Absent or unreadable consent denies the forward.
 
 5. **The pipeline is a fixed, ordered chain.** `build → enrich context → resolve identity → resolve
-   attribution → validate → normalize → store → enqueue → route → deliver (browser | server) →
-   settle (success | retry | DLQ)`. Stages are individually pure and independently testable. An event that
+attribution → validate → normalize → store → enqueue → route → deliver (browser | server) →
+settle (success | retry | DLQ)`. Stages are individually pure and independently testable. An event that
    fails validation is dead-lettered with its reason and **never delivered**.
 
 6. **Destinations are configuration plus a thin adapter.** Field mapping, transformations, hashing rules,
@@ -83,7 +83,7 @@ Two structural questions had to be settled before code:
    a competing metric stack.
 
 9. **Events are immutable once stored.** `EventRecord` is append-only. "Delete" and "archive" in the admin
-   surface are lifecycle state on the *definition* and retention/erasure operations on the record — never
+   surface are lifecycle state on the _definition_ and retention/erasure operations on the record — never
    in-place mutation of a captured event. Erasure is honoured via cryptographic erase + downstream purge
    (doc 09 §5).
 
@@ -103,7 +103,7 @@ Two structural questions had to be settled before code:
 - Cost: the platform layer now owns real persisted state (events, definitions, destination config, identity
   edges). Tenant scoping and retention are obligations, not conveniences.
 - The identity graph (visitor ↔ client ↔ device ↔ email_hash ↔ phone_hash ↔ customer ↔ household, doc 17
-  §2/§4) lands here as *tracking* identity stitching. When P7 introduces CDP/Audience, it consumes this graph
+  §2/§4) lands here as _tracking_ identity stitching. When P7 introduces CDP/Audience, it consumes this graph
   and owns the marketing **profile** on top — this ADR does not grant P7's ownership to the platform layer.
 - Not covered here and still open: warehouse/CDC (reserved ADR-0038), streaming subscriptions/webhooks
   (P9), and audience/segment ownership (P7).

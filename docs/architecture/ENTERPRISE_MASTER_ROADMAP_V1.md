@@ -22,6 +22,7 @@ enforcement, data/event backbone, security, billing collection) **and the _netwo
 partner, AI). This roadmap sequences exactly that.
 
 **Three structural laws that govern every phase (from Review v2):**
+
 1. Every capability has **exactly one owner**; ownership questions are resolved by ADR **before** code.
 2. Contexts couple only through **events** and **outbound ports** — never by importing another context.
 3. New platform-wide concerns become **contract-first packages** (kernel tier) before they become services.
@@ -58,7 +59,8 @@ next · "Better than Shopify Plus?" verdict.**
 ---
 
 ### Phase 1 — Enterprise Control Plane
-**Goal.** Make the SaaS control plane real and enforceable: one owner for *features*, entitlement enforcement wired
+
+**Goal.** Make the SaaS control plane real and enforceable: one owner for _features_, entitlement enforcement wired
 into command pipelines, a governed usage registry, and a named platform kernel + event-schema-registry seed.
 **Business value.** Everything monetizable (plans, add-ons, metered AI, marketplace apps) depends on a single,
 enforceable notion of "what a tenant is allowed to do." This is the revenue substrate.
@@ -73,7 +75,7 @@ enforceable notion of "what a tenant is allowed to do." This is the revenue subs
 **Risks.** "Feature" refactor touches licensing/flags/experimentation — must stay additive (backward-compatible with
 `MerchantFeatureOverride`/`MerchantCapabilities`). Entitlement wiring on hot create-paths risks latency → cache + read
 model.
-**Why before next.** Security scopes, billing SKUs, marketplace app licenses, and AI credits are all *features*. No
+**Why before next.** Security scopes, billing SKUs, marketplace app licenses, and AI credits are all _features_. No
 downstream phase can be metered or sold without this.
 **Better than Shopify Plus?** Shopify's entitlement model is opaque and internal. A **governed, versioned, tenant-
 overridable, AI-meterable Feature Registry exposed to merchants and partners** is a genuine differentiator. ✅ (improve:
@@ -82,7 +84,8 @@ make FeatureDefinitions themselves marketplace-sellable in P10).
 ---
 
 ### Phase 2 — Security, Compliance & Trust
-**Goal.** Promote today's security *seams* (in-memory AuditTrail, AllowAll access control, Keto-deferred) to real
+
+**Goal.** Promote today's security _seams_ (in-memory AuditTrail, AllowAll access control, Keto-deferred) to real
 adapters: authn (Kratos/OIDC), authz (Keto/OpenFGA, RBAC+ABAC), WORM audit, PII vault/field encryption, consent &
 privacy center, compliance hooks (GDPR/CCPA/SOC2, data-residency flags).
 **Business value.** Enterprise + regulated merchants cannot buy without SOC2/GDPR posture. Also the precondition for
@@ -102,6 +105,7 @@ audit + a self-serve privacy/consent center** exceeds it. ✅
 ---
 
 ### Phase 3 — Billing, Usage & Monetization Engine
+
 **Goal.** Turn the modelled billing (Invoice/Credit, deferred Payments/Finance stubs) into real revenue: wire
 collection→Payments and posting→Finance, add **metered/usage-based billing** from `UsageCounter`, tax, dunning/retry,
 renewal/trial schedulers, proration, revenue recognition.
@@ -114,7 +118,7 @@ revenue share (later). Converts platform activity into money.
 **Complexity.** L.
 **Risks.** Money correctness (proration, refunds, tax) demands exhaustive tests; scheduler idempotency; multi-currency.
 **Why before next.** Operations (P4) needs real billing to show; marketplace/partner payouts (P10) and metered API
-(P9) and AI credits (P6) all bill *through* this engine.
+(P9) and AI credits (P6) all bill _through_ this engine.
 **Better than Shopify Plus?** Shopify billing is subscription + transaction-fee centric. **First-class usage-based
 billing across any resource (AI tokens, API calls, storage, renders) with a generic meter** is commercetools-grade and
 beyond Shopify. ✅
@@ -122,6 +126,7 @@ beyond Shopify. ✅
 ---
 
 ### Phase 4 — Platform Operations & Merchant Success
+
 **Goal.** Run the business at scale: promote **Platform Console** to first-class, build **Merchant 360**, **Operations
 Center** (Login-As/impersonation — audited), **CRM**, **Customer Success Platform** (health scores, playbooks, SLAs),
 and the **Migration/Import-Export Center**.
@@ -136,7 +141,7 @@ context); ADR-0017 activated.
 merchant business data).
 **Why before next.** You must be able to observe, support, and operate tenants before onboarding partners/agencies
 (P10) and before global scale (P12).
-**Better than Shopify Plus?** Shopify Plus gives merchants an admin; Lumo staff operate the *platform*. A unified
+**Better than Shopify Plus?** Shopify Plus gives merchants an admin; Lumo staff operate the _platform_. A unified
 **Merchant 360 + Operations + Success** console rivals what only the largest platforms have internally. ✅
 
 ---
@@ -177,6 +182,7 @@ with replay and streaming subscriptions** is Saleor/commercetools-grade and a ha
 ---
 
 ### Phase 6 — AI Platform
+
 **Goal.** `@platform/ai` — a context that owns no business data but provides: **provider registry** (routing,
 fallback, benchmarking; Claude default), **prompt registry** (versioning + eval + testing), **AI skills/agents/tasks/
 workflows**, **AI memory** (PII-minimized), **safety/policy** guardrails, and **AI credits** metered via Usage→Billing.
@@ -188,7 +194,7 @@ automation. Also a monetization surface (AI credits).
 **ADRs.** 0019 activated + extended; new **0039 AI Safety & Governance**.
 **Complexity.** XL.
 **Risks.** Cost control (metering must precede exposure); prompt/version drift; safety/hallucination in commerce
-decisions (AI *proposes*, domain *decides*).
+decisions (AI _proposes_, domain _decides_).
 **Why before next.** Growth Brain and Revenue Intelligence (P8), and AI marketplace skills (P10), consume this.
 **Better than Shopify Plus?** Shopify Magic is bolt-on. **A governed, multi-provider, prompt-versioned, credit-metered
 AI Platform that any context and any marketplace app can build on** is a decisive lead. ✅
@@ -196,6 +202,7 @@ AI Platform that any context and any marketplace app can build on** is a decisiv
 ---
 
 ### Phase 7 — Customer Data & Audience Platform (CDP)
+
 **Goal.** A **CDP** (identity resolution, unified consent-aware customer profile, computed traits) and an **Audience
 Platform** (segments, real-time audiences, activation to notifications/ads/experiences).
 **Business value.** Personalization, retention, and marketing efficiency; the foundation of merchant growth tooling.
@@ -212,7 +219,8 @@ channel activation native to the platform** exceeds it and rivals Klaviyo/Segmen
 ---
 
 ### Phase 8 — Growth, Revenue Intelligence & Automation
-**Goal.** Make the platform *proactive*: **Growth Brain** (AI-driven recommended actions), **Revenue Intelligence**
+
+**Goal.** Make the platform _proactive_: **Growth Brain** (AI-driven recommended actions), **Revenue Intelligence**
 (forecasting, churn, LTV, cohort, CLV), **Business Rules Engine** + **Workflow Builder** (visual automation extending
 `automation`), and **Universal Notifications** (extend `notifications` into cross-channel orchestration).
 **Business value.** Turns data + AI into merchant outcomes and platform stickiness; automation reduces merchant labor.
@@ -230,6 +238,7 @@ Brain + Revenue Intelligence, all AI-assisted and audience-aware** is Adobe-Comm
 ---
 
 ### Phase 9 — Developer & API Platform
+
 **Goal.** Open the platform: **public API Platform** (GraphQL + REST, versioning, rate limits, API keys/OAuth,
 metering), **Webhooks/Event subscriptions** (from P5 event platform), **SDKs**, **Developer Experience** (portal,
 docs, sandboxes/preview environments), and **extension-runtime hardening** (ADR-0010 out-of-process model).
@@ -241,13 +250,15 @@ commerce (the Saleor/commercetools battleground).
 0010 hardened.
 **Complexity.** XL.
 **Risks.** API versioning/backward-compat forever; rate-limit fairness; sandbox isolation/security.
-**Why before next.** Marketplace/partners (P10) build *on* the API + extension runtime; this must exist first.
+**Why before next.** Marketplace/partners (P10) build _on_ the API + extension runtime; this must exist first.
 **Better than Shopify Plus?** Shopify has a strong API but a closed platform feel. **A composable, headless-first API
-+ event subscriptions + first-class DX with sandboxes** matches commercetools/Saleor and beats Shopify on openness. ✅
+
+- event subscriptions + first-class DX with sandboxes** matches commercetools/Saleor and beats Shopify on openness. ✅
 
 ---
 
 ### Phase 10 — Marketplace, Partner & Agency Platform
+
 **Goal.** Ecosystem + network effects: **Marketplace** (listings — apps/themes/components/automations/AI-skills;
 publishing/approval/licensing/installation/ratings; revenue share), **Partner Platform** (partner accounts,
 referrals, payouts), **Agency Platform** (multi-client management, agency dashboards, delegated access).
@@ -267,6 +278,7 @@ fragmented). ✅ (improve: AI-skill marketplace as a first-class listing type �
 ---
 
 ### Phase 11 — Commerce Depth & Product Builder
+
 **Goal.** Match/exceed commerce breadth: **Product Builder** (product types via capability ports — physical/digital/
 subscription/membership/booking/course/gift-card/bundle/service/rental), an **availability/scheduling** context for
 booking/rental, **B2B commerce** (company accounts, quotes, POs, price lists, contracts), advanced merchandising,
@@ -288,6 +300,7 @@ Shopify's breadth. ✅
 ---
 
 ### Phase 12 — Multi-Brand · White-Label · Multi-Region · Global Scale (→ v1.0)
+
 **Goal.** Enterprise topology & scale: **Multi-Brand** (multiple brands per tenant), **White-Label** (full reseller/
 agency rebranding), **Multi-Region** (data residency, region routing), **isolation-tier promotion** (dedicated
 schema/db per ADR-0008), performance hardening, and **unified index/search** at scale.
@@ -310,64 +323,64 @@ tier Shopify struggles to reach. ✅
 
 For every named (and discovered) capability: **exist? · owner · phase · core|optional|future.**
 
-| Capability | Exist? | Owner (context/package) | Phase | Tier |
-|---|---|---|---|---|
-| Business Capabilities / Feature Registry | ✅ Yes | Feature Registry (Experimentation / `platform-features`) | P1 | **Core** |
-| Entitlement enforcement (`EntitlementGuard`) | ✅ Yes | licensing | P1 | **Core** |
-| Usage (generic) + Usage Registry | ✅ Yes (formalize) | `@platform/usage` + licensing | P1→P3 | **Core** |
-| Metadata Platform | ✅ Yes (contract-first) | new Metadata (contract) → engine | P1 → P11 | **Core** |
-| Platform Kernel boundary | ✅ Yes | kernel packages | P1 | **Core** |
-| Security (authn/authz/RBAC/ABAC) | ✅ Yes | new Security layer + identity | P2 | **Core** |
-| Compliance (GDPR/SOC2/residency) | ✅ Yes | Security/Compliance | P2 | **Core** |
-| Consent & Privacy Center | ✅ Yes | Security/Privacy | P2 | **Core** |
-| WORM Audit | ✅ Yes | Security/Audit | P2 | **Core** |
-| Billing | ✅ Yes (wire real) | licensing → payments/finance | P3 | **Core** |
-| Metered / usage-based billing | ✅ Yes | licensing + usage | P3 | **Core** |
-| Tax Engine | ✅ Yes | finance/pricing + provider | P3 | **Core** |
-| Fraud / Risk | ✅ Yes | payments/Security | P3 | Optional |
-| Platform Console | ✅ Yes (promote) | platform-console | P4 | **Core** |
-| Merchant 360 | ✅ Yes | platform-console | P4 | **Core** |
-| Platform Operations + Impersonation | ✅ Yes | platform-console/Operations | P4 | **Core** |
-| CRM (internal) | ✅ Yes | new CRM | P4 | **Core** |
-| Customer Success Platform | ✅ Yes | new Customer Success | P4 | Optional→Core |
-| Migration / Import-Export Center | ✅ Yes | new Migration (ADR-0017) | P4 | **Core** |
-| Event Platform (schema reg/DLQ/replay/subs) | ✅ Yes | messaging/kafka | P5 | **Core** |
-| Data Platform (CDC/warehouse/semantic) | ✅ Yes | new Data Platform + analytics | P5 | **Core** |
-| Unified Index / Search at scale | ✅ Yes | search (ADR-0020) | P5→P12 | **Core** |
-| AI Platform | ✅ Yes | new `@platform/ai` | P6 | **Core** |
-| AI Safety & Governance | ✅ Yes | AI Platform | P6 | **Core** |
-| Catalog Intelligence | ✅ Yes | catalog + AI (ADR-0016) | P6 | Optional |
-| Customer Data Platform (CDP) | ✅ Yes | new CDP | P7 | **Core** |
-| Audience Platform | ✅ Yes | new Audience | P7 | **Core** |
-| Growth Brain | ✅ Yes | AI + analytics | P8 | Optional→Core |
-| Revenue Intelligence | ✅ Yes | analytics + finance + AI | P8 | **Core** |
-| Business Rules Engine | ✅ Yes | new Rules / automation | P8 | **Core** |
-| Workflow Builder | ✅ Yes | automation (extend) | P8 | **Core** |
-| Universal Notifications | ✅ Yes (extend) | notifications | P8 | **Core** |
-| API Platform (GraphQL/REST) | ✅ Yes | new API Platform | P9 | **Core** |
-| Webhooks / Event subscriptions | ✅ Yes | messaging/API | P9 | **Core** |
-| Developer Experience (portal/SDK/sandbox) | ✅ Yes | new Developer Platform | P9 | **Core** |
-| Headless / Storefront API | ✅ Yes | API Platform | P9 | **Core** |
-| Marketplace | ✅ Yes | new Marketplace (ADR-0010) | P10 | **Core** |
-| Partner Platform | ✅ Yes | new Partner | P10 | **Core** |
-| Agency Platform | ✅ Yes | new Agency | P10 | Optional→Core |
-| Theme / Component / App store listings | ✅ Yes | Marketplace + experience | P10 | **Core** |
-| Product Builder (10 product types) | ✅ Yes | catalog (type model) | P11 | **Core** |
-| Scheduling / Availability | ✅ Yes | new Scheduling | P11 | **Core** |
-| B2B Commerce | ✅ Yes | new B2B + pricing | P11 | **Core** |
-| Subscription commerce (product) | ✅ Yes (reuse licensing) | catalog + licensing | P11 | **Core** |
-| Feed / Syndication | ✅ Yes | catalog (ADR-0015) | P11 | Optional |
-| Multi-Brand | ✅ Yes | tenancy | P12 | **Core** |
-| White Label | ✅ Yes | tenancy/workspace (built base) | P12 | **Core** |
-| Multi-Region / Data Residency | ✅ Yes | tenancy/infra | P12 | **Core** |
-| Isolation tiers (dedicated schema/db) | ✅ Yes | tenancy (ADR-0008) | P12 | **Core** |
-| Performance Posture | ✅ Yes | infra (ADR-0021) | P12 | **Core** |
-| Localization / Translation | ✅ **Built** | localization | done → extend P11 | **Core** |
-| Accessibility | ✅ Yes | presentation (cross-cutting) | every phase | **Core** |
-| Observability | ✅ **Built base** | `@platform/observability`/health | done → harden P4/P12 | **Core** |
+| Capability                                   | Exist?                   | Owner (context/package)                                  | Phase                | Tier          |
+| -------------------------------------------- | ------------------------ | -------------------------------------------------------- | -------------------- | ------------- |
+| Business Capabilities / Feature Registry     | ✅ Yes                   | Feature Registry (Experimentation / `platform-features`) | P1                   | **Core**      |
+| Entitlement enforcement (`EntitlementGuard`) | ✅ Yes                   | licensing                                                | P1                   | **Core**      |
+| Usage (generic) + Usage Registry             | ✅ Yes (formalize)       | `@platform/usage` + licensing                            | P1→P3                | **Core**      |
+| Metadata Platform                            | ✅ Yes (contract-first)  | new Metadata (contract) → engine                         | P1 → P11             | **Core**      |
+| Platform Kernel boundary                     | ✅ Yes                   | kernel packages                                          | P1                   | **Core**      |
+| Security (authn/authz/RBAC/ABAC)             | ✅ Yes                   | new Security layer + identity                            | P2                   | **Core**      |
+| Compliance (GDPR/SOC2/residency)             | ✅ Yes                   | Security/Compliance                                      | P2                   | **Core**      |
+| Consent & Privacy Center                     | ✅ Yes                   | Security/Privacy                                         | P2                   | **Core**      |
+| WORM Audit                                   | ✅ Yes                   | Security/Audit                                           | P2                   | **Core**      |
+| Billing                                      | ✅ Yes (wire real)       | licensing → payments/finance                             | P3                   | **Core**      |
+| Metered / usage-based billing                | ✅ Yes                   | licensing + usage                                        | P3                   | **Core**      |
+| Tax Engine                                   | ✅ Yes                   | finance/pricing + provider                               | P3                   | **Core**      |
+| Fraud / Risk                                 | ✅ Yes                   | payments/Security                                        | P3                   | Optional      |
+| Platform Console                             | ✅ Yes (promote)         | platform-console                                         | P4                   | **Core**      |
+| Merchant 360                                 | ✅ Yes                   | platform-console                                         | P4                   | **Core**      |
+| Platform Operations + Impersonation          | ✅ Yes                   | platform-console/Operations                              | P4                   | **Core**      |
+| CRM (internal)                               | ✅ Yes                   | new CRM                                                  | P4                   | **Core**      |
+| Customer Success Platform                    | ✅ Yes                   | new Customer Success                                     | P4                   | Optional→Core |
+| Migration / Import-Export Center             | ✅ Yes                   | new Migration (ADR-0017)                                 | P4                   | **Core**      |
+| Event Platform (schema reg/DLQ/replay/subs)  | ✅ Yes                   | messaging/kafka                                          | P5                   | **Core**      |
+| Data Platform (CDC/warehouse/semantic)       | ✅ Yes                   | new Data Platform + analytics                            | P5                   | **Core**      |
+| Unified Index / Search at scale              | ✅ Yes                   | search (ADR-0020)                                        | P5→P12               | **Core**      |
+| AI Platform                                  | ✅ Yes                   | new `@platform/ai`                                       | P6                   | **Core**      |
+| AI Safety & Governance                       | ✅ Yes                   | AI Platform                                              | P6                   | **Core**      |
+| Catalog Intelligence                         | ✅ Yes                   | catalog + AI (ADR-0016)                                  | P6                   | Optional      |
+| Customer Data Platform (CDP)                 | ✅ Yes                   | new CDP                                                  | P7                   | **Core**      |
+| Audience Platform                            | ✅ Yes                   | new Audience                                             | P7                   | **Core**      |
+| Growth Brain                                 | ✅ Yes                   | AI + analytics                                           | P8                   | Optional→Core |
+| Revenue Intelligence                         | ✅ Yes                   | analytics + finance + AI                                 | P8                   | **Core**      |
+| Business Rules Engine                        | ✅ Yes                   | new Rules / automation                                   | P8                   | **Core**      |
+| Workflow Builder                             | ✅ Yes                   | automation (extend)                                      | P8                   | **Core**      |
+| Universal Notifications                      | ✅ Yes (extend)          | notifications                                            | P8                   | **Core**      |
+| API Platform (GraphQL/REST)                  | ✅ Yes                   | new API Platform                                         | P9                   | **Core**      |
+| Webhooks / Event subscriptions               | ✅ Yes                   | messaging/API                                            | P9                   | **Core**      |
+| Developer Experience (portal/SDK/sandbox)    | ✅ Yes                   | new Developer Platform                                   | P9                   | **Core**      |
+| Headless / Storefront API                    | ✅ Yes                   | API Platform                                             | P9                   | **Core**      |
+| Marketplace                                  | ✅ Yes                   | new Marketplace (ADR-0010)                               | P10                  | **Core**      |
+| Partner Platform                             | ✅ Yes                   | new Partner                                              | P10                  | **Core**      |
+| Agency Platform                              | ✅ Yes                   | new Agency                                               | P10                  | Optional→Core |
+| Theme / Component / App store listings       | ✅ Yes                   | Marketplace + experience                                 | P10                  | **Core**      |
+| Product Builder (10 product types)           | ✅ Yes                   | catalog (type model)                                     | P11                  | **Core**      |
+| Scheduling / Availability                    | ✅ Yes                   | new Scheduling                                           | P11                  | **Core**      |
+| B2B Commerce                                 | ✅ Yes                   | new B2B + pricing                                        | P11                  | **Core**      |
+| Subscription commerce (product)              | ✅ Yes (reuse licensing) | catalog + licensing                                      | P11                  | **Core**      |
+| Feed / Syndication                           | ✅ Yes                   | catalog (ADR-0015)                                       | P11                  | Optional      |
+| Multi-Brand                                  | ✅ Yes                   | tenancy                                                  | P12                  | **Core**      |
+| White Label                                  | ✅ Yes                   | tenancy/workspace (built base)                           | P12                  | **Core**      |
+| Multi-Region / Data Residency                | ✅ Yes                   | tenancy/infra                                            | P12                  | **Core**      |
+| Isolation tiers (dedicated schema/db)        | ✅ Yes                   | tenancy (ADR-0008)                                       | P12                  | **Core**      |
+| Performance Posture                          | ✅ Yes                   | infra (ADR-0021)                                         | P12                  | **Core**      |
+| Localization / Translation                   | ✅ **Built**             | localization                                             | done → extend P11    | **Core**      |
+| Accessibility                                | ✅ Yes                   | presentation (cross-cutting)                             | every phase          | **Core**      |
+| Observability                                | ✅ **Built base**        | `@platform/observability`/health                         | done → harden P4/P12 | **Core**      |
 
-**Nothing on the list is rejected** — every capability belongs in a commerce OS. The tiering says *when* and *whether
-it gates v1.0* (Core) vs *ships when pulled* (Optional).
+**Nothing on the list is rejected** — every capability belongs in a commerce OS. The tiering says _when_ and _whether
+it gates v1.0_ (Core) vs _ships when pulled_ (Optional).
 
 ---
 
@@ -383,6 +396,7 @@ Every new aggregate is built with these seams **even if only partially wired**.
 ## 5. "Would this make Lumo objectively better than Shopify Plus?" — roadmap-level verdict
 
 Every phase passed its individual test (§2). At the roadmap level, the **decisive advantages over Shopify Plus** are:
+
 1. **Composable + headless-first** core (API/Event/Data Platforms) — Shopify is monolith-first.
 2. **Governed AI Platform** (multi-provider, prompt-versioned, credit-metered) any context/app builds on.
 3. **Native CDP + Audience + Growth Brain + Revenue Intelligence** — Shopify fragments these across apps.
@@ -404,7 +418,7 @@ Commerce · 0034 Metered Billing · 0036 Data Residency & Isolation Tiers · 003
 0039 AI Safety & Governance · 0040 CDP · 0041 Audience & Activation · 0042 Business Rules Engine · 0043 Workflow
 Builder · 0044 Public API Platform · 0045 Webhooks & Subscriptions · 0046 Developer Experience & Sandbox · 0047
 Partner Platform · 0048 Agency Platform · 0049 B2B Commerce · 0050 Scheduling & Availability · 0051 Multi-Brand · 0052
-Global Scale & Performance. (Existing 0010/0015/0016/0017/0019/0020/0021/0022/0023 are *activated/extended*, not new.)
+Global Scale & Performance. (Existing 0010/0015/0016/0017/0019/0020/0021/0022/0023 are _activated/extended_, not new.)
 
 ---
 
@@ -412,24 +426,24 @@ Global Scale & Performance. (Existing 0010/0015/0016/0017/0019/0020/0021/0022/00
 
 Ranked by platform impact; each routed to a phase (Doctrine Product-Evolution Rule):
 
-| # | Opportunity | Type | Impact | Phase |
-|---|---|---|---|---|
-| 1 | Feature Registry + entitlement enforcement | Enterprise/Monetization | ★★★★★ | P1 |
-| 2 | Real billing + metered usage | Monetization | ★★★★★ | P3 |
-| 3 | Security/compliance promotion | Enterprise | ★★★★★ | P2 |
-| 4 | Data + Event Platform | Platform service | ★★★★★ | P5 |
-| 5 | AI Platform | AI/Differentiation | ★★★★★ | P6 |
-| 6 | API + Developer Platform | Developer/Ecosystem | ★★★★★ | P9 |
-| 7 | Marketplace + Partner + Agency | Marketplace/Network | ★★★★★ | P10 |
-| 8 | CDP + Audience | Growth/Analytics | ★★★★☆ | P7 |
-| 9 | Merchant 360 + Operations + CRM | Admin/Success | ★★★★☆ | P4 |
-| 10 | Revenue Intelligence + Growth Brain | Analytics/AI | ★★★★☆ | P8 |
-| 11 | Business Rules + Workflow Builder | Automation | ★★★★☆ | P8 |
-| 12 | Product Builder + B2B + Scheduling | Commerce depth | ★★★★☆ | P11 |
-| 13 | Multi-brand + white-label + multi-region | Enterprise/Scale | ★★★★☆ | P12 |
-| 14 | Universal Notifications | Merchant experience | ★★★☆☆ | P8 |
-| 15 | Migration/Import-Export Center | Merchant onboarding | ★★★☆☆ | P4 |
-| 16 | Catalog Intelligence / Feed | Commerce/AI | ★★★☆☆ | P6/P11 |
+| #   | Opportunity                                | Type                    | Impact | Phase  |
+| --- | ------------------------------------------ | ----------------------- | ------ | ------ |
+| 1   | Feature Registry + entitlement enforcement | Enterprise/Monetization | ★★★★★  | P1     |
+| 2   | Real billing + metered usage               | Monetization            | ★★★★★  | P3     |
+| 3   | Security/compliance promotion              | Enterprise              | ★★★★★  | P2     |
+| 4   | Data + Event Platform                      | Platform service        | ★★★★★  | P5     |
+| 5   | AI Platform                                | AI/Differentiation      | ★★★★★  | P6     |
+| 6   | API + Developer Platform                   | Developer/Ecosystem     | ★★★★★  | P9     |
+| 7   | Marketplace + Partner + Agency             | Marketplace/Network     | ★★★★★  | P10    |
+| 8   | CDP + Audience                             | Growth/Analytics        | ★★★★☆  | P7     |
+| 9   | Merchant 360 + Operations + CRM            | Admin/Success           | ★★★★☆  | P4     |
+| 10  | Revenue Intelligence + Growth Brain        | Analytics/AI            | ★★★★☆  | P8     |
+| 11  | Business Rules + Workflow Builder          | Automation              | ★★★★☆  | P8     |
+| 12  | Product Builder + B2B + Scheduling         | Commerce depth          | ★★★★☆  | P11    |
+| 13  | Multi-brand + white-label + multi-region   | Enterprise/Scale        | ★★★★☆  | P12    |
+| 14  | Universal Notifications                    | Merchant experience     | ★★★☆☆  | P8     |
+| 15  | Migration/Import-Export Center             | Merchant onboarding     | ★★★☆☆  | P4     |
+| 16  | Catalog Intelligence / Feed                | Commerce/AI             | ★★★☆☆  | P6/P11 |
 
 **Missing across the experience axes (Doctrine close):** merchant onboarding/migration (P4), admin operations console
 (P4), developer sandbox/DX (P9), AI credits & AI-skill marketplace (P6/P10), usage-based monetization (P3),

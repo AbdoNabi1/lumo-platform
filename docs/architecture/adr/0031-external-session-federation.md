@@ -51,14 +51,14 @@ duplicate, or bypass one.
    - a mirror bound to a **different** principal is refused (session-fixation defence);
    - a **revoked or expired** mirror is refused, never re-established — otherwise replaying a revoked `sid`
      would resurrect the session and silently defeat revocation.
-5. Any refusal yields *no session*, which for a human is a normal fail-closed deny — never an error, and
+5. Any refusal yields _no session_, which for a human is a normal fail-closed deny — never an error, and
    never a fallback to allowing the request.
 6. The mirror's lifetime is `SECURITY_SESSION_MIRROR_TTL_SECONDS` (default 3600) and must be kept at or below
    the Kratos session lifetime: an expired mirror merely forces re-federation on the next request, whereas a
    mirror outliving its upstream session would keep honouring a login the IdP has already ended.
 
 Ownership is unchanged (ADR-0023): **Kratos authenticates, Security decides, the edge enforces.** Security
-gains no login flow; it gains a way to *recognise* the login Kratos already performed.
+gains no login flow; it gains a way to _recognise_ the login Kratos already performed.
 
 ## Consequences
 
@@ -71,7 +71,7 @@ gains no login flow; it gains a way to *recognise* the login Kratos already perf
 - **Negative / trade-offs:** the Security session store now holds a row per upstream session, so mirror TTL
   and the retention of revoked/expired rows become operational concerns. Federation trusts the transport's
   verification of the token carrying the `sid`; an authenticator that failed to verify would propagate that
-  failure — which is why the seam is the *verified* claims, never a raw header. Mirror expiry is independent
+  failure — which is why the seam is the _verified_ claims, never a raw header. Mirror expiry is independent
   of upstream expiry, so an IdP session ended early is honoured until its mirror expires or is revoked —
   bounded by the TTL, and the reason the TTL must not exceed the Kratos session lifetime.
 - **Follow-ups:** a Kratos webhook/event that revokes the mirror the moment the upstream session ends would
@@ -84,7 +84,7 @@ gains no login flow; it gains a way to *recognise* the login Kratos already perf
 - **Add a session-established consumer fed by a Kratos event** — rejected as the primary mechanism: it makes
   human authorization depend on event-delivery latency (a login would be unusable until its event is
   consumed) and on a webhook that does not exist yet. Federation at first request is synchronous and
-  self-healing. Such an event remains useful for *revocation*, which is the follow-up above.
+  self-healing. Such an event remains useful for _revocation_, which is the follow-up above.
 - **Look sessions up by `externalRef` inside `EvaluateAccess`** — rejected: it would put two resolution
   strategies inside the platform's single authorization entry point and blur "who owns binding" with "who
   owns deciding". Binding at the edge keeps `EvaluateAccess` unchanged and single-purpose.

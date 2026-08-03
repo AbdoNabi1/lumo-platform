@@ -49,29 +49,29 @@ flowchart LR
 
 ## 2. Bounded-context placement (additive to Analytics)
 
-| Capability | Owner |
-|---|---|
-| Editable reports/templates, calculated fields, pivots, dashboards, drill-down | **Analytics** (extend Sprint 2.6) |
-| Marketing Spend Center (manual + imported) + KPIs (ROAS/MER/CAC/…) | **Analytics** (`MarketingSpend` + semantic metrics); import via **Integration Hub** |
-| UTM Analytics Hub, Attribution Journey | **Attribution** (arch 17) + Analytics dimensions |
-| Purchase Journey Explorer / Dynamic Journey Builder / Compare | **Analytics** funnels (analytics/01 + growth/09) |
-| Drill-through to raw records | **Analytics** links out → **owning context read API** (read-only) |
-| AI analytics | **AI Platform** (Sprint 2.5 — explains only) |
-| Tracking | **Tracking/CDP** (Sprint 2.1) |
+| Capability                                                                    | Owner                                                                               |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Editable reports/templates, calculated fields, pivots, dashboards, drill-down | **Analytics** (extend Sprint 2.6)                                                   |
+| Marketing Spend Center (manual + imported) + KPIs (ROAS/MER/CAC/…)            | **Analytics** (`MarketingSpend` + semantic metrics); import via **Integration Hub** |
+| UTM Analytics Hub, Attribution Journey                                        | **Attribution** (arch 17) + Analytics dimensions                                    |
+| Purchase Journey Explorer / Dynamic Journey Builder / Compare                 | **Analytics** funnels (analytics/01 + growth/09)                                    |
+| Drill-through to raw records                                                  | **Analytics** links out → **owning context read API** (read-only)                   |
+| AI analytics                                                                  | **AI Platform** (Sprint 2.5 — explains only)                                        |
+| Tracking                                                                      | **Tracking/CDP** (Sprint 2.1)                                                       |
 
 **Why no new context:** all additive to Analytics (D-064) + reuse of Attribution/Integration-Hub/AI/
 growth-09. **No new ADR** (reuse).
 
 ## 3. Aggregates (Analytics, additive)
 
-| Aggregate | Purpose |
-|---|---|
-| **Report** _(extend — editable template)_ | built-in **and** custom are the same: `metrics[]`, `dimensions[]`, `filters[]`, `sort`, `grouping`, `breakdowns[]`, `comparisons[]`, `calculatedFields[]`, `pivot`, `visualization`, `origin` (`builtin`\|`custom`), `defaultSnapshot?` (for restore-default), versioned, favorite/pinned/shared |
-| **ReportTemplate** _(built-in catalog)_ | the shipped editable templates (executive/marketing/finance/inventory/… — every one editable) |
-| **Dashboard** _(extend — editable widgets)_ | every widget editable + reusable |
-| **MarketingSpend** _(new — editable, Analytics-owned)_ | `platform`, `campaign`, `adSet`, `ad`, `spend` (`Money`), `currency`, `date`, `notes`, `source` (`manual`\|`imported`); **editable historical** |
-| **JourneyDefinition** _(new — dynamic funnel)_ | ordered `steps[]` (any event/dimension), scope (`JourneyScope`), no fixed funnel; supports comparison |
-| **MetricDefinition** / **DimensionDefinition** / **ReportSchedule** / **Alert** | Sprint 2.6 (reused) |
+| Aggregate                                                                       | Purpose                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Report** _(extend — editable template)_                                       | built-in **and** custom are the same: `metrics[]`, `dimensions[]`, `filters[]`, `sort`, `grouping`, `breakdowns[]`, `comparisons[]`, `calculatedFields[]`, `pivot`, `visualization`, `origin` (`builtin`\|`custom`), `defaultSnapshot?` (for restore-default), versioned, favorite/pinned/shared |
+| **ReportTemplate** _(built-in catalog)_                                         | the shipped editable templates (executive/marketing/finance/inventory/… — every one editable)                                                                                                                                                                                                    |
+| **Dashboard** _(extend — editable widgets)_                                     | every widget editable + reusable                                                                                                                                                                                                                                                                 |
+| **MarketingSpend** _(new — editable, Analytics-owned)_                          | `platform`, `campaign`, `adSet`, `ad`, `spend` (`Money`), `currency`, `date`, `notes`, `source` (`manual`\|`imported`); **editable historical**                                                                                                                                                  |
+| **JourneyDefinition** _(new — dynamic funnel)_                                  | ordered `steps[]` (any event/dimension), scope (`JourneyScope`), no fixed funnel; supports comparison                                                                                                                                                                                            |
+| **MetricDefinition** / **DimensionDefinition** / **ReportSchedule** / **Alert** | Sprint 2.6 (reused)                                                                                                                                                                                                                                                                              |
 
 ## 4. Entities
 
@@ -150,20 +150,20 @@ tenant-scoped; **no cross-context FKs** (D-002); versioned; expand-only; DDL lat
 
 ## 12. Risks
 
-1. **Editable built-ins drifting / losing the default.** *Mitigation:* built-ins ship an immutable
+1. **Editable built-ins drifting / losing the default.** _Mitigation:_ built-ins ship an immutable
    `defaultSnapshot`; edits are new versions; `RestoreDefault` reverts — the default is never lost.
-2. **Metric inconsistency via calculated fields.** *Mitigation:* calculated fields compose **semantic
+2. **Metric inconsistency via calculated fields.** _Mitigation:_ calculated fields compose **semantic
    metrics** (D-064) — no raw recomputation; one canonical base definition each.
-3. **Marketing spend correctness** (manual edits, currency, historical). *Mitigation:* audited edits,
+3. **Marketing spend correctness** (manual edits, currency, historical). _Mitigation:_ audited edits,
    currency-aware, versioned; imported vs manual `source` tracked; revenue net of refunds for KPIs.
-4. **Drill-through leaking PII / cross-context writes.** *Mitigation:* drill-through is a read-only link
+4. **Drill-through leaking PII / cross-context writes.** _Mitigation:_ drill-through is a read-only link
    to the owning context's read API (field-scoped, audited); child data excluded.
-5. **Unlimited dimensions / large joins performance.** *Mitigation:* ClickHouse materialized views +
+5. **Unlimited dimensions / large joins performance.** _Mitigation:_ ClickHouse materialized views +
    cached/incremental refresh; bounded query cost.
-6. **AI changing reports.** *Mitigation:* AI explains only (Sprint 2.5) — never edits reports/data.
-7. **ClickHouse / ad-connector / read-model dependencies (G-8).** *Mitigation:* editable-template model
-   + semantic query planner + journey/spend logic testable on fixtures; execution/imports deferred —
-   never faked.
+6. **AI changing reports.** _Mitigation:_ AI explains only (Sprint 2.5) — never edits reports/data.
+7. **ClickHouse / ad-connector / read-model dependencies (G-8).** _Mitigation:_ editable-template model
+   - semantic query planner + journey/spend logic testable on fixtures; execution/imports deferred —
+     never faked.
 
 ## 13. ADR impact
 
@@ -209,16 +209,16 @@ dimensions/journeys/visualizations are additive to the semantic layer — no cor
 
 ## Requirements → design index
 
-| Requirement | Where | Requirement | Where |
-|---|---|---|---|
-| All reports editable | §3 Report (origin + defaultSnapshot) | Landing page analytics | §7 report + dimensions |
-| Report builder / calculated fields | §5 CalculatedField + §7 | Attribution journey | Attribution (arch 17) |
-| Unlimited dimensions | §3 DimensionDefinition (D-064) | Metrics explorer / drill-down | §7 MetricsExplorer / DrillDown |
-| UTM Analytics Hub | Attribution + Analytics dims | Drill-through | §7 DrillThrough (read API) |
-| Marketing Spend Center | §3 MarketingSpend | Saved reports | §7 editable lifecycle |
-| Marketing KPIs | §5 MarketingKpi (semantic) | Built-in templates (editable) | §3 ReportTemplate |
-| Journey explorer / builder / compare | §3 JourneyDefinition | Dashboard builder | §3 Dashboard (editable) |
-| — | — | AI analytics / Tracking | §7 AiAnalyticsPort / §8 |
+| Requirement                          | Where                                | Requirement                   | Where                          |
+| ------------------------------------ | ------------------------------------ | ----------------------------- | ------------------------------ |
+| All reports editable                 | §3 Report (origin + defaultSnapshot) | Landing page analytics        | §7 report + dimensions         |
+| Report builder / calculated fields   | §5 CalculatedField + §7              | Attribution journey           | Attribution (arch 17)          |
+| Unlimited dimensions                 | §3 DimensionDefinition (D-064)       | Metrics explorer / drill-down | §7 MetricsExplorer / DrillDown |
+| UTM Analytics Hub                    | Attribution + Analytics dims         | Drill-through                 | §7 DrillThrough (read API)     |
+| Marketing Spend Center               | §3 MarketingSpend                    | Saved reports                 | §7 editable lifecycle          |
+| Marketing KPIs                       | §5 MarketingKpi (semantic)           | Built-in templates (editable) | §3 ReportTemplate              |
+| Journey explorer / builder / compare | §3 JourneyDefinition                 | Dashboard builder             | §3 Dashboard (editable)        |
+| —                                    | —                                    | AI analytics / Tracking       | §7 AiAnalyticsPort / §8        |
 
 ---
 

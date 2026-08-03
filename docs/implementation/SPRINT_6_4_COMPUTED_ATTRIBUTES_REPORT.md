@@ -45,21 +45,21 @@ Engine Kernel, the ledger/cache and no-op-guard patterns) — extended and reuse
 
 ## 2. Existing implementation found (what was reused verbatim)
 
-| Reused | From | How |
-|---|---|---|
-| `evaluateRuleSet`, `RuleSet<TOutcome>`, `RuleTraceEntry` | `@platform/rules` (ADR-0053) | Every attribute definition's "how to compute" logic **is** a `RuleSet<AttributeValue>`; `EvaluateComputedAttribute` calls `evaluateRuleSet` directly — no bespoke scoring logic anywhere in this engine. |
-| `Expression`, `evaluate`, `EvaluationContext` | `@platform/expression` (ADR-0053) | The condition language every rule's `when` is built from; never re-implemented. |
-| `GetCustomerProfile` | `application/get-customer-profile.use-case.ts` (Phase 6.2) | Injected directly into `EvaluateComputedAttribute` — the identifier's **merged** profile fields become `profile.<field>` in the evaluation context. |
-| `GetJourneyState` | `application/get-journey-state.use-case.ts` (Phase 6.3) | Injected directly — visitor journey state becomes `journey.<name>`, consulted only for a `visitor_id` seed. |
-| `ResolveIdentity` | `application/resolve-identity.use-case.ts` (Phase 6.1) | Injected directly into `GetComputedAttributes` for its own cluster merge — same reuse `GetCustomerProfile`/`ResolveCurrentSession` already establish. |
-| One `IdentityEventTranslator` | `infrastructure/identity-event-translator.ts` | Extended again (not duplicated) with 3 more branches — `CUSTOMER360_PUBLISHED_EVENTS` grown from 11 to 14. |
-| One outbox / unit-of-work / relay | `composition.ts` | `wireCustomer360` wires the attribute stores into the **same** shared pipeline Identity/Profile/Session already share — not a fourth. |
-| The ledger/cache split | `ProfileHistoryStore`/`ProfileStore` | Directly mirrored as `AttributeHistoryStore`/`AttributeStore`, `AttributeSnapshot`/`ComputedAttribute`. |
-| The no-op/freshness guard shape | `applyFieldUpdate` | Mirrored by `applyAttributeUpdate`, substituting value-equality for timestamp-ordering (see §3.2). |
-| The "one API, several views" / merge-view shape | `GetCustomerProfile` + `domain/profile-views.ts` | Directly mirrored by `GetComputedAttributes` + `domain/computed-attribute-views.ts`'s `mergeComputedAttributes`. |
-| The `TransactionalUnitOfWork`/`requireTx` Prisma guard pattern | `prisma-profile-history-store.ts` | Reused verbatim shape for `PrismaAttributeHistoryStore`. |
-| The repository-parity contract-test harness | `profile-store.contract.ts` | Reused verbatim shape for `attribute-store.contract.ts`. |
-| The seeded-PRNG property-test harness | `customer-profile.property.test.ts` | Reused verbatim shape for `computed-attribute.property.test.ts` (still no property-testing library as a workspace dependency). |
+| Reused                                                         | From                                                       | How                                                                                                                                                                                                      |
+| -------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `evaluateRuleSet`, `RuleSet<TOutcome>`, `RuleTraceEntry`       | `@platform/rules` (ADR-0053)                               | Every attribute definition's "how to compute" logic **is** a `RuleSet<AttributeValue>`; `EvaluateComputedAttribute` calls `evaluateRuleSet` directly — no bespoke scoring logic anywhere in this engine. |
+| `Expression`, `evaluate`, `EvaluationContext`                  | `@platform/expression` (ADR-0053)                          | The condition language every rule's `when` is built from; never re-implemented.                                                                                                                          |
+| `GetCustomerProfile`                                           | `application/get-customer-profile.use-case.ts` (Phase 6.2) | Injected directly into `EvaluateComputedAttribute` — the identifier's **merged** profile fields become `profile.<field>` in the evaluation context.                                                      |
+| `GetJourneyState`                                              | `application/get-journey-state.use-case.ts` (Phase 6.3)    | Injected directly — visitor journey state becomes `journey.<name>`, consulted only for a `visitor_id` seed.                                                                                              |
+| `ResolveIdentity`                                              | `application/resolve-identity.use-case.ts` (Phase 6.1)     | Injected directly into `GetComputedAttributes` for its own cluster merge — same reuse `GetCustomerProfile`/`ResolveCurrentSession` already establish.                                                    |
+| One `IdentityEventTranslator`                                  | `infrastructure/identity-event-translator.ts`              | Extended again (not duplicated) with 3 more branches — `CUSTOMER360_PUBLISHED_EVENTS` grown from 11 to 14.                                                                                               |
+| One outbox / unit-of-work / relay                              | `composition.ts`                                           | `wireCustomer360` wires the attribute stores into the **same** shared pipeline Identity/Profile/Session already share — not a fourth.                                                                    |
+| The ledger/cache split                                         | `ProfileHistoryStore`/`ProfileStore`                       | Directly mirrored as `AttributeHistoryStore`/`AttributeStore`, `AttributeSnapshot`/`ComputedAttribute`.                                                                                                  |
+| The no-op/freshness guard shape                                | `applyFieldUpdate`                                         | Mirrored by `applyAttributeUpdate`, substituting value-equality for timestamp-ordering (see §3.2).                                                                                                       |
+| The "one API, several views" / merge-view shape                | `GetCustomerProfile` + `domain/profile-views.ts`           | Directly mirrored by `GetComputedAttributes` + `domain/computed-attribute-views.ts`'s `mergeComputedAttributes`.                                                                                         |
+| The `TransactionalUnitOfWork`/`requireTx` Prisma guard pattern | `prisma-profile-history-store.ts`                          | Reused verbatim shape for `PrismaAttributeHistoryStore`.                                                                                                                                                 |
+| The repository-parity contract-test harness                    | `profile-store.contract.ts`                                | Reused verbatim shape for `attribute-store.contract.ts`.                                                                                                                                                 |
+| The seeded-PRNG property-test harness                          | `customer-profile.property.test.ts`                        | Reused verbatim shape for `computed-attribute.property.test.ts` (still no property-testing library as a workspace dependency).                                                                           |
 
 ## 3. Architecture decisions (and the one real gap found and fixed)
 
@@ -105,7 +105,7 @@ tests.
 
 An early design considered making `EvaluateComputedAttribute` accept a caller-supplied generic
 `Record<string, Scalar>` of facts (mirroring `UpdateProfileProjection`'s genericity over "field
-name + value + source"). **Rejected**: Computed Attributes lives in the *same* package as the
+name + value + source"). **Rejected**: Computed Attributes lives in the _same_ package as the
 Profile and Session Engines it would be describing facts about — accepting a generic bag here would
 have meant re-deriving "merge this identifier's profile across its identity cluster" and "compute
 this visitor's journey state" a second time at every call site, exactly the duplication the "always
@@ -118,10 +118,10 @@ First draft of `EvaluateAttributeGraph` validated that every `dependencies` entr
 `definitions` it was given resolved to another entry in that same list, rejecting anything else as
 "unregistered." This is wrong the moment `RecalculateComputedAttributes` calls it with a **scoped
 subset** (the incremental-recompute closure): an attribute in the closure may legitimately depend on
-one that is *not* in the closure (already evaluated and persisted in an earlier run, correctly read
+one that is _not_ in the closure (already evaluated and persisted in an earlier run, correctly read
 live from `AttributeStore` — never re-validated as if it didn't exist). The unit test
 `recalculate-computed-attributes.use-case.test.ts`'s "leaf attribute" scenario surfaced this
-immediately once written. **Fix:** `EvaluateAttributeGraph` only orders and validates cycles *within*
+immediately once written. **Fix:** `EvaluateAttributeGraph` only orders and validates cycles _within_
 whatever `definitions` it is handed — filtering dependency edges to targets present in that same
 list — and no longer rejects an out-of-scope dependency as unregistered; that check moved entirely
 to `RecalculateComputedAttributes`, which alone has the full registry and can actually tell
@@ -201,7 +201,7 @@ Verified against the brief's explicit boundaries:
 - ✅ Owns no identity resolution, profile fields, or session/journey state — reads all three through
   `ResolveIdentity`/`GetCustomerProfile`/`GetJourneyState`, never re-derived (§2, §3.4).
 - ✅ Real dependency graph with topological evaluation and cycle detection — `domain/
-  attribute-dependency.ts`; a cycle stops execution and returns the exact cycle path, verified by
+attribute-dependency.ts`; a cycle stops execution and returns the exact cycle path, verified by
   both unit tests (`attribute-dependency.test.ts`) and an end-to-end scenario
   (`customer-360.e2e.test.ts`'s "stops with a clear error" case).
 - ✅ Incremental evaluation — `RecalculateComputedAttributes` recomputes exactly the changed
@@ -252,21 +252,21 @@ pnpm typecheck (all 77 workspace packages)       → 77/77 successful
 e2e), all passing; Prisma integration tests honestly gated (skip, not fake, without
 `DATABASE_URL_TEST`), same discipline as the other three engines' own Prisma suites.
 
-| Requirement | Where |
-|---|---|
-| Unit | `domain/computed-attribute.test.ts` (6), `domain/attribute-snapshot.test.ts` (1), `domain/computed-attribute-views.test.ts` (4), `domain/attribute-dependency.test.ts` (12 — chain, diamond, direct/longer/self cycles, determinism, `dependentsOf` closure/leaf/union) |
-| Property | `domain/computed-attribute.property.test.ts` (4) — version-never-decreases, never-mutates-input, same-value-is-always-a-no-op, and a 40-trial random-forest `topologicalOrder`/`dependentsOf` correctness proof |
-| Application (use case) | `evaluate-computed-attribute.use-case.test.ts` (5), `evaluate-attribute-graph.use-case.test.ts` (3 — dependency-ordered chaining, cycle stop, no-cascade-on-unchanged-value), `recalculate-computed-attributes.use-case.test.ts` (5 — full recompute, incremental closure + order, leaf isolation, cycle-anywhere-in-registry stop, unknown-dependency validation), `update-computed-attribute-projection.use-case.test.ts` (4 — create/no-op/update/no-value paths), `rebuild-computed-attributes.use-case.test.ts` (2), `get-computed-attributes.use-case.test.ts` (4), `computed-attribute-projection-worker.test.ts` (3) |
-| Infrastructure | `in-memory-attribute-store.test.ts` (4, via `attribute-store.contract.ts`), `in-memory-attribute-history-store.test.ts` (3), `in-memory-attribute-definition-registry.test.ts` (2) |
-| Repository parity | `infrastructure/attribute-store.contract.ts` — one shared assertion suite run against both `InMemoryAttributeStore` and (gated) `PrismaAttributeStore` |
-| Integration | `infrastructure/prisma-attribute-stores.integration.test.ts` (7, gated — contract parity, append/listFor/latestFor, transaction-required guard, definition round-trip) |
-| Runtime | `apps/runtime`'s own suite (2,300+ tests) — unmodified, confirmed still green; `customer360Module()`'s boot-verification path required zero code change |
-| Dependency graph / cycle detection | e2e: `"stops with a clear error when the registered graph has a cycle"`; unit: 6 dedicated cycle-shape tests |
-| Incremental evaluation | e2e: `"recomputes only the changed attribute's dependents, never an unrelated attribute"`; unit: the same proof at the use-case level with a synthetic a←b←c←d chain plus an unrelated `e` |
-| Explainability | e2e: `"evaluates ... and persists it with full explainability"` — asserts `matchedRuleIds`/`inputs`/`definitionId`/`evaluatedAt` all survive the read path unchanged |
-| Determinism | inherited-and-proven via the property suite (§8 above), not separately re-asserted |
-| Rebuild / worker | e2e: `"RebuildComputedAttributes and ComputedAttributeProjectionWorker rebuild the cache from history"` |
-| e2e (composition root) | 5 new scenarios in `customer-360.e2e.test.ts` (29 total in that file now), including full profile→evaluate→persist→read round-trips and a dependency-chain graph run |
+| Requirement                        | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit                               | `domain/computed-attribute.test.ts` (6), `domain/attribute-snapshot.test.ts` (1), `domain/computed-attribute-views.test.ts` (4), `domain/attribute-dependency.test.ts` (12 — chain, diamond, direct/longer/self cycles, determinism, `dependentsOf` closure/leaf/union)                                                                                                                                                                                                                                                                                                                                                      |
+| Property                           | `domain/computed-attribute.property.test.ts` (4) — version-never-decreases, never-mutates-input, same-value-is-always-a-no-op, and a 40-trial random-forest `topologicalOrder`/`dependentsOf` correctness proof                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Application (use case)             | `evaluate-computed-attribute.use-case.test.ts` (5), `evaluate-attribute-graph.use-case.test.ts` (3 — dependency-ordered chaining, cycle stop, no-cascade-on-unchanged-value), `recalculate-computed-attributes.use-case.test.ts` (5 — full recompute, incremental closure + order, leaf isolation, cycle-anywhere-in-registry stop, unknown-dependency validation), `update-computed-attribute-projection.use-case.test.ts` (4 — create/no-op/update/no-value paths), `rebuild-computed-attributes.use-case.test.ts` (2), `get-computed-attributes.use-case.test.ts` (4), `computed-attribute-projection-worker.test.ts` (3) |
+| Infrastructure                     | `in-memory-attribute-store.test.ts` (4, via `attribute-store.contract.ts`), `in-memory-attribute-history-store.test.ts` (3), `in-memory-attribute-definition-registry.test.ts` (2)                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Repository parity                  | `infrastructure/attribute-store.contract.ts` — one shared assertion suite run against both `InMemoryAttributeStore` and (gated) `PrismaAttributeStore`                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Integration                        | `infrastructure/prisma-attribute-stores.integration.test.ts` (7, gated — contract parity, append/listFor/latestFor, transaction-required guard, definition round-trip)                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Runtime                            | `apps/runtime`'s own suite (2,300+ tests) — unmodified, confirmed still green; `customer360Module()`'s boot-verification path required zero code change                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Dependency graph / cycle detection | e2e: `"stops with a clear error when the registered graph has a cycle"`; unit: 6 dedicated cycle-shape tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Incremental evaluation             | e2e: `"recomputes only the changed attribute's dependents, never an unrelated attribute"`; unit: the same proof at the use-case level with a synthetic a←b←c←d chain plus an unrelated `e`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Explainability                     | e2e: `"evaluates ... and persists it with full explainability"` — asserts `matchedRuleIds`/`inputs`/`definitionId`/`evaluatedAt` all survive the read path unchanged                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Determinism                        | inherited-and-proven via the property suite (§8 above), not separately re-asserted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Rebuild / worker                   | e2e: `"RebuildComputedAttributes and ComputedAttributeProjectionWorker rebuild the cache from history"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| e2e (composition root)             | 5 new scenarios in `customer-360.e2e.test.ts` (29 total in that file now), including full profile→evaluate→persist→read round-trips and a dependency-chain graph run                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ```
 pnpm --filter @platform/customer-360 test   → 186 passed | 23 honestly skipped
@@ -389,12 +389,12 @@ compatibility, or changes context ownership per the Constitution's Level-3 appro
 
 ## Final gate summary
 
-| Gate | Result |
-|---|---|
-| `pnpm --filter @platform/customer-360 typecheck` | PASS |
-| `pnpm typecheck` (77 packages) | PASS |
-| `pnpm --filter @platform/customer-360 test` | PASS — 186 passed, 23 honestly skipped |
-| `pnpm test` (full repo, 80 packages) | PASS — 77/77 successful |
-| `pnpm governance` | PASS — 19/19 checks, 2447 exports guarded, 0 warnings |
-| `pnpm arch` | PASS — 0 violations, 1433 modules |
-| `pnpm dup` | PASS — 1.87%, well under the 3.2% ratchet |
+| Gate                                             | Result                                                |
+| ------------------------------------------------ | ----------------------------------------------------- |
+| `pnpm --filter @platform/customer-360 typecheck` | PASS                                                  |
+| `pnpm typecheck` (77 packages)                   | PASS                                                  |
+| `pnpm --filter @platform/customer-360 test`      | PASS — 186 passed, 23 honestly skipped                |
+| `pnpm test` (full repo, 80 packages)             | PASS — 77/77 successful                               |
+| `pnpm governance`                                | PASS — 19/19 checks, 2447 exports guarded, 0 warnings |
+| `pnpm arch`                                      | PASS — 0 violations, 1433 modules                     |
+| `pnpm dup`                                       | PASS — 1.87%, well under the 3.2% ratchet             |

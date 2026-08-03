@@ -1,6 +1,6 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { MediaLibraryChanged, type MediaLibraryEventName } from "./events/media-library-changed.event";
-import { AssetVariant, TransformPreset, UsageReference, type AssetType } from "./value-objects/library";
+import { type AssetVariant, type TransformPreset, type UsageReference, type AssetType } from "./value-objects/library";
 
 export type MediaAssetStatus = "registered" | "ready" | "archived";
 

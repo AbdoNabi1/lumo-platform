@@ -1,4 +1,4 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { LicensingChanged, type LicensingEventName } from "./events/licensing-changed.event";
 
 /** Who set the override. `platform` (Lumo staff) outranks `merchant` in the evaluation order. */

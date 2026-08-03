@@ -25,7 +25,7 @@
   (unused by any prior phase) is this sprint's first consumer, for `CreateSegment`/`UpdateSegment`'s
   authoring-time validation.
 - **The literal brief text contained one factual error**: `RuleSet<CustomerContext>` does not exist —
-  `RuleSet<TOutcome>` is generic over what a matching rule *produces*, not over the context shape it
+  `RuleSet<TOutcome>` is generic over what a matching rule _produces_, not over the context shape it
   reads (the context is always the fixed `EvaluationContext`). Corrected to `RuleSet<boolean>` before
   writing `ports/segment-definition.ts` (see §3.1).
 - **No existing spec/ADR/TODO for Segmentation was found beyond the reservation in
@@ -38,19 +38,19 @@ extended and reused, nothing rebuilt.
 
 ## 2. Existing implementation found (what was reused verbatim)
 
-| Reused | From | How |
-|---|---|---|
-| `evaluateRuleSet`, `RuleSet<TOutcome>`, `RuleTraceEntry` | `@platform/rules` (ADR-0053) | Every segment definition's "what makes someone a member" logic **is** a `RuleSet<boolean>`; `EvaluateSegment` calls `evaluateRuleSet` directly. |
-| `Expression`, `evaluate`, `validateExpressionStructure` | `@platform/expression` (ADR-0053) | The condition language every rule's `when` is built from; `validateExpressionStructure` reused for authoring-time rejection in `CreateSegment`/`UpdateSegment`. |
-| `dependentsOf`, `AttributeDependency` | `domain/attribute-dependency.ts` (Phase 6.4) | Reused **verbatim, unmodified** for the fact→segment incremental-recompute closure — zero new graph/BFS/topological-sort code anywhere in this sprint. `topologicalOrder` is deliberately **not** reused — segments have no ordering constraint to enforce (§3.3). |
-| `GetCustomerProfile`, `GetJourneyState`, `GetComputedAttributes` | Phases 6.2/6.3/6.4 | Injected directly into `EvaluateSegment` — the same three-namespace context (`profile.*`/`journey.*`/`attributes.*`) `EvaluateComputedAttribute` already builds. |
-| `ResolveIdentity` | Phase 6.1 | Injected directly into `GetCustomerSegments` for its own cluster merge. |
-| One `IdentityEventTranslator` | `infrastructure/identity-event-translator.ts` | Extended again (not duplicated) with 6 more branches — `CUSTOMER360_PUBLISHED_EVENTS` grown from 14 to 20. |
-| One outbox / unit-of-work / relay | `composition.ts` | `wireCustomer360` wires the segment stores into the **same** shared pipeline every prior phase shares — not a sixth. |
-| The ledger/cache split, no-op guard, rebuild-vs-update race guard | Phase 6.4's `AttributeHistoryStore`/`AttributeStore`, `applyAttributeUpdate`, `RebuildComputedAttributes` | Mirrored for `SegmentHistoryStore`/`SegmentStore`, `applyMembershipUpdate`, `RebuildSegmentMembership` — adapted from value-equality to status-equality (§3.4). |
-| The repository-parity contract-test harness | `attribute-store.contract.ts` | Reused verbatim shape for `segment-store.contract.ts`; a genuinely new sibling, `segment-definition-registry.contract.ts`, added for the registry's new CAS write path (§3.2). |
-| The seeded-PRNG property-test harness | `computed-attribute.property.test.ts` | Reused verbatim shape for `segment-membership.property.test.ts`. |
-| ADR-0060/D-042 CAS idiom (`updateMany` + `count===0` ⇒ `ConcurrencyError`) | `PrismaAttributeStore` | Reused for `PrismaSegmentStore` and, newly, `PrismaSegmentDefinitionRegistry` (§3.2). |
+| Reused                                                                     | From                                                                                                      | How                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `evaluateRuleSet`, `RuleSet<TOutcome>`, `RuleTraceEntry`                   | `@platform/rules` (ADR-0053)                                                                              | Every segment definition's "what makes someone a member" logic **is** a `RuleSet<boolean>`; `EvaluateSegment` calls `evaluateRuleSet` directly.                                                                                                                    |
+| `Expression`, `evaluate`, `validateExpressionStructure`                    | `@platform/expression` (ADR-0053)                                                                         | The condition language every rule's `when` is built from; `validateExpressionStructure` reused for authoring-time rejection in `CreateSegment`/`UpdateSegment`.                                                                                                    |
+| `dependentsOf`, `AttributeDependency`                                      | `domain/attribute-dependency.ts` (Phase 6.4)                                                              | Reused **verbatim, unmodified** for the fact→segment incremental-recompute closure — zero new graph/BFS/topological-sort code anywhere in this sprint. `topologicalOrder` is deliberately **not** reused — segments have no ordering constraint to enforce (§3.3). |
+| `GetCustomerProfile`, `GetJourneyState`, `GetComputedAttributes`           | Phases 6.2/6.3/6.4                                                                                        | Injected directly into `EvaluateSegment` — the same three-namespace context (`profile.*`/`journey.*`/`attributes.*`) `EvaluateComputedAttribute` already builds.                                                                                                   |
+| `ResolveIdentity`                                                          | Phase 6.1                                                                                                 | Injected directly into `GetCustomerSegments` for its own cluster merge.                                                                                                                                                                                            |
+| One `IdentityEventTranslator`                                              | `infrastructure/identity-event-translator.ts`                                                             | Extended again (not duplicated) with 6 more branches — `CUSTOMER360_PUBLISHED_EVENTS` grown from 14 to 20.                                                                                                                                                         |
+| One outbox / unit-of-work / relay                                          | `composition.ts`                                                                                          | `wireCustomer360` wires the segment stores into the **same** shared pipeline every prior phase shares — not a sixth.                                                                                                                                               |
+| The ledger/cache split, no-op guard, rebuild-vs-update race guard          | Phase 6.4's `AttributeHistoryStore`/`AttributeStore`, `applyAttributeUpdate`, `RebuildComputedAttributes` | Mirrored for `SegmentHistoryStore`/`SegmentStore`, `applyMembershipUpdate`, `RebuildSegmentMembership` — adapted from value-equality to status-equality (§3.4).                                                                                                    |
+| The repository-parity contract-test harness                                | `attribute-store.contract.ts`                                                                             | Reused verbatim shape for `segment-store.contract.ts`; a genuinely new sibling, `segment-definition-registry.contract.ts`, added for the registry's new CAS write path (§3.2).                                                                                     |
+| The seeded-PRNG property-test harness                                      | `computed-attribute.property.test.ts`                                                                     | Reused verbatim shape for `segment-membership.property.test.ts`.                                                                                                                                                                                                   |
+| ADR-0060/D-042 CAS idiom (`updateMany` + `count===0` ⇒ `ConcurrencyError`) | `PrismaAttributeStore`                                                                                    | Reused for `PrismaSegmentStore` and, newly, `PrismaSegmentDefinitionRegistry` (§3.2).                                                                                                                                                                              |
 
 ## 3. Architecture decisions
 
@@ -88,7 +88,7 @@ same way it exercises the in-memory adapter).
 ### 3.3 Membership storage is one row per `(identifier, segmentId)`, not one JSON blob per identifier
 
 `ComputedAttributeCache`'s one-blob-per-identifier shape works because nothing in that engine queries
-*across* identifiers by attribute value. `GetSegmentMembers(segmentId)` is a first-class requirement
+_across_ identifiers by attribute value. `GetSegmentMembers(segmentId)` is a first-class requirement
 here — "every identifier currently entered in segment X" — needing `WHERE segment_id = X AND status =
 'entered'`, only achievable with a per-membership row. **Decision**: `SegmentStore` is keyed by
 `(identifier, segmentId)`; `SegmentMembership` carries its own `version` (CAS predicate); the merged
@@ -102,7 +102,7 @@ strictly finer-grained CAS than Phase 6.4's per-identifier scope.
 A segment's `RuleSet<boolean>` only ever reads `profile.*`/`journey.*`/`attributes.*` fact paths;
 nothing in the evaluation context gives one segment visibility into another segment's own outcome —
 structurally, the graph is a bipartite DAG with facts as leaves and cannot cycle. **Decision**:
-`EvaluateAllSegments` evaluates whatever definitions it is given in *any* order — no
+`EvaluateAllSegments` evaluates whatever definitions it is given in _any_ order — no
 `topologicalOrder` call, no cycle-detection error path, because there is no ordering step to perform
 at all (not "cycle detection that never fires" — a genuinely simpler design than
 `EvaluateAttributeGraph`, not an equivalent one with an unused safety net).
@@ -240,18 +240,18 @@ extended; `22-context-map.md` row 35 extended (aggregates, published-language, n
 `vitest bench --run src/application/segments.bench.ts` (measured this session; raw output preserved
 below, not fabricated):
 
-| Benchmark | Mean | Ops/sec |
-|---|---|---|
-| Evaluate a single segment's 1-rule, 3-condition `RuleSet<boolean>` | 0.0011 ms | 884,419 |
-| Evaluate the same rule set 1000× in a row (hot segment) | 1.2252 ms | 816 |
-| Build fact→segment edges, 10-segment registry | 0.0009 ms | 1,109,983 |
-| `dependentsOf` closure for 1 changed fact, 10-segment registry | 0.0020 ms | 495,076 |
-| Build fact→segment edges, 100-segment registry | 0.0076 ms | 132,070 |
-| `dependentsOf` closure for 1 changed fact, 100-segment registry | 0.0129 ms | 77,415 |
-| Build fact→segment edges, 1000-segment registry | 0.1240 ms | 8,068 |
-| `dependentsOf` closure for 1 changed fact, 1000-segment registry | 0.0894 ms | 11,186 |
-| Build fact→segment edges, 5000-segment registry | 0.4794 ms | 2,086 |
-| `dependentsOf` closure for 1 changed fact, 5000-segment registry | 0.4360 ms | 2,293 |
+| Benchmark                                                          | Mean      | Ops/sec   |
+| ------------------------------------------------------------------ | --------- | --------- |
+| Evaluate a single segment's 1-rule, 3-condition `RuleSet<boolean>` | 0.0011 ms | 884,419   |
+| Evaluate the same rule set 1000× in a row (hot segment)            | 1.2252 ms | 816       |
+| Build fact→segment edges, 10-segment registry                      | 0.0009 ms | 1,109,983 |
+| `dependentsOf` closure for 1 changed fact, 10-segment registry     | 0.0020 ms | 495,076   |
+| Build fact→segment edges, 100-segment registry                     | 0.0076 ms | 132,070   |
+| `dependentsOf` closure for 1 changed fact, 100-segment registry    | 0.0129 ms | 77,415    |
+| Build fact→segment edges, 1000-segment registry                    | 0.1240 ms | 8,068     |
+| `dependentsOf` closure for 1 changed fact, 1000-segment registry   | 0.0894 ms | 11,186    |
+| Build fact→segment edges, 5000-segment registry                    | 0.4794 ms | 2,086     |
+| `dependentsOf` closure for 1 changed fact, 5000-segment registry   | 0.4360 ms | 2,293     |
 
 At the brief's largest required scale (5000 segments), a full incremental-recompute cycle (build
 edges + compute closure) costs well under 1ms — the reused `dependentsOf` closure does not become the
@@ -317,19 +317,19 @@ pnpm --filter @platform/customer-360 typecheck   → clean
 concurrency, replay-safety, stress, e2e), all passing; Prisma integration tests honestly gated (skip,
 not fake, without `DATABASE_URL_TEST`), same discipline as every other engine's own Prisma suite.
 
-| Requirement | Where |
-|---|---|
-| Unit (domain) | `segment-membership.test.ts` (7), `customer-segment.test.ts` (2), `segment-views.test.ts` (4), `segment-history.test.ts` (2) |
-| Property | `segment-membership.property.test.ts` (4) — version-never-decreases, never-mutates-input, same-evaluation-is-always-a-no-op, status-always-matches-latest-evaluation |
+| Requirement            | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit (domain)          | `segment-membership.test.ts` (7), `customer-segment.test.ts` (2), `segment-views.test.ts` (4), `segment-history.test.ts` (2)                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Property               | `segment-membership.property.test.ts` (4) — version-never-decreases, never-mutates-input, same-evaluation-is-always-a-no-op, status-always-matches-latest-evaluation                                                                                                                                                                                                                                                                                                                                                                               |
 | Application (use case) | `create/update/delete-segment.use-case.test.ts` (10), `evaluate-segment.use-case.test.ts` (4), `evaluate-all-segments.use-case.test.ts` (5, incl. `collectReferencedPaths`/`toSegmentDependencyEdges`), `update-segment-membership-projection.use-case.test.ts` (6), `recalculate-memberships.use-case.test.ts` (4), `rebuild-segment-membership.use-case.test.ts` (3), `get-segment-members.use-case.test.ts` (2), `get-customer-segments.use-case.test.ts` (4), `segment-projection-worker.test.ts` (3), `segment-membership-worker.test.ts` (3) |
-| Concurrency | `update-segment-membership-projection.concurrency.test.ts` (3); CAS coverage for the registry inside `update-segment`/`delete-segment` tests |
-| Replay safety | `rebuild-segment-membership.replay-safety.test.ts` (1) |
-| Stress | `segment-dependency-edges.stress.test.ts` (5, sizes 10/100/1000/5000 + a 2000-condition path-collection case) |
-| Repository parity | `segment-store.contract.ts`, `segment-definition-registry.contract.ts` — each run against both in-memory and (gated) Prisma adapters |
-| Infrastructure | `in-memory-segment-store.test.ts` (10), `in-memory-segment-history-store.test.ts` (3), `in-memory-segment-definition-registry.test.ts` (12) |
-| Integration | `prisma-segment-stores.integration.test.ts` (22, gated — contract parity for both stores, append/listFor/latestFor, transaction-required guards, definition round-trip) |
-| Benchmark | `segments.bench.ts` (`vitest bench`, not part of `pnpm test`) |
-| e2e | 7 new scenarios appended to `customer-360.e2e.test.ts`'s existing per-phase `describe` convention (36 total in that file now) — create→evaluate→recalculate→read, transition-to-exited, unrelated-segment isolation, computed-attribute-dependent segment (full pipeline: Profile→Computed Attributes→RuleSet), rebuild + worker, membership-sweep worker, update/delete lifecycle with no-cascade proof |
+| Concurrency            | `update-segment-membership-projection.concurrency.test.ts` (3); CAS coverage for the registry inside `update-segment`/`delete-segment` tests                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Replay safety          | `rebuild-segment-membership.replay-safety.test.ts` (1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Stress                 | `segment-dependency-edges.stress.test.ts` (5, sizes 10/100/1000/5000 + a 2000-condition path-collection case)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Repository parity      | `segment-store.contract.ts`, `segment-definition-registry.contract.ts` — each run against both in-memory and (gated) Prisma adapters                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Infrastructure         | `in-memory-segment-store.test.ts` (10), `in-memory-segment-history-store.test.ts` (3), `in-memory-segment-definition-registry.test.ts` (12)                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Integration            | `prisma-segment-stores.integration.test.ts` (22, gated — contract parity for both stores, append/listFor/latestFor, transaction-required guards, definition round-trip)                                                                                                                                                                                                                                                                                                                                                                            |
+| Benchmark              | `segments.bench.ts` (`vitest bench`, not part of `pnpm test`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| e2e                    | 7 new scenarios appended to `customer-360.e2e.test.ts`'s existing per-phase `describe` convention (36 total in that file now) — create→evaluate→recalculate→read, transition-to-exited, unrelated-segment isolation, computed-attribute-dependent segment (full pipeline: Profile→Computed Attributes→RuleSet), rebuild + worker, membership-sweep worker, update/delete lifecycle with no-cascade proof                                                                                                                                           |
 
 ```
 pnpm --filter @platform/customer-360 test   → 328 passed | 48 honestly skipped
@@ -438,10 +438,10 @@ per the Constitution's Level-3 approval criteria.
 
 ## Final gate summary
 
-| Gate | Result |
-|---|---|
-| `pnpm --filter @platform/customer-360 typecheck` | PASS |
-| `pnpm --filter @platform/customer-360 test` | PASS — 328 passed, 48 honestly skipped |
-| `pnpm governance` | PASS — 19/19 checks, 2533 exports guarded, 0 warnings |
-| `pnpm arch` | PASS — 0 violations, 1474 modules |
-| `pnpm dup` | PASS — 1.87%, well under the 3.2% ratchet |
+| Gate                                             | Result                                                |
+| ------------------------------------------------ | ----------------------------------------------------- |
+| `pnpm --filter @platform/customer-360 typecheck` | PASS                                                  |
+| `pnpm --filter @platform/customer-360 test`      | PASS — 328 passed, 48 honestly skipped                |
+| `pnpm governance`                                | PASS — 19/19 checks, 2533 exports guarded, 0 warnings |
+| `pnpm arch`                                      | PASS — 0 violations, 1474 modules                     |
+| `pnpm dup`                                       | PASS — 1.87%, well under the 3.2% ratchet             |

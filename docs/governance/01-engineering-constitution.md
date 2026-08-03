@@ -21,12 +21,14 @@
   and formula; explicit over implicit; deterministic over ad‑hoc; boring, proven patterns over novelty.
 
 ### Priority order (strict)
+
 Every decision optimizes, in this order, and a lower priority never compromises a higher one:
 
 1. **Correctness** 2. **Security** 3. **Performance** 4. **Scalability** 5. **Architecture Integrity**
-6. **Reuse** 7. **Maintainability** 8. **Developer Experience**
+2. **Reuse** 7. **Maintainability** 8. **Developer Experience**
 
 ### Domain philosophies (canonical statements; specifics live in the referenced docs)
+
 - **Architecture** — modular monolith with strangler extraction (ADR‑0001); bounded contexts own their
   domain; nothing reaches across a boundary except through published contracts.
 - **Engineering** — Clean/Hexagonal architecture: `domain ← application ← infrastructure`; the domain is
@@ -128,7 +130,7 @@ Every decision optimizes, in this order, and a lower priority never compromises 
   `@platform/contracts`/domain repositories (ADR‑0002).
 - **Imports & context boundaries.** No cross‑context imports. A context consumes another's data only via
   its **read models / integration events**, referenced by **bare id** (ADR‑0001, D‑002). See `docs/
-  architecture/22-context-map.md`.
+architecture/22-context-map.md`.
 - **Package boundaries.** Business logic lives in a context; cross‑cutting, domain‑agnostic mechanism lives
   in a shared package. Never duplicate a shared mechanism inside a context.
 - **Naming.** See [Repository Bible §Conventions](05-repository-bible.md).
@@ -147,7 +149,7 @@ Every decision optimizes, in this order, and a lower priority never compromises 
   `docs/architecture/{15,14,27,13,12,08}` and ADR‑0008 (tenant scoping on every row + query).
 - **Migrations / Persistence.** Per‑context PostgreSQL schema; no cross‑context FKs (D‑002); expand‑only,
   hand‑authored SQL where Prisma can't express it; ClickHouse for analytical read models (`docs/
-  architecture/03`, `10`, `15`).
+architecture/03`, `10`, `15`).
 - **Analytics.** One canonical definition per metric in the semantic layer (`@platform/analytics`,
   D‑064/D‑065); ratios computed once; read‑model‑only.
 - **Finance.** Immutable double‑entry ledger; non‑negative `Money` (D‑030) + signed `Balance`; historical

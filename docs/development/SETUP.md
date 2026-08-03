@@ -95,23 +95,23 @@ does this for you).
 
 ## Common scripts (root)
 
-| Script | Purpose |
-|---|---|
-| `pnpm dev` | Run apps in watch mode (turbo) — Storefront (`:3000`) + Runtime API/Worker/Scheduler (`:3080`/`:3081`/`:3082`, Phase 8.1) |
-| `pnpm dev:up` / `pnpm dev:down` | Bring the full infra + containerized runtime stack up/down |
-| `pnpm dev:up:infra` / `pnpm dev:down:infra` | Bring only the infra stack up/down (pairs with `pnpm dev`) |
-| `pnpm dev:seed` | Load demo tenant/catalog/customer/pricing/inventory data |
-| `pnpm dev:token` | Mint a local bearer JWT (real Hydra client_credentials grant) |
-| `pnpm build` | Build all buildable packages/apps |
-| `pnpm lint` | ESLint across the workspace |
-| `pnpm typecheck` | `tsc --noEmit` across the workspace |
-| `pnpm test` | Test runner |
-| `pnpm arch` | Dependency-cruiser fitness functions (layering/cycles/boundaries) |
-| `pnpm governance` | Repository governance checks (docs/governance/03) |
-| `pnpm dup` | Duplicate-code detection (jscpd) |
-| `pnpm format` / `pnpm format:check` | Prettier write / verify |
-| `pnpm gen` | Scaffold a new `@platform/*` package |
-| `pnpm changeset` | Record a release intent for a shared package |
+| Script                                      | Purpose                                                                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                  | Run apps in watch mode (turbo) — Storefront (`:3000`) + Runtime API/Worker/Scheduler (`:3080`/`:3081`/`:3082`, Phase 8.1) |
+| `pnpm dev:up` / `pnpm dev:down`             | Bring the full infra + containerized runtime stack up/down                                                                |
+| `pnpm dev:up:infra` / `pnpm dev:down:infra` | Bring only the infra stack up/down (pairs with `pnpm dev`)                                                                |
+| `pnpm dev:seed`                             | Load demo tenant/catalog/customer/pricing/inventory data                                                                  |
+| `pnpm dev:token`                            | Mint a local bearer JWT (real Hydra client_credentials grant)                                                             |
+| `pnpm build`                                | Build all buildable packages/apps                                                                                         |
+| `pnpm lint`                                 | ESLint across the workspace                                                                                               |
+| `pnpm typecheck`                            | `tsc --noEmit` across the workspace                                                                                       |
+| `pnpm test`                                 | Test runner                                                                                                               |
+| `pnpm arch`                                 | Dependency-cruiser fitness functions (layering/cycles/boundaries)                                                         |
+| `pnpm governance`                           | Repository governance checks (docs/governance/03)                                                                         |
+| `pnpm dup`                                  | Duplicate-code detection (jscpd)                                                                                          |
+| `pnpm format` / `pnpm format:check`         | Prettier write / verify                                                                                                   |
+| `pnpm gen`                                  | Scaffold a new `@platform/*` package                                                                                      |
+| `pnpm changeset`                            | Record a release intent for a shared package                                                                              |
 
 ## Git hooks
 

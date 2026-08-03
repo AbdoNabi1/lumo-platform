@@ -13,7 +13,7 @@
 The platform needs a **financial source of truth** — an immutable ledger, COGS, gross/net profit,
 expenses, budgets, multi-currency, cash flow, and financial statements (P&L/balance-sheet/cash-flow).
 This capability has **no existing owner**: Orders/Payments own transactions (not accounting), Inventory
-owns stock (not COGS accounting), and Analytics owns *reporting/metrics* (not the authoritative
+owns stock (not COGS accounting), and Analytics owns _reporting/metrics_ (not the authoritative
 financial ledger). The Marketing Spend Center (D-065/066) was explicitly flagged as "could move to a
 future Finance context." Finance is a distinct bounded domain (accounting language, immutable ledger,
 different change cadence and audience — finance/CFO).

@@ -21,7 +21,7 @@ no-cross-service-internals, feature-definitions-only-via-registry — is therefo
 This matters now because P5 M6/M6.6 put real architectural weight into `apps/runtime/src/tracking/`:
 the Prisma event-record store, the registry adapters, the credential resolver, the HTTP transport
 and the composition root. None of those are checked by FF-ARCH. The one rule that touches apps at
-all is `packages-never-import-apps-or-services`, and it only constrains the *other* direction —
+all is `packages-never-import-apps-or-services`, and it only constrains the _other_ direction —
 nothing verifies what `apps/runtime` itself imports.
 
 The practical risk is a composition root that reaches into a package's internals
@@ -32,10 +32,10 @@ would be caught instantly inside `packages`/`services` and are currently invisib
 
 Run without changing anything on disk:
 
-| Cruise scope | Modules | Dependencies | Violations |
-| --- | --- | --- | --- |
-| `packages services` (current gate) | 1296 | 5376 | 0 |
-| `packages services apps` (probe) | 1572 | 6269 | **0** |
+| Cruise scope                       | Modules | Dependencies | Violations |
+| ---------------------------------- | ------- | ------------ | ---------- |
+| `packages services` (current gate) | 1296    | 5376         | 0          |
+| `packages services apps` (probe)   | 1572    | 6269         | **0**      |
 
 **There is no violation backlog to pay down.** Extending the scope is close to a one-line change
 today. That will not stay true indefinitely — every app-layer module added between now and then is
@@ -51,7 +51,7 @@ govern `packages` and `services`.
 **In scope**
 
 1. Add `apps` (or `apps/runtime` specifically) to the `pnpm arch` cruise roots.
-2. Decide and encode what an app layer is *additionally* allowed and forbidden to do. The existing
+2. Decide and encode what an app layer is _additionally_ allowed and forbidden to do. The existing
    rules were written with library and service source in mind; a composition root is a different
    shape, and the interesting new rules are about it:
    - an app may depend on any `packages/*` and `services/*` **public entry point**, and on no

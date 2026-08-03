@@ -6,12 +6,12 @@ Built by **implementing the existing ADRs with additive addenda** — no fork, n
 
 ## ADR updates applied (additive, backward compatible)
 
-| ADR | Change |
-|-----|--------|
-| **0008 Tenancy** (Accepted) | Addendum: activated the deferred **Tenancy context** — `Tenant` + `Workspace`. `tenantId` primitive unchanged. |
+| ADR                                            | Change                                                                                                                                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **0008 Tenancy** (Accepted)                    | Addendum: activated the deferred **Tenancy context** — `Tenant` + `Workspace`. `tenantId` primitive unchanged.                                                                                                                             |
 | **0018 Licensing & Plans** (Proposed→Accepted) | Addendum: **versioned plans** (immutable `PlanVersion`, subscriptions pin one), **billing** (Invoice/Credit via Payments→Finance), **generic usage contract**, **MerchantFeatureOverride** + evaluation order Platform>Merchant>Plan>Flag. |
-| **0019 AI Platform** (Proposed) | Addendum (Sprint 5.8 prep): provider routing/benchmarking/fallback, prompt versioning/testing, dashboards. |
-| **0010 Extensions** (Accepted) | Addendum (Sprint 5.8 prep): Marketplace commerce layer on the frozen execution model. |
+| **0019 AI Platform** (Proposed)                | Addendum (Sprint 5.8 prep): provider routing/benchmarking/fallback, prompt versioning/testing, dashboards.                                                                                                                                 |
+| **0010 Extensions** (Accepted)                 | Addendum (Sprint 5.8 prep): Marketplace commerce layer on the frozen execution model.                                                                                                                                                      |
 
 ## Delivered
 
@@ -36,18 +36,21 @@ Each context ships the full stack (domain→VOs→aggregates→events→app→po
 module→tests), multi-tenant, versioned, optimistic-locked, outbox-ready, replay-safe, idempotent.
 
 ## Ownership verification (no duplication)
+
 Tenancy owns tenant identity; Licensing owns plans/subscriptions/entitlements/overrides/usage-counters/billing.
 Staff/roles stay in **Identity + Keto** (referenced). Usage generation stays in **producing contexts** (Licensing
 only consumes). Payment collection stays in **Payments**; ledger posting stays in **Finance** (deferred stub ports
 until wired, mirroring Finance's `deferred-ai-forecast-port`). Developer feature flags (Experimentation) untouched.
 
 ## Architecture verification
+
 Every aggregate multi-tenant (`tenantId`, ADR-0008), versioned/optimistic-locked, canonical 3-segment events
 (runtime fail-closed verified). Plan-version immutability + subscription pinning enforced in the domain. Generic
 usage is a one-way contract (producers → `platform.usage.recorded` → consumers). Entitlement enforcement is a
 resolver (the additive `EntitlementGuard` pipeline seam lands with its first guarded command in a later sprint).
 
 ## Gates
+
 - **Typecheck**: green — `@platform/usage`, `services/tenancy`, `services/licensing`, `apps/runtime`, `apps/admin`.
 - **Tests**: usage 3 · tenancy 6 · licensing 7 · runtime 20 (35 modules boot) · admin 19 (OpenAPI + RBAC).
 - **Architecture** (`pnpm arch`): 0 violations (1345 modules).
@@ -56,9 +59,11 @@ resolver (the additive `EntitlementGuard` pipeline seam lands with its first gua
 - **Duplication** (jscpd): 2.49% tokens (< 3.2%).
 
 ## Persistence
+
 New schemas `tenancy`, `licensing`; migration `20260713050000_saas_foundation_sprint55`.
 
 ## Deferred work
+
 - **Feature Library** extension (FeatureGroup/Version/Compatibility/Pricing/Migration on Experimentation's
   `FeatureDefinition`) — Sprint 5.6.
 - **Dynamic Plan Builder** admin UI, plan compare/preview read endpoints — Sprint 5.6/5.7 surfaces.

@@ -12,13 +12,13 @@ a public-API change, and current disposition. **Phase 6.5 must not start until e
 below is reviewed and, for any row needing an ADR or public API change, explicitly approved** — this
 report does not self-approve them.
 
-| ID | Finding | Section | Severity | Needs ADR? | Needs public API change? | Status |
-|---|---|---|---|---|---|---|
-| F1 | Incremental-recompute scoping was accidentally O(N·(V+E)) — `dependentsOf` re-run per filtered element instead of once | §3 | **High** | No | No | **FIXED this sprint** (hoisted computation, no signature/behavior change, `FF-API-01` confirms) |
-| F2 | Lost-update race: `UpdateComputedAttributeProjection`/`AttributeStore.saveCurrent` has no optimistic version check | §6 | **High** | Yes — **[ADR-0060](../architecture/adr/0060-attribute-store-optimistic-concurrency.md)** | Yes — `AttributeStore.saveCurrent` signature | **FIXED**, in a dedicated follow-up sprint before Phase 6.5 (not bundled into it): CAS via `expectedVersion` implemented in both adapters, `UpdateComputedAttributeProjection` wired, governance/public-API baselines updated, deterministic regression tests prove the race no longer causes silent data loss. Full report: [SPRINT_F2_ATTRIBUTE_STORE_CONCURRENCY_REPORT.md](SPRINT_F2_ATTRIBUTE_STORE_CONCURRENCY_REPORT.md). |
-| F3 | No Replay mechanism — no "as of a past rule-set version" evaluation path | §4 | Medium | Possibly, if built (a new read-only "as of" query is small; whether it counts as ADR-worthy is a judgment call for whoever picks it up) | No, if scoped as a new additive read use case over the existing ledger | OPEN — documented gap, carried forward deliberately, not fixed |
-| F4 | No rule compilation/caching phase | §5 | Low / informational | No | No | No action needed — benchmark shows nothing to cache |
-| F5 | Full-registry recompute retains memory O(N²) in registry size (full-snapshot-per-change design) | §8 | Medium at stress-test scale (5,000+ attributes/identifier); **escalates to High** if a real registry ever approaches hundreds of attributes per identifier | Likely, since the snapshot shape is shared with the earlier-established `ProfileSnapshot` pattern — changing it has cross-context implications | Possibly, if the snapshot policy itself changes (diff-based instead of full-capture) | OPEN — documented risk, carried forward deliberately, not fixed |
+| ID  | Finding                                                                                                                | Section | Severity                                                                                                                                                   | Needs ADR?                                                                                                                                     | Needs public API change?                                                             | Status                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ---------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1  | Incremental-recompute scoping was accidentally O(N·(V+E)) — `dependentsOf` re-run per filtered element instead of once | §3      | **High**                                                                                                                                                   | No                                                                                                                                             | No                                                                                   | **FIXED this sprint** (hoisted computation, no signature/behavior change, `FF-API-01` confirms)                                                                                                                                                                                                                                                                                                                                  |
+| F2  | Lost-update race: `UpdateComputedAttributeProjection`/`AttributeStore.saveCurrent` has no optimistic version check     | §6      | **High**                                                                                                                                                   | Yes — **[ADR-0060](../architecture/adr/0060-attribute-store-optimistic-concurrency.md)**                                                       | Yes — `AttributeStore.saveCurrent` signature                                         | **FIXED**, in a dedicated follow-up sprint before Phase 6.5 (not bundled into it): CAS via `expectedVersion` implemented in both adapters, `UpdateComputedAttributeProjection` wired, governance/public-API baselines updated, deterministic regression tests prove the race no longer causes silent data loss. Full report: [SPRINT_F2_ATTRIBUTE_STORE_CONCURRENCY_REPORT.md](SPRINT_F2_ATTRIBUTE_STORE_CONCURRENCY_REPORT.md). |
+| F3  | No Replay mechanism — no "as of a past rule-set version" evaluation path                                               | §4      | Medium                                                                                                                                                     | Possibly, if built (a new read-only "as of" query is small; whether it counts as ADR-worthy is a judgment call for whoever picks it up)        | No, if scoped as a new additive read use case over the existing ledger               | OPEN — documented gap, carried forward deliberately, not fixed                                                                                                                                                                                                                                                                                                                                                                   |
+| F4  | No rule compilation/caching phase                                                                                      | §5      | Low / informational                                                                                                                                        | No                                                                                                                                             | No                                                                                   | No action needed — benchmark shows nothing to cache                                                                                                                                                                                                                                                                                                                                                                              |
+| F5  | Full-registry recompute retains memory O(N²) in registry size (full-snapshot-per-change design)                        | §8      | Medium at stress-test scale (5,000+ attributes/identifier); **escalates to High** if a real registry ever approaches hundreds of attributes per identifier | Likely, since the snapshot shape is shared with the earlier-established `ProfileSnapshot` pattern — changing it has cross-context implications | Possibly, if the snapshot policy itself changes (diff-based instead of full-capture) | OPEN — documented risk, carried forward deliberately, not fixed                                                                                                                                                                                                                                                                                                                                                                  |
 
 **Bottom line under your stated rule**: two rows are High severity, and **both are now FIXED.** F1 was
 fixed in this sprint (no ADR/API change needed). F2 required a public API change, so per the gate
@@ -37,7 +37,7 @@ micro-benchmarks, and instrumented memory measurements — all real, all capture
 file list in §11). Three things came out of it:
 
 1. **A real performance bug was found and fixed**: `RecalculateComputedAttributes` recomputed its
-   entire incremental-recompute closure once *per node* of the full registry instead of once,
+   entire incremental-recompute closure once _per node_ of the full registry instead of once,
    total — an accidental O(N·(V+E)) blowup. At 5,000 registered attributes this took **7.6–20
    seconds**; after a 6-line fix, **18–39 milliseconds**. Fixed in
    `application/recalculate-computed-attributes.use-case.ts`; no signature change, no behavior
@@ -80,13 +80,13 @@ question is whether the per-call rebuild cost matters at scale.
 nodes, both chain and layered-DAG shapes) + `test-support/attribute-dependency.bench.ts` (`vitest
 bench`, real timings):
 
-| Nodes | topologicalOrder (chain) mean | topologicalOrder (layered DAG) mean | dependentsOf (chain) mean | dependentsOf (layered DAG) mean |
-|---|---|---|---|---|
-| 100 | 0.067ms | 0.110ms | 0.019ms | 0.025ms |
-| 500 | 0.366ms | 0.599ms | 0.136ms | 0.214ms |
-| 1,000 | 1.031ms | 1.311ms | 0.223ms | 0.337ms |
-| 5,000 | 5.231ms | 8.535ms | 1.565ms | 2.649ms |
-| 10,000 | 10.431ms | 19.486ms | 3.412ms | 5.694ms |
+| Nodes  | topologicalOrder (chain) mean | topologicalOrder (layered DAG) mean | dependentsOf (chain) mean | dependentsOf (layered DAG) mean |
+| ------ | ----------------------------- | ----------------------------------- | ------------------------- | ------------------------------- |
+| 100    | 0.067ms                       | 0.110ms                             | 0.019ms                   | 0.025ms                         |
+| 500    | 0.366ms                       | 0.599ms                             | 0.136ms                   | 0.214ms                         |
+| 1,000  | 1.031ms                       | 1.311ms                             | 0.223ms                   | 0.337ms                         |
+| 5,000  | 5.231ms                       | 8.535ms                             | 1.565ms                   | 2.649ms                         |
+| 10,000 | 10.431ms                      | 19.486ms                            | 3.412ms                   | 5.694ms                         |
 
 **Complexity**: both functions are O(V+E) (Kahn's algorithm; single-pass BFS closure) — the table
 above is consistent with near-linear scaling (10x nodes → roughly 10x time, not 100x).
@@ -108,11 +108,11 @@ fallback dressed up.
 registered attributes, chain and layered-DAG shapes:
 
 | Registry size | Root-of-chain change (worst case) | Leaf-of-chain change | Mid-graph layered-DAG change: evaluated | skipped |
-|---|---|---|---|---|
-| 10 | 10/10 recomputed | 1/10 recomputed | 1 | 9 |
-| 100 | 100/100 recomputed | 1/100 recomputed | 5 | 95 |
-| 1,000 | 1,000/1,000 recomputed | 1/1,000 recomputed | 8 | 992 |
-| 5,000 | 5,000/5,000 recomputed | 1/5,000 recomputed | 2 | 4,998 |
+| ------------- | --------------------------------- | -------------------- | --------------------------------------- | ------- |
+| 10            | 10/10 recomputed                  | 1/10 recomputed      | 1                                       | 9       |
+| 100           | 100/100 recomputed                | 1/100 recomputed     | 5                                       | 95      |
+| 1,000         | 1,000/1,000 recomputed            | 1/1,000 recomputed   | 8                                       | 992     |
+| 5,000         | 5,000/5,000 recomputed            | 1/5,000 recomputed   | 2                                       | 4,998   |
 
 A single-attribute change never falls back to a full recompute at any tested size (the brief's
 explicit rejection criterion). The chain's root is the one deliberately worst-case scenario
@@ -134,7 +134,7 @@ of magnitude more than the graph-algorithm cost in §1 could explain. Root cause
 const recomputed = ... fullOrder.order.filter((id) => dependentsOf(input.changed!, edges).has(id));
 ```
 
-`dependentsOf` — an O(V+E) BFS over the *entire* registry — was called **inside** `.filter()`'s
+`dependentsOf` — an O(V+E) BFS over the _entire_ registry — was called **inside** `.filter()`'s
 predicate, so it re-ran once per element of `fullOrder.order`. For a registry of size N this is
 O(N·(V+E)): quadratic in registry size, not linear. This directly **contradicts the module's own doc
 comment** two lines above it ("the affected closure is computed once, up front") — this was a real
@@ -145,17 +145,22 @@ implementation bug relative to the code's own stated design, not a documented tr
 
 ```ts
 const changedClosure =
-  input.changed === undefined || input.changed.length === 0 ? null : dependentsOf(input.changed, edges);
-const recomputed = changedClosure === null ? fullOrder.order : fullOrder.order.filter((id) => changedClosure.has(id));
+  input.changed === undefined || input.changed.length === 0
+    ? null
+    : dependentsOf(input.changed, edges);
+const recomputed =
+  changedClosure === null
+    ? fullOrder.order
+    : fullOrder.order.filter((id) => changedClosure.has(id));
 ```
 
 **Before/after, layered DAG, mid-graph single-attribute change**:
 
-| Registry size | Before | After |
-|---|---|---|
-| 100 | 3.2ms | 0.4–0.6ms |
-| 1,000 | 155ms | 4.3–5.4ms |
-| 5,000 | 7,649ms | 18–39ms |
+| Registry size | Before  | After     |
+| ------------- | ------- | --------- |
+| 100           | 3.2ms   | 0.4–0.6ms |
+| 1,000         | 155ms   | 4.3–5.4ms |
+| 5,000         | 7,649ms | 18–39ms   |
 
 A dedicated regression guard (`recalculate-computed-attributes.stress.test.ts`, "regression guard:
 ... stays near-linear, not quadratic") pins a 1-second ceiling at 5,000 nodes (measured post-fix:
@@ -179,7 +184,7 @@ issue demonstrated by a failing test, benchmark, race condition, or measurable b
 - Live (re-)evaluation always uses whatever `ComputedAttributeDefinition` the caller currently holds
   (`application/evaluate-computed-attribute.use-case.ts`) — there is no "evaluate as of definition
   version N" path anywhere.
-- The append-only history ledger (`AttributeHistoryStore`) *does* retain every past snapshot forever,
+- The append-only history ledger (`AttributeHistoryStore`) _does_ retain every past snapshot forever,
   each one still recording the exact `definitionVersion` that produced it — the raw data a real
   replay feature would need already exists; nothing reads it except `latestFor`.
 
@@ -192,7 +197,7 @@ exposes.
 **Is this a gap?** Yes, for any future "what was this attribute on date X, under the rules in force
 then" requirement (audit/compliance use cases, debugging a historical decision). **Is it a bug?** No
 — nothing in Phase 6.4's brief or `COMPUTED_ATTRIBUTES_MODEL.md` promised this capability; §7 of that
-doc is explicit that explainability is designed to avoid needing live replay for the *current* value.
+doc is explicit that explainability is designed to avoid needing live replay for the _current_ value.
 **In scope to fix this sprint?** No — building it would be new feature work (a real replay use case,
 port, and likely an admin-facing "as of" query), squarely prohibited by "DO NOT redesign the
 architecture" / "no speculative engineering." **Recommendation for a future sprint**: a
@@ -211,16 +216,16 @@ tree-walks it directly on every call, no intermediate representation, no caching
 **Evidence**: `application/computed-attributes.bench.ts` (`vitest bench`) — a realistic 5-rule
 `first_match` ruleset, evaluated repeatedly:
 
-| Scenario | Mean per evaluation |
-|---|---|
-| Single evaluation (3rd rule matches) | 0.0016ms (~610,000 ops/sec) |
-| 1,000 sequential evaluations | 0.00137ms/call amortized (1.37ms per 1,000) |
+| Scenario                             | Mean per evaluation                         |
+| ------------------------------------ | ------------------------------------------- |
+| Single evaluation (3rd rule matches) | 0.0016ms (~610,000 ops/sec)                 |
+| 1,000 sequential evaluations         | 0.00137ms/call amortized (1.37ms per 1,000) |
 
 **Verdict**: raw interpretation cost is negligible — sub-two-microsecond per call, immaterial next to
 the async I/O (`getCustomerProfile`, `getJourneyState`, store reads) every real evaluation already
 pays. **No compile cache added** — the sprint's own rule ("implement a compile cache only if a
 benchmark proves improvement") is not met; there is nothing measurable to cache, and there is no
-compile *step* to begin with, so "add a cache" would mean inventing a new intermediate representation
+compile _step_ to begin with, so "add a cache" would mean inventing a new intermediate representation
 for @platform/rules — a shared kernel package outside this sprint's scope entirely.
 
 ---
@@ -245,7 +250,7 @@ in single-threaded Node — no real parallelism needed, only two `await`-interle
 **Evidence**: `application/update-computed-attribute-projection.concurrency.test.ts`, three tests:
 
 1. **Same identifier, two different attributes, concurrent** → only 1 of 2 attributes survives
-   (documents the defect directly; the test is written to *fail loudly* the moment the race is fixed
+   (documents the defect directly; the test is written to _fail loudly_ the moment the race is fixed
    without this suite being updated, rather than silently start passing).
 2. **Different identifiers, concurrent** → no interference (this part is safe today).
 3. **Repeated runs of the same race** → the same side wins every time — Node's microtask scheduling
@@ -261,6 +266,7 @@ NOT change any public API" and "if a production issue requires changing a public
 document it, propose the minimal fix, DO NOT implement it."
 
 **Recommended fix (for a follow-up sprint, not implemented here)**:
+
 - Add `expectedVersion?: number` to `AttributeStore.saveCurrent`; when provided, the adapter performs
   a compare-and-swap (in-memory: check-then-set is trivially atomic in a single-threaded Map; Prisma:
   `WHERE version = $expectedVersion` in the update, checking affected-row count).
@@ -300,18 +306,18 @@ for a clean forced-GC before/after delta (the suite also runs without it — see
 quantitative assertions only gate when GC is actually available, to avoid false failures from
 uncollected garbage noise).
 
-### Finding: full-registry recompute of a fresh identifier retains memory *quadratically* in registry size, not linearly
+### Finding: full-registry recompute of a fresh identifier retains memory _quadratically_ in registry size, not linearly
 
 | Registry size (N) | Heap delta | Wall time |
-|---|---|---|
-| 100 | 0.55MB | 14.5ms |
-| 500 | 5.52MB | 57.7ms |
-| 1,000 | 19.74MB | 146.8ms |
-| 2,000 | 75.43MB | 367.4ms |
+| ----------------- | ---------- | --------- |
+| 100               | 0.55MB     | 14.5ms    |
+| 500               | 5.52MB     | 57.7ms    |
+| 1,000             | 19.74MB    | 146.8ms   |
+| 2,000             | 75.43MB    | 367.4ms   |
 
 Doubling N from 1,000→2,000 grows heap **~3.8x**, not ~2x — consistent with O(N²), not O(N).
 
-**Root cause**: every `AttributeSnapshot` is a *full* capture of the identifier's cumulative
+**Root cause**: every `AttributeSnapshot` is a _full_ capture of the identifier's cumulative
 attribute map at that point (`domain/attribute-snapshot.ts:16-18`, explicitly documented as "the same
 accepted tradeoff `ProfileSnapshot` documents"), and `applyAttributeUpdate` copies the whole map on
 every applied change (`domain/computed-attribute.ts:109`, `new Map(attribute.attributes)`).
@@ -353,13 +359,13 @@ and here rather than silently assumed away.
 **Evidence**: `application/computed-attributes-lifecycle.test.ts`, real (not resampled — see file for
 why tinybench's model doesn't fit a "cold start" measurement) instrumented timings, 200-node registry:
 
-| Scenario | Time | Notes |
-|---|---|---|
-| Cold (first-ever evaluation of 1 attribute) | 4.4–7.2ms | includes profile/journey fetch + persistence |
-| Warm (re-evaluate same attribute, same identifier) | 0.24–0.25ms | no-op guard rejects the write; still re-runs the rule (§5: nothing to cache) |
-| Incremental (1 changed → 5 recomputed) | 1.1–4.9ms | |
-| Full recompute (200/200 recomputed) | 4.9–28.4ms | every rule re-run |
-| Full **rebuild** (cache-only, latest snapshot, zero rule evaluation) | 0.45–1.0ms | 5–30x cheaper than full recompute — the architectural gap this engine's own vocabulary (§4 model doc) draws between "recompute" and "rebuild" |
+| Scenario                                                             | Time        | Notes                                                                                                                                         |
+| -------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cold (first-ever evaluation of 1 attribute)                          | 4.4–7.2ms   | includes profile/journey fetch + persistence                                                                                                  |
+| Warm (re-evaluate same attribute, same identifier)                   | 0.24–0.25ms | no-op guard rejects the write; still re-runs the rule (§5: nothing to cache)                                                                  |
+| Incremental (1 changed → 5 recomputed)                               | 1.1–4.9ms   |                                                                                                                                               |
+| Full recompute (200/200 recomputed)                                  | 4.9–28.4ms  | every rule re-run                                                                                                                             |
+| Full **rebuild** (cache-only, latest snapshot, zero rule evaluation) | 0.45–1.0ms  | 5–30x cheaper than full recompute — the architectural gap this engine's own vocabulary (§4 model doc) draws between "recompute" and "rebuild" |
 
 This module distinguishes two different "full" operations that are easy to conflate: **recompute**
 (`RecalculateComputedAttributes`, re-runs every rule) vs. **rebuild**
@@ -384,22 +390,22 @@ scope, not new duplication.
 
 Targeted search for graph/dependency-traversal/explainability logic duplicated outside
 `customer-360`: none found. `attribute-dependency.ts`'s own module doc already notes it mirrors
-`session-views.ts`'s *pattern* (purity discipline), not its code — confirmed, no shared algorithm is
+`session-views.ts`'s _pattern_ (purity discipline), not its code — confirmed, no shared algorithm is
 reimplemented twice.
 
 ---
 
 ## 11. Quality Gates
 
-| Gate | Result |
-|---|---|
-| `pnpm --filter @platform/customer-360 test` | **218 passed, 23 skipped** (skipped = pre-existing Prisma integration tests requiring a live DB, unrelated to this sprint), 0 failed |
-| `pnpm --filter @platform/customer-360 typecheck` | clean |
-| `pnpm dup` (repo-wide) | clean of new duplication (see §10) |
-| `pnpm arch` (repo-wide, dependency-cruiser) | clean — **1 violation found and fixed during this sprint**: the Task 7 bench file was initially placed under `src/domain/`, which tripped `domain-stays-pure` (it needed the synthetic-graph generator, which imports `@platform/rules`/`@platform/expression`); relocated to `src/test-support/`, re-verified clean |
-| `pnpm governance` | **0 blocking findings, 0 warnings** across all 19 fitness functions, including `FF-API-01` (public API stability — confirms the §3 fix introduced no signature change) and `FF-EVT-01` (event contract stability — confirms no event touched) |
-| `pnpm typecheck` (repo-wide) | **77/77 packages successful** (19.5s, 75 cached / 2 rebuilt — `customer-360` and `runtime`, the two packages this sprint's new files and their downstream consumer touch) |
-| `pnpm test` (repo-wide) | **77/77 packages successful** (3m34s, 74 cached / 3 rebuilt) — includes `@platform/governance`'s own 86-test self-check suite, confirming the governance tool itself is intact, not just its output |
+| Gate                                             | Result                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm --filter @platform/customer-360 test`      | **218 passed, 23 skipped** (skipped = pre-existing Prisma integration tests requiring a live DB, unrelated to this sprint), 0 failed                                                                                                                                                                                 |
+| `pnpm --filter @platform/customer-360 typecheck` | clean                                                                                                                                                                                                                                                                                                                |
+| `pnpm dup` (repo-wide)                           | clean of new duplication (see §10)                                                                                                                                                                                                                                                                                   |
+| `pnpm arch` (repo-wide, dependency-cruiser)      | clean — **1 violation found and fixed during this sprint**: the Task 7 bench file was initially placed under `src/domain/`, which tripped `domain-stays-pure` (it needed the synthetic-graph generator, which imports `@platform/rules`/`@platform/expression`); relocated to `src/test-support/`, re-verified clean |
+| `pnpm governance`                                | **0 blocking findings, 0 warnings** across all 19 fitness functions, including `FF-API-01` (public API stability — confirms the §3 fix introduced no signature change) and `FF-EVT-01` (event contract stability — confirms no event touched)                                                                        |
+| `pnpm typecheck` (repo-wide)                     | **77/77 packages successful** (19.5s, 75 cached / 2 rebuilt — `customer-360` and `runtime`, the two packages this sprint's new files and their downstream consumer touch)                                                                                                                                            |
+| `pnpm test` (repo-wide)                          | **77/77 packages successful** (3m34s, 74 cached / 3 rebuilt) — includes `@platform/governance`'s own 86-test self-check suite, confirming the governance tool itself is intact, not just its output                                                                                                                  |
 
 **New files this sprint** (all additive; zero existing production files' public surface changed):
 
@@ -426,6 +432,7 @@ reimplemented twice.
 verdict below reflects both this sprint's original findings and F2's subsequent closure.)
 
 **What's solid, with evidence:**
+
 - Dependency graph correctness and performance at scale (§1, §7) — validated to 10,000 nodes.
 - Incremental evaluation correctness (§2) and, after the §3 fix, performance — validated to 5,000
   registered attributes with sub-40ms scoping.
@@ -443,6 +450,7 @@ verdict below reflects both this sprint's original findings and F2's subsequent 
   regression tests now prove the race no longer causes silent data loss.
 
 **What's a documented gap, not a blocker:**
+
 - No Replay mechanism (§4) — a real absence for a future "historical as-of" use case, not a defect
   against this phase's actual scope.
 - No rule compilation/caching (§5) — correctly absent; nothing to cache.

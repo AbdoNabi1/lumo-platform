@@ -44,26 +44,27 @@ and validating the submitted edge is present before recording the decision; a no
 now returns a `ValidationError` instead of a false success.
 
 **Regression tests added:**
-- `split-identity.use-case.test.ts`: *"rejects splitting an edge that was never observed, instead
-  of silently no-oping"*
-- `customer-360.e2e.test.ts`: *"rejects splitting an edge that was never observed instead of
-  silently no-oping"* (through the real composition root, not fakes)
+
+- `split-identity.use-case.test.ts`: _"rejects splitting an edge that was never observed, instead
+  of silently no-oping"_
+- `customer-360.e2e.test.ts`: _"rejects splitting an edge that was never observed instead of
+  silently no-oping"_ (through the real composition root, not fakes)
 
 ### 2.2 `edgeKey` was directional, but `IdentityEdge` is documented as undirected (fixed)
 
 **File:** [identity-resolution.ts](services/customer-360/src/ports/identity-resolution.ts)
 
-`@platform/tracking`'s own module doc for `IdentityGraph` states: *"Traversal is undirected: an
-edge asserts that two identifiers belong to the same person, which is a symmetric claim."*
+`@platform/tracking`'s own module doc for `IdentityGraph` states: _"Traversal is undirected: an
+edge asserts that two identifiers belong to the same person, which is a symmetric claim."_
 Customer 360's `edgeKey` (used by `excludeRetractedEdges` and, after fix 2.1, by `SplitIdentity`'s
-existence check) built its key from `fromType:fromValue|toType:toValue`, i.e. order-*dependent*.
+existence check) built its key from `fromType:fromValue|toType:toValue`, i.e. order-_dependent_.
 
 This isn't hypothetical: `GetIdentityTimeline` — the identity engine's only read API for history —
 reports each observed edge as `counterpartType`/`counterpartValue` relative to the identifier being
 queried, not the edge's original `from`/`to`. A caller reconstructing a `SplitIdentity` request from
 timeline data has no way to know which side was originally `from` and which was `to`, and would
 supply the wrong direction whenever the queried identifier happened to be on the `to` side of the
-stored edge. Combined with 2.1's fix (which now *requires* a match to succeed), this would have
+stored edge. Combined with 2.1's fix (which now _requires_ a match to succeed), this would have
 turned into legitimate splits failing roughly half the time, for a reason no caller could see or
 predict, purely because of the timeline's own reporting shape.
 
@@ -73,12 +74,13 @@ observation still can never affect a later, corroborating one between the same t
 (the invariant the original comment called out, preserved).
 
 **Regression tests added:**
-- `identity-resolution.test.ts`: *"retracts an edge regardless of which endpoint was recorded as
-  from vs. to"*
-- `split-identity.use-case.test.ts`: *"accepts an edge reconstructed with endpoints swapped
-  relative to how it was stored"*
-- `customer-360.e2e.test.ts`: *"splits successfully even when the caller supplies the edge with
-  endpoints swapped"*
+
+- `identity-resolution.test.ts`: _"retracts an edge regardless of which endpoint was recorded as
+  from vs. to"_
+- `split-identity.use-case.test.ts`: _"accepts an edge reconstructed with endpoints swapped
+  relative to how it was stored"_
+- `customer-360.e2e.test.ts`: _"splits successfully even when the caller supplies the edge with
+  endpoints swapped"_
 
 ### 2.3 `ObserveIdentityLink` hand-rolled logic that duplicates `stitchFromIdentifiers` (fixed)
 
@@ -93,8 +95,8 @@ edge-construction logic existed twice in the codebase with no shared source of t
 
 Fixed by calling `stitchFromIdentifiers(EMPTY_IDENTITY_GRAPH, input)` and iterating the returned
 `graph.edges` to persist + emit an event per edge, rather than reconstructing edges by hand. This
-is exactly the audit brief's instruction: *"If an implementation duplicates Tracking logic, remove
-the duplication and reuse Tracking instead."* No behavior change — same tests, same fixture, same
+is exactly the audit brief's instruction: _"If an implementation duplicates Tracking logic, remove
+the duplication and reuse Tracking instead."_ No behavior change — same tests, same fixture, same
 assertions, still passing.
 
 ### 2.4 Dead export: `edgeKey` (resolved as a side effect of 2.1)
@@ -127,7 +129,7 @@ change.
 
 **Layer boundaries — clean.** There is no `src/domain/` directory, and that is correct, not an
 omission: Customer 360 deliberately owns no identity-stitching domain model of its own (per the
-CONTRACT spec, §3: *"does not implement identity stitching itself"*). The actual domain model
+CONTRACT spec, §3: _"does not implement identity stitching itself"_). The actual domain model
 (`IdentityGraph`, `IdentityNode`, `IdentityEdge`, `resolveIdentity`, `classifyEdge`,
 `scoreConfidence`) is owned and frozen in `@platform/tracking`; Customer 360's `ports/` hold only
 its own additions — `IdentityDecision` (the provenance ledger) and thin computed views
@@ -161,7 +163,7 @@ Inspected every barrel export in `index.ts` against every file in `src/`.
 - **No unnecessary exports.** `IdentityCluster`/`toIdentityCluster`, the Prisma adapter classes,
   and the in-memory adapter classes are all exported deliberately — the Prisma classes in
   particular are not yet wired by any composition root (see §6, deferred work) and are exported
-  *specifically* so a future production wiring can construct them directly, matching the pattern
+  _specifically_ so a future production wiring can construct them directly, matching the pattern
   used by other Prisma-backed contexts in this repo.
 - **No missing exports found.** `*Deps` interfaces (`SplitIdentityDeps`, etc.) are intentionally
   not exported — consistent with every other service in the monorepo, where composition roots are
@@ -188,7 +190,7 @@ event translation, specifically against `@platform/tracking` per the audit brief
 - **Split / retraction logic:** same — Tracking has no retraction concept (its graph is pure
   append, no exclusion view). `excludeRetractedEdges` is new, necessary logic.
 - **Persistence logic:** the two Prisma adapters map between `IdentityEdge`/`IdentityDecision` and
-  Prisma rows; this is unavoidable, adapter-specific mapping, not duplicated *domain* logic, and
+  Prisma rows; this is unavoidable, adapter-specific mapping, not duplicated _domain_ logic, and
   isn't duplicated between the two adapters either (different shapes, different tables).
 - **Event translation:** `IdentityEventTranslator` is a small, bespoke switch — same shape as
   every other context's translator in this repo (Finance, Payments, Orders, ...); not a duplication
@@ -252,14 +254,14 @@ check) passes. No splitting was needed or done.
 
 **Added (8 new test cases, all passing):**
 
-| File | New test |
-|---|---|
-| `ports/identity-resolution.test.ts` | retracts an edge regardless of which endpoint was recorded as from vs. to |
-| `application/split-identity.use-case.test.ts` | rejects splitting an edge that was never observed, instead of silently no-oping |
+| File                                          | New test                                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `ports/identity-resolution.test.ts`           | retracts an edge regardless of which endpoint was recorded as from vs. to          |
+| `application/split-identity.use-case.test.ts` | rejects splitting an edge that was never observed, instead of silently no-oping    |
 | `application/split-identity.use-case.test.ts` | accepts an edge reconstructed with endpoints swapped relative to how it was stored |
-| `customer-360.e2e.test.ts` | rejects splitting an edge that was never observed instead of silently no-oping |
-| `customer-360.e2e.test.ts` | splits successfully even when the caller supplies the edge with endpoints swapped |
-| `apps/runtime/src/module.test.ts` | (correction, not new) — module list now includes `customer360` |
+| `customer-360.e2e.test.ts`                    | rejects splitting an edge that was never observed instead of silently no-oping     |
+| `customer-360.e2e.test.ts`                    | splits successfully even when the caller supplies the edge with endpoints swapped  |
+| `apps/runtime/src/module.test.ts`             | (correction, not new) — module list now includes `customer360`                     |
 
 Coverage was already reasonable for a Phase 6.1-sized context: append-only guarantees are exercised
 (split retracts without deleting; timeline still shows the retracted entry), merge/split correctness
@@ -320,7 +322,7 @@ permanently.
 ## 12. Performance
 
 - **Unnecessary allocations:** none found — `excludeRetractedEdges` short-circuits (`retracted.length
-  === 0`) and returns the same graph reference rather than a needless copy when nothing is retracted
+=== 0`) and returns the same graph reference rather than a needless copy when nothing is retracted
   (asserted by its own test: `toBe(graph)`, not `toEqual`).
 - **Unnecessary graph traversals:** `ResolveIdentity` and `GetIdentityTimeline` each load the graph
   once per call and run exactly one pass (`resolveIdentity`'s BFS, or a single `.filter().map()`
@@ -376,15 +378,15 @@ No premature optimization was applied — nothing above rose to the level of a r
 All required gates run and green, both immediately before and immediately after every change in
 this audit:
 
-| Gate | Result |
-|---|---|
-| `pnpm --filter @platform/customer-360 typecheck` | PASS |
-| `pnpm typecheck` (all 80 workspace packages, incl. `apps/runtime`) | PASS (77/77 tasks) |
-| `pnpm --filter @platform/customer-360 test` | PASS — 17 passed, 2 honestly-skipped (no test DB) |
-| `pnpm test` (full repo) | PASS after §2.5 fix — 24/24 files, 162/162 tests in `apps/runtime`; full repo suite green |
-| `pnpm governance` | PASS — 19/19 checks, 2253 exports guarded, 0 blocking findings |
-| `pnpm arch` (dependency-cruiser) | PASS — 1348 modules, 5655 dependencies, 0 violations |
-| `pnpm dup` (jscpd) | PASS — 0 clones under `services/customer-360`; 1.87% repo-wide, unrelated |
+| Gate                                                               | Result                                                                                    |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `pnpm --filter @platform/customer-360 typecheck`                   | PASS                                                                                      |
+| `pnpm typecheck` (all 80 workspace packages, incl. `apps/runtime`) | PASS (77/77 tasks)                                                                        |
+| `pnpm --filter @platform/customer-360 test`                        | PASS — 17 passed, 2 honestly-skipped (no test DB)                                         |
+| `pnpm test` (full repo)                                            | PASS after §2.5 fix — 24/24 files, 162/162 tests in `apps/runtime`; full repo suite green |
+| `pnpm governance`                                                  | PASS — 19/19 checks, 2253 exports guarded, 0 blocking findings                            |
+| `pnpm arch` (dependency-cruiser)                                   | PASS — 1348 modules, 5655 dependencies, 0 violations                                      |
+| `pnpm dup` (jscpd)                                                 | PASS — 0 clones under `services/customer-360`; 1.87% repo-wide, unrelated                 |
 
 **Net effect on the repository:** 2 real silent-failure bugs fixed with 5 new regression tests, 1
 genuine duplication against `@platform/tracking` removed, 1 dead export given a real purpose, 1

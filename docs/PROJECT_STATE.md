@@ -17,7 +17,7 @@ ten workstreams, gap-only, no bounded context rebuilt, no duplication. Full writ
   not built) and Tracking's Event Inspector (`GET /tracking/events` and `GET /tracking/events/:eventId`,
   reusing the existing `PrismaEventRecordStore` read port unused since M6.2).
 - **A genuine public storefront API now exists** — `GET /public/{products,categories,collections,
-  prices,inventory}`, unauthenticated (new `RouteDefinition.public` flag in `@platform/http`, same
+prices,inventory}`, unauthenticated (new `RouteDefinition.public` flag in `@platform/http`, same
   pipeline, not a parallel one). The storefront no longer authenticates as an admin principal; its
   hardcoded Hydra client secret is gone.
 - **Security hardening:** response security headers (nosniff/frame-options/referrer-policy/HSTS +
@@ -60,7 +60,7 @@ gap-only, no bounded context rebuilt. Full write-up:
   read route) and `apps/runtime/src/platform.smoke.test.ts` (api/worker/scheduler module-registration
   graphs, zero I/O).
 - All gates green: typecheck 77/77, test 77/77, `pnpm arch` 0 violations (1509 modules), `pnpm
-  governance` 0 findings, `pnpm dup` 1.95% (166 clones, under threshold). `docker compose config`
+governance` 0 findings, `pnpm dup` 1.95% (166 clones, under threshold). `docker compose config`
   validated offline (daemon still unavailable in this environment — same constraint since 2.2.5).
 - **Known gaps carried forward** (see the sprint report §15 for full reasoning): Customer-360 has
   no Prisma persistence (in-memory only — seeded/written data doesn't survive a process restart, so

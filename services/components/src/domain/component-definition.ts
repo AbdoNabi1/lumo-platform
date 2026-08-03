@@ -1,7 +1,7 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { ComponentTransitioned, type ComponentEventName } from "./events/component-transitioned.event";
 import { ComponentContract } from "./value-objects/component-contract";
-import { ComponentSchema, type ComponentCategory } from "./value-objects/component-schema";
+import { type ComponentSchema, type ComponentCategory } from "./value-objects/component-schema";
 
 /** Provenance of a component definition — the extension point for future marketplace / plugin / AI components. */
 export type ComponentSource = "core" | "marketplace" | "plugin" | "ai";

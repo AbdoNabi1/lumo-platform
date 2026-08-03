@@ -62,7 +62,7 @@ found that every file `PATCH_OWNERSHIP_MATRIX_V5.md` attributes to K3's base sco
 `f1336a5`) are git-confirmed ancestors of the branch's `HEAD`. Full evidence: `K3_EXISTENCE_PROOF.md`
 and `K3_CLOSURE_REPORT.md` (both in `lumo-platform-recovery`). This does not change any ownership
 finding in `PATCH_OWNERSHIP_MATRIX_V5.md` — K3's historical authorship of this content is unaffected;
-only the *action required in the recovery branch* changes, from "commit" to "verify and record."
+only the _action required in the recovery branch_ changes, from "commit" to "verify and record."
 K4 pre-flight follows next.
 
 ---

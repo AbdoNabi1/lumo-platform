@@ -1,4 +1,4 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { ModelTransitioned, type RecommendationEventName } from "./events/model-transitioned.event";
 import { ModelStatus, canTransitionModel, type ModelStatusValue } from "./value-objects/model-status";
 import type { RecommendationSet } from "./value-objects/recommendation-set";

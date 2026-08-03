@@ -10,20 +10,20 @@ changes, no Purchase Saga migration.
 
 ## 1. Files changed
 
-| File | Change |
-|---|---|
-| `services/orders/src/domain/order.ts` | Added `Order.completePayment(paymentRef, eventId, occurredAt)` |
-| `services/orders/src/domain/order.test.ts` | New unit tests for `completePayment` (legacy + checkout/saga + duplicates + illegal) |
-| `services/orders/src/application/mark-order-paid.use-case.ts` | `MarkOrderPaid` now calls `order.completePayment` instead of `order.markPaid`; added optional `shadow` dep |
-| `services/orders/src/application/mark-order-paid.use-case.test.ts` | New — shadow-plumbing regression tests |
-| `services/orders/src/application/payment-truth-shadow.ts` | New — `PaymentTruthShadowPort` + inert `NoopPaymentTruthShadow` |
-| `services/orders/src/interfaces/payment-captured.consumer.ts` | Broadened duplicate-capture detection to also match `payment_received` |
-| `services/orders/src/interfaces/payment-captured.consumer.test.ts` | New saga/checkout-lifecycle regression tests |
-| `services/orders/src/index.ts` | Exported the new shadow-mode types |
-| `services/orders/README.md` | Added a Sprint A1 addendum section (existing stale sections left as-is, out of scope) |
-| `apps/admin/src/http/admin-routes.ts` | `advanceOrderBody` now rejects `to: "paid"/"payment_received"` (422); added `POST /orders/:orderId/mark-paid` |
-| `apps/admin/src/http/admin-http.e2e.test.ts` | New e2e tests for the mark-paid route and the transitions-route rejection |
-| `docs/implementation/SPRINT_A1_REPORT.md` | This report |
+| File                                                               | Change                                                                                                        |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `services/orders/src/domain/order.ts`                              | Added `Order.completePayment(paymentRef, eventId, occurredAt)`                                                |
+| `services/orders/src/domain/order.test.ts`                         | New unit tests for `completePayment` (legacy + checkout/saga + duplicates + illegal)                          |
+| `services/orders/src/application/mark-order-paid.use-case.ts`      | `MarkOrderPaid` now calls `order.completePayment` instead of `order.markPaid`; added optional `shadow` dep    |
+| `services/orders/src/application/mark-order-paid.use-case.test.ts` | New — shadow-plumbing regression tests                                                                        |
+| `services/orders/src/application/payment-truth-shadow.ts`          | New — `PaymentTruthShadowPort` + inert `NoopPaymentTruthShadow`                                               |
+| `services/orders/src/interfaces/payment-captured.consumer.ts`      | Broadened duplicate-capture detection to also match `payment_received`                                        |
+| `services/orders/src/interfaces/payment-captured.consumer.test.ts` | New saga/checkout-lifecycle regression tests                                                                  |
+| `services/orders/src/index.ts`                                     | Exported the new shadow-mode types                                                                            |
+| `services/orders/README.md`                                        | Added a Sprint A1 addendum section (existing stale sections left as-is, out of scope)                         |
+| `apps/admin/src/http/admin-routes.ts`                              | `advanceOrderBody` now rejects `to: "paid"/"payment_received"` (422); added `POST /orders/:orderId/mark-paid` |
+| `apps/admin/src/http/admin-http.e2e.test.ts`                       | New e2e tests for the mark-paid route and the transitions-route rejection                                     |
+| `docs/implementation/SPRINT_A1_REPORT.md`                          | This report                                                                                                   |
 
 Not modified (explicitly excluded / deliberately out of scope): `apps/runtime/src/purchase-saga-activities.ts`,
 `apps/admin/src/interfaces/orders.admin-controller.ts` (its `markOrderPaid` facade method already
@@ -46,6 +46,7 @@ anomaly — meaning the authoritative path was permanently broken (DLQ-bound) fo
 purchases, not merely degraded.
 
 Fix: `Order.completePayment(paymentRef, eventId, occurredAt)` is the new single entry point.
+
 - `status === "placed"` → delegates to the unchanged `markPaid()` (legacy path, byte-for-byte
   identical behavior, same thrown-error shape).
 - Otherwise, if the transition table already allows `→ payment_received` (i.e. `awaiting_payment`
@@ -68,7 +69,7 @@ Every code path that can move an order into a payment-completed state was enumer
 1. **Legacy admin `markPaid`** (`OrderController.markPaid` → `MarkOrderPaid`) — sanctioned per doc 22 (admin backoffice action). Kept, now also correct for saga orders.
 2. **`PaymentCapturedConsumer`** → `MarkOrderPaid` — the Kafka-driven sanctioned path. Kept, repaired (§2.1).
 3. **Admin generic transitions** (`POST /orders/:orderId/transitions`) — **not** one of doc 22's two sanctioned producers, but until this sprint it could set `to: "payment_received"` (or legacy `"paid"`) with an arbitrary caller-supplied `paymentRef` and only an `orders:transition` permission check — no verification the payment was ever real. This is the "second, entirely separate caller-asserted-payment-truth hole" the execution matrix flagged. **Closed**: the route's zod schema now `.refine()`-rejects `to` ∈ `{"paid","payment_received"}` (422 `VALIDATION`), regardless of whether `paymentRef` is supplied. Every other lifecycle target on this route is unaffected.
-4. **`RuntimePurchaseSagaActivities.placeOrder()`** (`apps/runtime/src/purchase-saga-activities.ts`) — calls `AdvanceOrder` directly with `to: "payment_received"` and the just-captured `paymentIntentRef`, bypassing `MarkOrderPaid`/`PaymentCapturedConsumer` entirely. This is also a caller-asserted path by the literal definition — **deliberately left untouched**. The sprint brief's own Absolute Constraints explicitly exclude migrating the Purchase Saga and require zero production-behavior change; the execution matrix independently concluded this call "must stay live... until the replacement is proven — a cutover, not a deletion" (removing or redirecting it this sprint would break 100% of saga purchases, since payment is captured *before* the order exists on this path — see the class docstring). Task 4's shadow-mode plumbing (§2.3) is the sanctioned first step toward eventually closing this path without a blind cutover.
+4. **`RuntimePurchaseSagaActivities.placeOrder()`** (`apps/runtime/src/purchase-saga-activities.ts`) — calls `AdvanceOrder` directly with `to: "payment_received"` and the just-captured `paymentIntentRef`, bypassing `MarkOrderPaid`/`PaymentCapturedConsumer` entirely. This is also a caller-asserted path by the literal definition — **deliberately left untouched**. The sprint brief's own Absolute Constraints explicitly exclude migrating the Purchase Saga and require zero production-behavior change; the execution matrix independently concluded this call "must stay live... until the replacement is proven — a cutover, not a deletion" (removing or redirecting it this sprint would break 100% of saga purchases, since payment is captured _before_ the order exists on this path — see the class docstring). Task 4's shadow-mode plumbing (§2.3) is the sanctioned first step toward eventually closing this path without a blind cutover.
 
 There was no permission-catalog file to update — `Permission` is an unconstrained `string`
 (`packages/contracts/src/permission.ts`), and `"orders:mark_paid"` was already referenced by the
@@ -150,21 +151,21 @@ Caller-asserted path deliberately NOT touched this sprint (see §2.2 item 4):
   unmodified and still passing.
 - **Saga flow**: the saga's own direct `AdvanceOrder({ to: "payment_received" })` call is unmodified
   and still the thing that actually completes a saga purchase in production today — this sprint does
-  not change saga runtime behavior. What changes is that the *other* authoritative path
+  not change saga runtime behavior. What changes is that the _other_ authoritative path
   (`payments.payment_intent.captured` → `PaymentCapturedConsumer` → `MarkOrderPaid`) now succeeds
   (idempotently) instead of DLQ'ing for these orders, whenever/if that Kafka path is exercised for a
   saga order (e.g. a redelivery after the saga has already advanced the order).
 - **Admin HTTP surface**: net capability increase, not a regression — operators previously had no
   route at all for the pre-existing `OrdersAdminController.markOrderPaid` facade method (it was
   wired at the facade layer since some earlier sprint but never exposed over HTTP); they now do, and
-  it works for both legacy and checkout/saga orders. The one capability *removed* is asserting
+  it works for both legacy and checkout/saga orders. The one capability _removed_ is asserting
   `payment_received`/`paid` with an arbitrary `paymentRef` via the generic transitions route — a
   capability that was never a documented/sanctioned admin workflow (doc 22 names only the dedicated
   mark-paid action and the Kafka consumer) and was the caller-asserted hole this task exists to close.
 - **Events/contracts**: no event type added, removed, or renamed; no Kafka topic touched;
   `OrderTransitioned`'s payload shape is unchanged.
 - **Public API**: `Order` gained one new public method (`completePayment`); `MarkOrderPaidDeps`
-  gained one new *optional* field (`shadow`). Both are strictly additive (no existing signature
+  gained one new _optional_ field (`shadow`). Both are strictly additive (no existing signature
   narrowed or removed). `FF-API-01` (governance) correctly flags both as shape changes against its
   stored baseline; per the same reviewed-approval mechanism used to close Sprint A0
   (`pnpm governance:update`, not a bypass), the baseline was regenerated to capture these two
@@ -185,7 +186,7 @@ Caller-asserted path deliberately NOT touched this sprint (see §2.2 item 4):
 
 - The saga's direct `AdvanceOrder({ to: "payment_received" })` call remains a live, unverified
   caller-asserted payment-truth path in production — this sprint intentionally did not close it
-  (explicit exclusion: no Purchase Saga migration). It is currently the *only* thing that completes a
+  (explicit exclusion: no Purchase Saga migration). It is currently the _only_ thing that completes a
   purchase end-to-end (per the class docstring, the Kafka `PaymentCapturedConsumer` path can never
   resolve for this saga's payment-before-order sequence, since the order doesn't exist yet at
   capture time). A real PSP/webhook-driven cutover — not attempted here — is required before that
@@ -196,7 +197,7 @@ Caller-asserted path deliberately NOT touched this sprint (see §2.2 item 4):
   `awaiting_payment` transition), `completePayment` throws and `PaymentCapturedConsumer` treats it as
   a genuine (non-retryable) anomaly → DLQ, rather than a retryable race. In the current architecture
   this window is effectively unreachable (the saga advances `created → awaiting_payment →
-  payment_received` synchronously within the same `placeOrder()` activity call, before any Kafka
+payment_received` synchronously within the same `placeOrder()` activity call, before any Kafka
   consumer could plausibly see the order), so it was not changed — doing so would mean guessing at
   which non-`placed`/non-awaiting-payment statuses should be treated as "retry me" instead of
   "anomaly", which is exactly the kind of speculative engineering this sprint's Absolute Constraints

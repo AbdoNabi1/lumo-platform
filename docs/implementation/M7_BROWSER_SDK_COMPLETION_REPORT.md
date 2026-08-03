@@ -25,17 +25,17 @@ built for and never got: the real browser adapter, plus the pieces the core had 
 
 ### File map (new / changed)
 
-| File | Status | Role |
-|---|---|---|
-| `environment.ts` | extended | + `SchedulerPort`, `LifecyclePort.onNavigate`, `BrowserEnvironment.tabId` (all optional) |
-| `state.ts` | extended | + `resolveDeviceId` (TTL-rotated), `nextPageSequence`, `STATE_KEYS.deviceId/pageSequence/tabId` |
-| `sdk.ts` | extended | identity defaults, scheduled retry, periodic/max-age flush, max-bytes batching, `shutdown()`, `health()`, full `reset()` |
-| `diagnostics.ts` | **new** | `SdkHealth`/`SdkDiagnostics` + pure `deriveSdkHealth` (mirrors `runtime/telemetry.ts`'s convention) |
-| `browser-globals.ts` | **new** | Hand-typed `Minimal*` DOM shapes + `realGlobals()` — no `lib.dom` dependency |
-| `offline-store.ts` | **new** | IndexedDB overflow store + `withOfflineOverflow`/`recoverOfflineQueue` |
-| `install.ts` | **new** | The real adapter: transport, page/lifecycle/SPA routing, ids/scheduler/tab id, `install()`, `BrowserSdk` singleton |
-| `envelope.ts` | extended | + `SessionContext.pageSequence`/`tabId` (optional) |
-| `scripts/governance/run.mjs` | changed | FF-TRACK-01: removed the `browser/` vendor-call exemption (see §5) |
+| File                         | Status   | Role                                                                                                                     |
+| ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `environment.ts`             | extended | + `SchedulerPort`, `LifecyclePort.onNavigate`, `BrowserEnvironment.tabId` (all optional)                                 |
+| `state.ts`                   | extended | + `resolveDeviceId` (TTL-rotated), `nextPageSequence`, `STATE_KEYS.deviceId/pageSequence/tabId`                          |
+| `sdk.ts`                     | extended | identity defaults, scheduled retry, periodic/max-age flush, max-bytes batching, `shutdown()`, `health()`, full `reset()` |
+| `diagnostics.ts`             | **new**  | `SdkHealth`/`SdkDiagnostics` + pure `deriveSdkHealth` (mirrors `runtime/telemetry.ts`'s convention)                      |
+| `browser-globals.ts`         | **new**  | Hand-typed `Minimal*` DOM shapes + `realGlobals()` — no `lib.dom` dependency                                             |
+| `offline-store.ts`           | **new**  | IndexedDB overflow store + `withOfflineOverflow`/`recoverOfflineQueue`                                                   |
+| `install.ts`                 | **new**  | The real adapter: transport, page/lifecycle/SPA routing, ids/scheduler/tab id, `install()`, `BrowserSdk` singleton       |
+| `envelope.ts`                | extended | + `SessionContext.pageSequence`/`tabId` (optional)                                                                       |
+| `scripts/governance/run.mjs` | changed  | FF-TRACK-01: removed the `browser/` vendor-call exemption (see §5)                                                       |
 
 ### Why it compiles without `lib.dom`
 
@@ -83,20 +83,20 @@ structurally with no cast; the **only** type assertion in the whole installation
 
 ## 2. Implementation — the twelve feature areas
 
-| # | Area | Status | Notes |
-|---|---|---|---|
-| 1 | SDK bootstrap | done | `install()` (real adapter) + `BrowserSdk` (script-tag-style singleton: `init`/`shutdown`/`flush`/`reset`) |
-| 2 | Automatic page lifecycle | done | `page_leave` auto-enqueued on hide, `page_view` auto-enqueued on SPA navigation (`history.pushState`/`replaceState`/`popstate`, deduped by URL), both gated by `autoPageLifecycle` (default on) |
-| 3 | Session handling | done | Session id / visit(or) id / journey id (M6, untouched) + **new**: page sequence (resets on rollover, never advances for `track()`), tab id (`sessionStorage`-backed, genuinely per-tab) |
-| 4 | Identity persistence | done | `deviceId` (persisted, TTL-rotated, default 2y); `anonymousId`/`clientId` default to the persisted visitor id — **closes a real, previously silent bug**: GA4's mapping (`platform-profiles.ts:109`) requires `identity.clientId` with `required: true`, and nothing populated it before M7, so every GA4 forward silently produced no payload at all |
-| 5 | Click identifier persistence | already done (M6) | Verified unchanged: all 10 registered vendors (`fbclid`, `gclid`, `gbraid`, `wbraid`, `ttclid`, `msclkid`, `scclid`, `twclid`, `li_fat_id`, `epik`), TTL-enforced on read, merge-not-replace |
-| 6 | Consent | already done (M6) + verified | Default denied, queue-until-decision, flush-after-any-decision — see "deliberately not redesigned" above |
-| 7 | Event batching | done | max events (M6), **new**: max bytes (`selectBatch`, also an auto-flush trigger), max age (`maxQueueAgeMs`), manual flush (M6), automatic/background flush (one self-rescheduling timer satisfies both `autoFlushIntervalMs` and `maxQueueAgeMs`) |
-| 8 | Retry | done | Network/5xx/429 → `unavailable` → retry (M6); **new**: `retryDelayMs()` was computed in M6 but never consulted by anything — it now drives a real scheduled retry via `SchedulerPort`, with cancel-and-replace so two `unavailable` results never stack two pending timers |
-| 9 | Offline mode | done | IndexedDB overflow + `localStorage` fallback + recovery-after-reconnect — see §1 |
-| 10 | Beacon transport | done | `sendBeacon` → `fetch(keepalive)` → `fetch` |
-| 11 | Performance | done | See §3 |
-| 12 | Diagnostics | done | `health()`: `sdkVersion`, `queueSize`, `lastFlushAt`, `retryCount`, `droppedEvents`, derived `SdkHealth` |
+| #   | Area                         | Status                       | Notes                                                                                                                                                                                                                                                                                                                                                 |
+| --- | ---------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | SDK bootstrap                | done                         | `install()` (real adapter) + `BrowserSdk` (script-tag-style singleton: `init`/`shutdown`/`flush`/`reset`)                                                                                                                                                                                                                                             |
+| 2   | Automatic page lifecycle     | done                         | `page_leave` auto-enqueued on hide, `page_view` auto-enqueued on SPA navigation (`history.pushState`/`replaceState`/`popstate`, deduped by URL), both gated by `autoPageLifecycle` (default on)                                                                                                                                                       |
+| 3   | Session handling             | done                         | Session id / visit(or) id / journey id (M6, untouched) + **new**: page sequence (resets on rollover, never advances for `track()`), tab id (`sessionStorage`-backed, genuinely per-tab)                                                                                                                                                               |
+| 4   | Identity persistence         | done                         | `deviceId` (persisted, TTL-rotated, default 2y); `anonymousId`/`clientId` default to the persisted visitor id — **closes a real, previously silent bug**: GA4's mapping (`platform-profiles.ts:109`) requires `identity.clientId` with `required: true`, and nothing populated it before M7, so every GA4 forward silently produced no payload at all |
+| 5   | Click identifier persistence | already done (M6)            | Verified unchanged: all 10 registered vendors (`fbclid`, `gclid`, `gbraid`, `wbraid`, `ttclid`, `msclkid`, `scclid`, `twclid`, `li_fat_id`, `epik`), TTL-enforced on read, merge-not-replace                                                                                                                                                          |
+| 6   | Consent                      | already done (M6) + verified | Default denied, queue-until-decision, flush-after-any-decision — see "deliberately not redesigned" above                                                                                                                                                                                                                                              |
+| 7   | Event batching               | done                         | max events (M6), **new**: max bytes (`selectBatch`, also an auto-flush trigger), max age (`maxQueueAgeMs`), manual flush (M6), automatic/background flush (one self-rescheduling timer satisfies both `autoFlushIntervalMs` and `maxQueueAgeMs`)                                                                                                      |
+| 8   | Retry                        | done                         | Network/5xx/429 → `unavailable` → retry (M6); **new**: `retryDelayMs()` was computed in M6 but never consulted by anything — it now drives a real scheduled retry via `SchedulerPort`, with cancel-and-replace so two `unavailable` results never stack two pending timers                                                                            |
+| 9   | Offline mode                 | done                         | IndexedDB overflow + `localStorage` fallback + recovery-after-reconnect — see §1                                                                                                                                                                                                                                                                      |
+| 10  | Beacon transport             | done                         | `sendBeacon` → `fetch(keepalive)` → `fetch`                                                                                                                                                                                                                                                                                                           |
+| 11  | Performance                  | done                         | See §3                                                                                                                                                                                                                                                                                                                                                |
+| 12  | Diagnostics                  | done                         | `health()`: `sdkVersion`, `queueSize`, `lastFlushAt`, `retryCount`, `droppedEvents`, derived `SdkHealth`                                                                                                                                                                                                                                              |
 
 ---
 
@@ -125,11 +125,11 @@ structurally with no cast; the **only** type assertion in the whole installation
 **544 tests pass in `packages/tracking`** (473 before M7, +71 net — accounting for both new files and
 the pre-existing `sdk.test.ts` file that was extended in place).
 
-| File | Tests | Covers |
-|---|---|---|
-| `sdk.test.ts` | 53 (19 pre-existing, unchanged + 34 new) | Every M7 addition to the core: identity defaults, page sequence, tab id, scheduled retry (including exponential backoff and no-stacking), periodic/max-age flush, max-bytes batching, automatic page lifecycle, full reset, shutdown, diagnostics |
-| `install.test.ts` | 30 (new) | Global validation (throws outside a browser), storage wiring + fallback, the full transport fallback chain (7 tests), SPA navigation (pushState/replaceState/popstate, dedup-by-URL), lifecycle (hide/visible, not confusing the two), tab id via `sessionStorage`, IndexedDB store round-trip, `withOfflineOverflow` (mirrors on queue-key failure only, always re-throws), `recoverOfflineQueue` (merge order, clears after recovery, no-op when empty), end-to-end recovery through `install()`, the `BrowserSdk` singleton (inert before `init`, delegates after, inert again after `shutdown`) |
-| `diagnostics.test.ts` | 7 (new) | `deriveSdkHealth`'s full precedence order (failures > full queue > drops > healthy) |
+| File                  | Tests                                    | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sdk.test.ts`         | 53 (19 pre-existing, unchanged + 34 new) | Every M7 addition to the core: identity defaults, page sequence, tab id, scheduled retry (including exponential backoff and no-stacking), periodic/max-age flush, max-bytes batching, automatic page lifecycle, full reset, shutdown, diagnostics                                                                                                                                                                                                                                                                                                                                                   |
+| `install.test.ts`     | 30 (new)                                 | Global validation (throws outside a browser), storage wiring + fallback, the full transport fallback chain (7 tests), SPA navigation (pushState/replaceState/popstate, dedup-by-URL), lifecycle (hide/visible, not confusing the two), tab id via `sessionStorage`, IndexedDB store round-trip, `withOfflineOverflow` (mirrors on queue-key failure only, always re-throws), `recoverOfflineQueue` (merge order, clears after recovery, no-op when empty), end-to-end recovery through `install()`, the `BrowserSdk` singleton (inert before `init`, delegates after, inert again after `shutdown`) |
+| `diagnostics.test.ts` | 7 (new)                                  | `deriveSdkHealth`'s full precedence order (failures > full queue > drops > healthy)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 All tests are **deterministic**: a hand-rolled `fakeScheduler` (mirroring the existing
 `memoryStorage`/injected-clock philosophy, not a fake-timer library) drives every retry/periodic-flush
@@ -183,7 +183,7 @@ FF-API-01, FF-ARCH-09 and the rest of the fitness-function suite were re-verifie
    dead `notify` closure keeps existing in memory), but worth wiring into `shutdown()` in a follow-up.
 2. **No automated dependency-cruiser rule backs "browser must never import runtime/execution/registry."**
    Verified true today by direct inspection (zero such imports exist), and FF-TRACK-01 now correctly
-   forbids vendor calls from this directory, but the specific *architectural layering* rule (as
+   forbids vendor calls from this directory, but the specific _architectural layering_ rule (as
    opposed to the vendor-call rule) has no machine enforcement. Recommended for a future infrastructure
    pass, consistent with the same gap flagged for `execution/`↔registry in the prior architecture audit.
 3. **`sendBeacon`'s "delivered" is optimistic by the nature of the API.** A beacon that browser-queues

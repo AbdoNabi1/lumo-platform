@@ -1,4 +1,4 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { IndexTransitioned, type SearchEventName } from "./events/index-transitioned.event";
 import { canTransitionIndex, IndexStatus, type IndexStatusValue } from "./value-objects/index-status";
 import type { SearchSuggestion, Synonym } from "./value-objects/index-config";

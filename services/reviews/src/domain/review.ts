@@ -2,7 +2,7 @@ import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/doma
 import { ReviewTransitioned, type ReviewEventName } from "./events/review-transitioned.event";
 import { ReviewModeration, type ModerationDecision } from "./review-moderation";
 import { ReviewVote, type ReviewVoteKind } from "./review-vote";
-import { Rating } from "./value-objects/rating";
+import { type Rating } from "./value-objects/rating";
 import type { ReviewMedia, ReviewResponse } from "./value-objects/review-media";
 import { canTransitionReview, ReviewStatus, type ReviewStatusValue } from "./value-objects/review-status";
 

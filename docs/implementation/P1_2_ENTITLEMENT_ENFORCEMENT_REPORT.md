@@ -4,6 +4,7 @@ _The permanent runtime enforcement layer. Additive on the frozen architecture: F
 Licensing stays the Policy Decision Point, and this sprint adds the Policy Enforcement Point. Nothing was rewritten._
 
 ## Rule 1 findings (reconnaissance)
+
 - **EntitlementResolver** (`services/licensing/domain/entitlement-resolver.ts`) — the 5-tier PDP → reused via a port,
   never re-implemented.
 - **Licensing** `CheckEntitlement` use case + Plans/Subscriptions/MerchantCapabilities/UsageCounter → reused as the
@@ -18,14 +19,16 @@ Licensing stays the Policy Decision Point, and this sprint adds the Policy Enfor
 - **`@platform/entitlement`** (P1.1) — `EntitlementGuard`/`EntitlementPort`/`InMemoryEntitlementPort` → **extended**
   (public API preserved).
 - Existing enforcement seam: the admin `guarded<M>(principal, permission, …)` RBAC edge → complementary (RBAC =
-  *who*; entitlement = *what the tenant is licensed for*). No overlap.
+  _who_; entitlement = _what the tenant is licensed for_). No overlap.
 
 ## Existing implementation reused
+
 `services/licensing` (resolver + CheckEntitlement), `@platform/feature-registry` (frozen port), `@platform/usage`
 (resources), `@platform/contracts` (AuditTrail/Cache/RateLimiter/Permission/Principal), `@platform/types`,
 `@platform/utils`. No logic duplicated (jscpd 2.39%).
 
 ## New implementation (all additive, in `@platform/entitlement`)
+
 - **Immutable policy pipeline (§2)** — `POLICY_PIPELINE` (`Object.freeze`d): Platform Override → Merchant Override →
   Subscription → Feature Definition → Runtime Flag. Plus `EntitlementPolicy` (§4: allow/deny/read_only/limited/trial/
   grace_period/expired/suspended/internal/preview) with a **total** `policyPermits(policy, action)` (fail-closed by
@@ -47,46 +50,57 @@ Licensing stays the Policy Decision Point, and this sprint adds the Policy Enfor
   well under the 5ms budget (asserted in tests).
 
 ## Ownership verification
+
 No ownership moved. Licensing decides (PDP) + owns Plans/Subscriptions/Billing/Renewals/Trials/Grace/Counters;
 Feature Registry defines features (frozen); Usage Registry owns usage resources; Feature Flags own runtime flags;
 Audit owns the trail. The guard is enforcement-only — it owns no business data and imports no bounded context (only
 `@platform/contracts` ports + kernel).
 
 ## Architecture verification
+
 Multi-tenant (tenant-prefixed cache keys/audit tenantId), event-driven & outbox-ready (audit adapter records via the
 outbox in production), replay-safe & idempotent (no writes, no domain state), deterministic (total policy verdicts;
 pure evaluation), versioned (builds on frozen ADR-0027/0028), fail-closed (every error path denies). `pnpm arch`:
 0 violations (1161 modules).
 
 ## Runtime verification
+
 `@platform/entitlement` is a kernel package; the guard is not yet wired into `apps/runtime`/`apps/admin` (deferred).
 Runtime module graph unchanged — `createPlatformRuntime()` still boots **37** modules; full workspace typecheck
 (incl. runtime) green.
 
 ## Typecheck
+
 `pnpm typecheck` (turbo): **71/71 packages successful.**
 
 ## Tests
+
 `@platform/entitlement` **27** (5 guard + 22 enforcement: pipeline immutability, policies, targets, usage/quota,
 audit incl. audit-failure downgrade, cache incl. invalidation + metered-no-cache + cache-failure-safe, fail-closed
 collaborators, batching, and the <5ms performance assertion). Regression: licensing 10, registry 10, usage 10,
 feature-registry 28, runtime 12. All passing.
 
 ## Governance
+
 `node scripts/governance/run.mjs`: **0 blocking / 0 warnings**, including the new **FF-ENT-01 entitlement
 enforcement (frozen)** BLOCK check and the existing FF-FR-01.
 
 ## Architecture gates
+
 `pnpm arch`: **0 violations** (1161 modules, 4615 dependencies).
 
 ## Duplication
+
 `jscpd`: **2.39% tokens** / 2.60% lines (threshold < 3.2%).
 
 ## Performance verification
+
 The performance test evaluates a warmed, memoized policy 1000× and asserts **< 5ms per evaluation** (§14). Batching
-+ de-duplication verified separately (identical requests resolve the decision port once).
+
+- de-duplication verified separately (identical requests resolve the decision port once).
 
 ## Freeze verification ✅
+
 - **Enforcement layer frozen** — governance **FF-ENT-01** blocks any `EntitlementGuard` declared outside
   `packages/entitlement` (verified passing).
 - **Pipeline immutable** — `POLICY_PIPELINE` is `Object.freeze`d and asserted; the tier order cannot change without
@@ -101,6 +115,7 @@ The performance test evaluates a warmed, memoized policy 1000× and asserts **< 
 and future platform capability.**
 
 ## Deferred work
+
 - Production adapters: `EntitlementPort`/`PolicyPort` over the live Licensing controller, `UsageQuotaPort` over
   Licensing `UsageCounter`, and the outbox `AuditTrail` adapter (`audit.entry.recorded`) — wired at the app
   composition roots (`apps/admin`/`apps/runtime`), including `EntitlementGranted`/`EntitlementDenied` integration
@@ -108,5 +123,5 @@ and future platform capability.**
 - Transport middleware + SDK/CLI wrappers that call `enforce(target, …)` automatically (§3/§13).
 - Platform Console read models for active entitlements / denied requests / quota usage / feature availability (§10) —
   read side; console owns no enforcement logic.
-- Platform-override *operations* surface (§9) — the audited override commands already live in Licensing; exposing
+- Platform-override _operations_ surface (§9) — the audited override commands already live in Licensing; exposing
   them through admin is a follow-up.

@@ -1,6 +1,6 @@
-import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
+import { AggregateRoot, BusinessRuleError, type UniqueEntityId } from "@platform/domain";
 import { LocalizationTransitioned, type LocalizationEventName } from "./events/localization-transitioned.event";
-import { LocaleCode } from "./value-objects/locale-code";
+import { type LocaleCode } from "./value-objects/locale-code";
 
 export type TextDirection = "ltr" | "rtl";
 export type LocaleStatus = "active" | "disabled";

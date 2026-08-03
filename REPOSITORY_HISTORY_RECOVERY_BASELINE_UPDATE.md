@@ -17,11 +17,11 @@ fix(lockfile): restore Sprint A0 reproducibility
 ```
 
 - Parent: `830138acca9e378d8d2fe570d2a5a8cec14662a7` (`docs(platform): add Sprint A0 frozen
-  baseline record` — the commit V2 originally cited as `HEAD`).
+baseline record` — the commit V2 originally cited as `HEAD`).
 - Grandparent: `2dc8e0b9ba90517039a7240861535fb53127fbee` (`feat(platform): implement Sprint A0
-  infrastructure foundations` — tag `sprint-a0-complete`).
+infrastructure foundations` — tag `sprint-a0-complete`).
 - Verified a direct, single-parent, linear descendant of `830138a` (`git merge-base
-  --is-ancestor 830138a HEAD` → true; `git rev-list --count 830138a..HEAD` → 1). Full Git
+--is-ancestor 830138a HEAD` → true; `git rev-list --count 830138a..HEAD` → 1). Full Git
   integrity audit: `SPRINT_A0_GIT_INTEGRITY_REPORT.md` (currently in the isolated repair
   worktree, `lumo-platform-a0-lockfile-repair/docs/implementation/` — not yet copied into this
   tree; documentation landing was explicitly deferred as a separate step in the repair task).
@@ -39,20 +39,20 @@ milestone-bearing tier groups, §3). The repair changes fact (a) by exactly one 
 fact (b) completely untouched:
 
 - `packages/messaging` and `packages/kafka` were **already** listed in V2 §3's Tier −1 (clean,
-  no milestone needed) *before* the repair, because both packages' source and `package.json`
+  no milestone needed) _before_ the repair, because both packages' source and `package.json`
   were already fully committed in `2dc8e0b`. The repair did not add, remove, or modify any file
   belonging to either package — it corrected `pnpm-lock.yaml`, a workspace-root file that
   describes the resolved dependency graph, not either package's own tree entry.
 - No package changed tier. No package was added to or removed from the 80-package inventory
   (§2 of V2). No dependency edge in §4's graph changed, because that graph is expressed in terms
-  of which *packages* depend on which other *packages* (e.g. "K1 → T1"), and the repair didn't
+  of which _packages_ depend on which other _packages_ (e.g. "K1 → T1"), and the repair didn't
   add or remove a dependency — `@platform/repository` was already a real, declared dependency of
   both packages in their committed `package.json`; the lockfile simply hadn't caught up.
 - The repair commit is not, and does not become, a recovery milestone. It sits chronologically
   before Milestone 1 (Tier 9, §5 step 1) and structurally outside the tier graph — like `BASE`
   and `DOCS` in §4's diagram, it has no incoming or outgoing edge to any tier.
 
-In short: the repair is a correction to metadata *about* two already-clean packages, made after
+In short: the repair is a correction to metadata _about_ two already-clean packages, made after
 they were already fully accounted for in the plan. There is nothing in the reconstruction's
 package inventory, tier assignments, or dependency graph for the repair to disturb.
 

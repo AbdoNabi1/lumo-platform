@@ -55,16 +55,16 @@ Feature Library, Customer 360 (customer profitability). **Analytics consumes Fin
 
 Roots carry `tenantId` + `version` (ADR-0008); refs bare ids (ADR-0001); `Money` from `@platform/domain`.
 
-| Aggregate | Purpose |
-|---|---|
-| **LedgerEntry** _(immutable, append-only — ADR-0013 pattern)_ | Part 1: `type` (`LedgerEntryType`: revenue/refund/discount/tax/shipping_revenue/shipping_cost/payment_fee/marketplace_fee/commission/manual_adjustment), `amount`, `currency`, `accountRef`, `sourceRef` (bare id), `occurredAt`; corrections are **new reversing entries** |
-| **Account** | chart of accounts (`AccountType`: revenue/cogs/expense/asset/liability/equity) for double-entry + statements |
-| **ProductCost** _(historical/effective-dated — never changes)_ | Part 2: `productRef`/`variantRef`, `CostComponent`s (product/variant/supplier/import/shipping/packaging/manufacturing/warehouse), `effectiveFrom` |
-| **Expense** _(+ `ExpenseCategory`, merchant-created)_ | Part 5: category (marketing/operations/shipping/payroll/office/software/ai/custom), amount, currency, date, recurring? |
-| **Budget** | Part 11: scope (annual/monthly/department/marketing/ai), planned, period; variance vs actual (ledger) |
-| **ExchangeRate** _(immutable historical)_ | Part 8: from/to + rate + `effectiveDate`; reporting-currency config |
-| **TaxRule** _(effective-dated)_ | Part 7: `TaxType` (vat/gst/sales_tax/country/manual) + rate + scope |
-| **FinancialStatementDefinition** _(editable template — reuses D-065)_ | Part 10: P&L/balance-sheet/cash-flow account mappings |
+| Aggregate                                                             | Purpose                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **LedgerEntry** _(immutable, append-only — ADR-0013 pattern)_         | Part 1: `type` (`LedgerEntryType`: revenue/refund/discount/tax/shipping_revenue/shipping_cost/payment_fee/marketplace_fee/commission/manual_adjustment), `amount`, `currency`, `accountRef`, `sourceRef` (bare id), `occurredAt`; corrections are **new reversing entries** |
+| **Account**                                                           | chart of accounts (`AccountType`: revenue/cogs/expense/asset/liability/equity) for double-entry + statements                                                                                                                                                                |
+| **ProductCost** _(historical/effective-dated — never changes)_        | Part 2: `productRef`/`variantRef`, `CostComponent`s (product/variant/supplier/import/shipping/packaging/manufacturing/warehouse), `effectiveFrom`                                                                                                                           |
+| **Expense** _(+ `ExpenseCategory`, merchant-created)_                 | Part 5: category (marketing/operations/shipping/payroll/office/software/ai/custom), amount, currency, date, recurring?                                                                                                                                                      |
+| **Budget**                                                            | Part 11: scope (annual/monthly/department/marketing/ai), planned, period; variance vs actual (ledger)                                                                                                                                                                       |
+| **ExchangeRate** _(immutable historical)_                             | Part 8: from/to + rate + `effectiveDate`; reporting-currency config                                                                                                                                                                                                         |
+| **TaxRule** _(effective-dated)_                                       | Part 7: `TaxType` (vat/gst/sales_tax/country/manual) + rate + scope                                                                                                                                                                                                         |
+| **FinancialStatementDefinition** _(editable template — reuses D-065)_ | Part 10: P&L/balance-sheet/cash-flow account mappings                                                                                                                                                                                                                       |
 
 ## 4. Entities
 
@@ -134,21 +134,21 @@ Feature-Flags API modified.**
 
 ## 11. Risks
 
-1. **Duplicating Analytics/Orders/Payments/Inventory.** *Mitigation:* Finance consumes events + owns
+1. **Duplicating Analytics/Orders/Payments/Inventory.** _Mitigation:_ Finance consumes events + owns
    financial data only; metrics via the semantic layer (D-064); Analytics consumes Finance read models
    (one direction) — arch fitness rule forbids Finance owning those.
-2. **Ledger correctness / immutability.** *Mitigation:* append-only double-entry (ADR-0013 pattern),
+2. **Ledger correctness / immutability.** _Mitigation:_ append-only double-entry (ADR-0013 pattern),
    reversing entries for corrections, reconciliation; no UPDATE path.
-3. **Historical cost/rate mutation.** *Mitigation:* effective-dated + immutable; historical reports use
+3. **Historical cost/rate mutation.** _Mitigation:_ effective-dated + immutable; historical reports use
    the historical rate — never change.
-4. **Non-commerce financial data** (salaries/fixed costs/balance-sheet assets). *Mitigation:* entered
+4. **Non-commerce financial data** (salaries/fixed costs/balance-sheet assets). _Mitigation:_ entered
    manually as `Expense`/`Account`/`LedgerEntry` — Finance is the source of truth for these.
-5. **Marketing-spend ownership** (Analytics vs Finance). *Mitigation:* consume the Analytics spend
+5. **Marketing-spend ownership** (Analytics vs Finance). _Mitigation:_ consume the Analytics spend
    center now; a future ADR consolidates ownership into Finance (would touch Analytics).
-6. **Financial data sensitivity.** *Mitigation:* Security platform — step-up permissions, WORM audit,
+6. **Financial data sensitivity.** _Mitigation:_ Security platform — step-up permissions, WORM audit,
    digital signatures, Evidence Vault (ADR-0023/D-073).
-7. **AI forecasting.** *Mitigation:* proposes-only (Sprint 2.5) — never changes financial data.
-8. **ClickHouse / CDC / AI dependencies (G-8).** *Mitigation:* ledger/COGS/profit/currency logic
+7. **AI forecasting.** _Mitigation:_ proposes-only (Sprint 2.5) — never changes financial data.
+8. **ClickHouse / CDC / AI dependencies (G-8).** _Mitigation:_ ledger/COGS/profit/currency logic
    testable on fixtures; read-model wiring deferred — never faked.
 
 ## 12. ADR impact
@@ -198,16 +198,16 @@ expense-categories/statements are additive — no core change.
 
 ## 16. Requirements → design mapping
 
-| Part | Where | Part | Where |
-|---|---|---|---|
-| 1 Financial Ledger | §3 LedgerEntry (immutable) | 9 Cash Flow | §9 CashFlowView + AI forecast |
-| 2 COGS | §3 ProductCost (historical) | 10 Financial Reports | §9 read models + Analytics builder (D-065) |
-| 3 Gross Profit | §7 ProfitAggregator + §9 GrossProfitView | 11 Budget Management | §3 Budget + §9 BudgetVarianceView |
-| 4 Net Profit / EBIT/EBITDA | §9 NetProfitView + semantic layer | 12 Forecasting | §7 AiForecastPort (proposes-only) |
-| 5 Expense Center | §3 Expense + ExpenseCategory | 13 Financial Dashboard | Analytics dashboard builder (D-065) |
-| 6 Marketing Finance | §7 MarketingSpendPort (reuse D-065/066) + semantic layer | 14 Integrations | §7 AccountingIntegrationPort (ports only) |
-| 7 Taxes | §3 TaxRule | 15 Security | §10 Security platform (ADR-0023/D-073) |
-| 8 Multi-Currency | §3 ExchangeRate (historical) + CurrencyConverter | 16 Architecture | this doc |
+| Part                       | Where                                                    | Part                   | Where                                      |
+| -------------------------- | -------------------------------------------------------- | ---------------------- | ------------------------------------------ |
+| 1 Financial Ledger         | §3 LedgerEntry (immutable)                               | 9 Cash Flow            | §9 CashFlowView + AI forecast              |
+| 2 COGS                     | §3 ProductCost (historical)                              | 10 Financial Reports   | §9 read models + Analytics builder (D-065) |
+| 3 Gross Profit             | §7 ProfitAggregator + §9 GrossProfitView                 | 11 Budget Management   | §3 Budget + §9 BudgetVarianceView          |
+| 4 Net Profit / EBIT/EBITDA | §9 NetProfitView + semantic layer                        | 12 Forecasting         | §7 AiForecastPort (proposes-only)          |
+| 5 Expense Center           | §3 Expense + ExpenseCategory                             | 13 Financial Dashboard | Analytics dashboard builder (D-065)        |
+| 6 Marketing Finance        | §7 MarketingSpendPort (reuse D-065/066) + semantic layer | 14 Integrations        | §7 AccountingIntegrationPort (ports only)  |
+| 7 Taxes                    | §3 TaxRule                                               | 15 Security            | §10 Security platform (ADR-0023/D-073)     |
+| 8 Multi-Currency           | §3 ExchangeRate (historical) + CurrencyConverter         | 16 Architecture        | this doc                                   |
 
 ---
 

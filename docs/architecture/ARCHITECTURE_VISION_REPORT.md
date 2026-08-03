@@ -1,15 +1,15 @@
 # Lumo Architecture Vision Report (P0.5 — Vision Architecture & Future Capability Design)
 
 > **Status:** Highest-altitude planning artifact. Sits **above** `ENTERPRISE_MASTER_ROADMAP_V1.md`; the roadmap
-> sequences *when*, this report discovers *what could ever be needed* so nothing important is found too late.
+> sequences _when_, this report discovers _what could ever be needed_ so nothing important is found too late.
 > **Nature:** Architecture Vision Sprint. **No** runtime, APIs, DB, migrations, repositories, aggregates, application
 > services, or code. Discovery only.
 > **Basis (Rule 1):** Enterprise Master Roadmap v1, Architecture Review v2, ADRs 0001–0024, all Sprint Reports
 > (0.1→5.6), Engineering Constitution ([[lumo-engineering-constitution]]), Product Evolution Doctrine
 > ([[lumo-product-evolution-doctrine]]), Context Map, existing Runtime (36 business + 4 process modules), ~32 kernel
 > packages.
-> **Lens:** Chief Product Architect / Chief Platform Architect / CTO. Test per capability — *"would a billion-dollar
-> SaaS eventually need this?"* If yes, it is documented here, even if implementation is years away.
+> **Lens:** Chief Product Architect / Chief Platform Architect / CTO. Test per capability — _"would a billion-dollar
+> SaaS eventually need this?"_ If yes, it is documented here, even if implementation is years away.
 > **North star:** think past Shopify/Adobe/commercetools — toward the platform discipline of Microsoft, Salesforce,
 > Stripe, AWS, Notion, Figma, OpenAI, Cloudflare, Linear.
 
@@ -44,7 +44,7 @@ risks this sprint exists to prevent.
 
 ## B. The single biggest architectural discovery — the Engine Kernel
 
-**Latent duplication risk (highest-value finding).** Condition/decision logic is *about to be* re-implemented in at
+**Latent duplication risk (highest-value finding).** Condition/decision logic is _about to be_ re-implemented in at
 least six places: pricing rules (pricing), promotion conditions (promotions), automation triggers/actions
 (automation), entitlement resolution (licensing), audience segmentation (future CDP), and business rules (future P8).
 Each will grow its own DSL for "evaluate a condition against context." **Left alone this becomes the platform's worst
@@ -53,16 +53,16 @@ duplication debt.**
 **Discovery:** extract a **contract-first Engine Kernel** before P8 — a family of shared, versioned, sandboxed,
 tenant-aware evaluation packages that every context composes instead of forking:
 
-| Kernel engine | Package (proposed) | Reused by | Owns |
-|---|---|---|---|
-| **Expression Engine** | `@platform/expression` | pricing, promotions, automation, licensing, CDP, formula fields | pure, sandboxed expression evaluation (no side effects) |
-| **Rule Engine** | `@platform/rules` | promotions, automation, business-rules, pricing | condition→action rule sets, versioned, explainable |
-| **Policy Engine** | `@platform/policy` | security (authz/ABAC), compliance, entitlement, data-residency | policy decision point (PDP) + enforcement point (PEP) contract |
-| **Decision Engine** | `@platform/decision` | AI Brains, pricing intelligence, routing (payments/carriers/AI providers) | decision tables, scoring, provider routing |
-| **Formula/Computed-field Engine** | (part of `@platform/expression`) | metadata/custom-fields, analytics metrics, plan sections | derived values over entity attributes |
+| Kernel engine                     | Package (proposed)               | Reused by                                                                 | Owns                                                           |
+| --------------------------------- | -------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **Expression Engine**             | `@platform/expression`           | pricing, promotions, automation, licensing, CDP, formula fields           | pure, sandboxed expression evaluation (no side effects)        |
+| **Rule Engine**                   | `@platform/rules`                | promotions, automation, business-rules, pricing                           | condition→action rule sets, versioned, explainable             |
+| **Policy Engine**                 | `@platform/policy`               | security (authz/ABAC), compliance, entitlement, data-residency            | policy decision point (PDP) + enforcement point (PEP) contract |
+| **Decision Engine**               | `@platform/decision`             | AI Brains, pricing intelligence, routing (payments/carriers/AI providers) | decision tables, scoring, provider routing                     |
+| **Formula/Computed-field Engine** | (part of `@platform/expression`) | metadata/custom-fields, analytics metrics, plan sections                  | derived values over entity attributes                          |
 
 **Ownership rule:** engines are **kernel (compute), not domain (data)** — they hold no business state; each domain
-context owns its *rules/policies/expressions as data* and asks the engine to evaluate. This preserves DDD ownership
+context owns its _rules/policies/expressions as data_ and asks the engine to evaluate. This preserves DDD ownership
 while eliminating the DSL-duplication trap. **This is the most important thing to decide early (ADR-0053).**
 
 ---
@@ -71,19 +71,19 @@ while eliminating the DSL-duplication trap. **This is the most important thing t
 
 **Decision:** do **not** create six independent "brain" services that each re-ingest data. Create **one Platform
 Intelligence Layer ("Lumo Brain")** — an advisory tier over the Data Platform (P5) + AI Platform (P6), composed of
-specialized *reasoning* sub-domains that are **propose-only** (they emit recommendations/decisions/scores; the owning
+specialized _reasoning_ sub-domains that are **propose-only** (they emit recommendations/decisions/scores; the owning
 domain decides and acts). This matches the existing "propose-only AI port" pattern (finance forecasting).
 
-| Brain | Purpose | Owner | Consumes | Emits | Phase | Tier |
-|---|---|---|---|---|---|---|
-| **Decision Brain** | Central scoring/routing/next-best-action | Intelligence Layer + `@platform/decision` | Data Platform, all events | `intelligence.decision.proposed` | P6/P8 | Enterprise |
-| **Recommendation Brain** | Product/content/audience recs (extends `recommendations`) | recommendations + AI | catalog, behavior, CDP | recs sets | P6 | Core |
-| **Revenue Brain** | Forecasting, churn, LTV, pricing intel, revenue simulation | analytics+finance+AI | Data Platform, finance | `intelligence.revenue.*` | P8 | Enterprise |
-| **Growth Brain** | Next-best growth action, CRO, journey optimization | Intelligence + CDP | CDP, experiments, analytics | growth actions | P8 | Enterprise |
-| **Commerce Brain** | Merchandising, inventory/demand, assortment intelligence | Intelligence + catalog/inventory | Data Platform | commerce proposals | P8 | Enterprise |
-| **AI Brain** | The reasoning substrate (models/agents/memory) | AI Platform (`@platform/ai`) | everything | tool/agent outputs | P6 | Core |
+| Brain                    | Purpose                                                    | Owner                                     | Consumes                    | Emits                            | Phase | Tier       |
+| ------------------------ | ---------------------------------------------------------- | ----------------------------------------- | --------------------------- | -------------------------------- | ----- | ---------- |
+| **Decision Brain**       | Central scoring/routing/next-best-action                   | Intelligence Layer + `@platform/decision` | Data Platform, all events   | `intelligence.decision.proposed` | P6/P8 | Enterprise |
+| **Recommendation Brain** | Product/content/audience recs (extends `recommendations`)  | recommendations + AI                      | catalog, behavior, CDP      | recs sets                        | P6    | Core       |
+| **Revenue Brain**        | Forecasting, churn, LTV, pricing intel, revenue simulation | analytics+finance+AI                      | Data Platform, finance      | `intelligence.revenue.*`         | P8    | Enterprise |
+| **Growth Brain**         | Next-best growth action, CRO, journey optimization         | Intelligence + CDP                        | CDP, experiments, analytics | growth actions                   | P8    | Enterprise |
+| **Commerce Brain**       | Merchandising, inventory/demand, assortment intelligence   | Intelligence + catalog/inventory          | Data Platform               | commerce proposals               | P8    | Enterprise |
+| **AI Brain**             | The reasoning substrate (models/agents/memory)             | AI Platform (`@platform/ai`)              | everything                  | tool/agent outputs               | P6    | Core       |
 
-**Architecture:** Brains are advisory bounded contexts; they own *models, policies, and generated recommendations*,
+**Architecture:** Brains are advisory bounded contexts; they own _models, policies, and generated recommendations_,
 never source data. They read via the Data Platform semantic layer, reason via the AI Platform, decide via the
 Decision/Rule engines, and publish proposals as events. **Dependencies:** P5 (data) + P6 (AI) + Engine Kernel (§B).
 **ADR-0054 Platform Intelligence Layer.**
@@ -92,26 +92,26 @@ Decision/Rule engines, and publish proposals as events. **Dependencies:** P5 (da
 
 ## 2. Platform Engines — should each exist, who owns it
 
-| Engine | Exists today? | Decision | Owner | Tier | Phase |
-|---|---|---|---|---|---|
-| Pricing Engine | ✅ in pricing (domain) | keep; may consume Expression Engine | pricing | Core | built |
-| Promotion Engine | ✅ in promotions | keep; consume Rule Engine | promotions | Core | built |
-| Search Engine | ✅ in search (ADR-0020) | keep; harden | search | Core | P5 |
-| Recommendation Engine | ✅ in recommendations | keep; feeds Rec Brain | recommendations | Core | built |
-| Workflow Engine | ✅ in automation | keep; add Workflow Builder | automation | Core | P8 |
-| Automation Engine | ✅ in automation | keep | automation | Core | built |
-| Notification Engine | ✅ in notifications | keep; → Universal Notifications | notifications | Core | P8 |
-| Scheduling Engine | ⚠️ partial (scheduler process module) | promote to shared engine (retries/cron/calendars) + booking availability | automation/new Scheduling | Core | P8/P11 |
-| **Expression Engine** | ❌ missing | **create (kernel)** | `@platform/expression` | Core | P8-prep |
-| **Rule Engine** | ❌ missing | **create (kernel)** | `@platform/rules` | Core | P8-prep |
-| **Policy Engine** | ❌ missing | **create (kernel)** | `@platform/policy` | Core | P2 |
-| **Decision Engine** | ❌ missing | **create (kernel)** | `@platform/decision` | Enterprise | P6/P8 |
-| **Formula Engine** | ❌ missing | part of Expression Engine | `@platform/expression` | Core | P11 |
-| **Approval Engine** | ❌ missing | **create** — cross-cutting approvals (orders/content/plans/marketplace/refunds) | new Approvals (or automation) | Enterprise | P4/P8 |
-| **Rendering Engine** | ❌ missing | **create** — server render of experiences/emails/PDF invoices/storefront SSR | new Rendering service + `@platform/render` | Enterprise | P9/Experience |
+| Engine                | Exists today?                         | Decision                                                                        | Owner                                      | Tier       | Phase         |
+| --------------------- | ------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------ | ---------- | ------------- |
+| Pricing Engine        | ✅ in pricing (domain)                | keep; may consume Expression Engine                                             | pricing                                    | Core       | built         |
+| Promotion Engine      | ✅ in promotions                      | keep; consume Rule Engine                                                       | promotions                                 | Core       | built         |
+| Search Engine         | ✅ in search (ADR-0020)               | keep; harden                                                                    | search                                     | Core       | P5            |
+| Recommendation Engine | ✅ in recommendations                 | keep; feeds Rec Brain                                                           | recommendations                            | Core       | built         |
+| Workflow Engine       | ✅ in automation                      | keep; add Workflow Builder                                                      | automation                                 | Core       | P8            |
+| Automation Engine     | ✅ in automation                      | keep                                                                            | automation                                 | Core       | built         |
+| Notification Engine   | ✅ in notifications                   | keep; → Universal Notifications                                                 | notifications                              | Core       | P8            |
+| Scheduling Engine     | ⚠️ partial (scheduler process module) | promote to shared engine (retries/cron/calendars) + booking availability        | automation/new Scheduling                  | Core       | P8/P11        |
+| **Expression Engine** | ❌ missing                            | **create (kernel)**                                                             | `@platform/expression`                     | Core       | P8-prep       |
+| **Rule Engine**       | ❌ missing                            | **create (kernel)**                                                             | `@platform/rules`                          | Core       | P8-prep       |
+| **Policy Engine**     | ❌ missing                            | **create (kernel)**                                                             | `@platform/policy`                         | Core       | P2            |
+| **Decision Engine**   | ❌ missing                            | **create (kernel)**                                                             | `@platform/decision`                       | Enterprise | P6/P8         |
+| **Formula Engine**    | ❌ missing                            | part of Expression Engine                                                       | `@platform/expression`                     | Core       | P11           |
+| **Approval Engine**   | ❌ missing                            | **create** — cross-cutting approvals (orders/content/plans/marketplace/refunds) | new Approvals (or automation)              | Enterprise | P4/P8         |
+| **Rendering Engine**  | ❌ missing                            | **create** — server render of experiences/emails/PDF invoices/storefront SSR    | new Rendering service + `@platform/render` | Enterprise | P9/Experience |
 
-**Insight:** the platform already has *domain* engines (pricing/promotion/search/etc.). What is missing is the
-*horizontal compute* engines (§B) and two net-new service engines — **Approval** (every enterprise workflow needs
+**Insight:** the platform already has _domain_ engines (pricing/promotion/search/etc.). What is missing is the
+_horizontal compute_ engines (§B) and two net-new service engines — **Approval** (every enterprise workflow needs
 maker-checker) and **Rendering** (headless SSR + document generation). Owners kept distinct from data contexts.
 
 ---
@@ -121,27 +121,27 @@ maker-checker) and **Rendering** (headless SSR + document generation). Owners ke
 **Discovery:** registries are proliferating (Feature, Usage, Provider, Prompt, Schema, Model…). Building each
 bespoke repeats versioning/tenant/event plumbing. **Create a Registry Kernel** `@platform/registry` — a reusable
 primitive giving every registry: versioned entries, tenant scoping, lifecycle events, deprecation, and query — so
-each registry is *configuration + a few fields*, not a new subsystem. **ADR-0055 Registry Kernel.**
+each registry is _configuration + a few fields_, not a new subsystem. **ADR-0055 Registry Kernel.**
 
-| Registry | Exists? | Owner | Tier | Phase |
-|---|---|---|---|---|
-| Feature / Capability Registry | 🔶 roadmap | Feature Registry (Experimentation/`platform-features`) | Core | P1 |
-| Usage / Resource Registry | ✅ partial (enum) | `@platform/usage` | Core | P1 |
-| Schema Registry (events) | ❌ | messaging | Core | P1/P5 |
-| Metadata Registry | ❌ | Metadata Platform | Core | P1/P11 |
-| Provider Registry | ❌ | AI Platform / Integration | Core | P6/P9 |
-| Prompt Registry | ❌ | AI Platform | Core | P6 |
-| Model Registry | ❌ | AI Platform | Core | P6 |
-| Policy Registry | ❌ | Security / `@platform/policy` | Enterprise | P2 |
-| Plugin Registry | ❌ | Marketplace | Marketplace | P10 |
-| Theme / Component Registry | 🔶 (theme/components contexts) | Marketplace + experience | Marketplace | P10 |
-| Workflow Registry | 🔶 (automation) | automation | Core | P8 |
-| Notification Registry (templates/channels) | 🔶 (notifications) | notifications | Core | built/P8 |
-| Integration / Connector Registry | ❌ | Integration Platform | Enterprise | P9 |
-| API Registry | ❌ | API Platform | Core | P9 |
-| Metrics Registry | 🔶 (analytics catalog) | analytics / Data Platform | Core | P5 |
-| Decision Registry | ❌ | Decision Engine / Intelligence | Enterprise | P8 |
-| Knowledge Registry | ❌ | Knowledge Graph / AI | Future | P6+ |
+| Registry                                   | Exists?                        | Owner                                                  | Tier        | Phase    |
+| ------------------------------------------ | ------------------------------ | ------------------------------------------------------ | ----------- | -------- |
+| Feature / Capability Registry              | 🔶 roadmap                     | Feature Registry (Experimentation/`platform-features`) | Core        | P1       |
+| Usage / Resource Registry                  | ✅ partial (enum)              | `@platform/usage`                                      | Core        | P1       |
+| Schema Registry (events)                   | ❌                             | messaging                                              | Core        | P1/P5    |
+| Metadata Registry                          | ❌                             | Metadata Platform                                      | Core        | P1/P11   |
+| Provider Registry                          | ❌                             | AI Platform / Integration                              | Core        | P6/P9    |
+| Prompt Registry                            | ❌                             | AI Platform                                            | Core        | P6       |
+| Model Registry                             | ❌                             | AI Platform                                            | Core        | P6       |
+| Policy Registry                            | ❌                             | Security / `@platform/policy`                          | Enterprise  | P2       |
+| Plugin Registry                            | ❌                             | Marketplace                                            | Marketplace | P10      |
+| Theme / Component Registry                 | 🔶 (theme/components contexts) | Marketplace + experience                               | Marketplace | P10      |
+| Workflow Registry                          | 🔶 (automation)                | automation                                             | Core        | P8       |
+| Notification Registry (templates/channels) | 🔶 (notifications)             | notifications                                          | Core        | built/P8 |
+| Integration / Connector Registry           | ❌                             | Integration Platform                                   | Enterprise  | P9       |
+| API Registry                               | ❌                             | API Platform                                           | Core        | P9       |
+| Metrics Registry                           | 🔶 (analytics catalog)         | analytics / Data Platform                              | Core        | P5       |
+| Decision Registry                          | ❌                             | Decision Engine / Intelligence                         | Enterprise  | P8       |
+| Knowledge Registry                         | ❌                             | Knowledge Graph / AI                                   | Future      | P6+      |
 
 ---
 
@@ -151,7 +151,7 @@ each registry is *configuration + a few fields*, not a new subsystem. **ADR-0055
 roadmap P1) that provides a **MetadataSchema Registry** (typed, versioned, validated custom fields) + a metadata seam
 mixed into aggregates. Applies to: products, customers, orders, themes, workflows, AI prompts, plugins, campaigns,
 pages, media, features, policies — **and future custom objects**. Owner: **Metadata Platform** (definitions/
-validation); each context owns its *values*. Validation via the Formula/Expression engine (§B). **ADR-0030.**
+validation); each context owns its _values_. Validation via the Formula/Expression engine (§B). **ADR-0030.**
 
 ---
 
@@ -159,7 +159,7 @@ validation); each context owns its *values*. Validation via the Formula/Expressi
 
 **Do NOT replace typed DDD aggregates with a generic EAV "universal entity" core** — that would destroy the clean
 domain model that is Lumo's structural advantage. **Instead adopt a _hybrid_:** a **Custom Objects & Custom Fields**
-extension layer that sits *alongside* the typed domain, powered by Metadata Platform (§4) + Expression/Formula engine
+extension layer that sits _alongside_ the typed domain, powered by Metadata Platform (§4) + Expression/Formula engine
 (§B):
 
 - **Custom Objects** — merchant/partner-defined entities (e.g. "Warranty", "Appointment", "Contract") with dynamic
@@ -178,42 +178,42 @@ Enterprise. Phase: P11+ (after Metadata engine). **ADR-0056 Custom Objects & Uni
 Expands AI Platform (P6, ADR-0019). All owned by `@platform/ai` (owns no business data); credits metered via Usage→
 Billing; Claude default (change requires ADR).
 
-| Capability | Purpose | Tier | Phase |
-|---|---|---|---|
-| AI Memory | PII-minimized long/short-term context | Core | P6 |
-| Prompt Studio | authoring + versioning + testing | Core | P6 |
-| Prompt Marketplace | sell/share prompts (Marketplace listing type) | Marketplace | P10 |
-| Model Registry | models + capabilities + cost/latency profiles | Core | P6 |
-| Provider Routing | multi-provider routing/fallback/benchmark | Core | P6 |
-| Evaluation Platform | offline/online eval, regression, LLM-judge | Enterprise | P6 |
-| Agent Platform | agents/tasks/tools orchestration | Enterprise | P6/P8 |
-| Tool Registry | callable tools/skills catalog | Core | P6 |
-| Skill Marketplace | third-party AI skills (Marketplace) | Marketplace | P10 |
-| Safety Policies | guardrails via Policy Engine | Core | P6 |
-| Cost Optimizer | budget/routing/caching to minimize spend | Enterprise | P6 |
-| AI Observability | traces, token/cost/quality telemetry | Enterprise | P6 |
+| Capability          | Purpose                                       | Tier        | Phase |
+| ------------------- | --------------------------------------------- | ----------- | ----- |
+| AI Memory           | PII-minimized long/short-term context         | Core        | P6    |
+| Prompt Studio       | authoring + versioning + testing              | Core        | P6    |
+| Prompt Marketplace  | sell/share prompts (Marketplace listing type) | Marketplace | P10   |
+| Model Registry      | models + capabilities + cost/latency profiles | Core        | P6    |
+| Provider Routing    | multi-provider routing/fallback/benchmark     | Core        | P6    |
+| Evaluation Platform | offline/online eval, regression, LLM-judge    | Enterprise  | P6    |
+| Agent Platform      | agents/tasks/tools orchestration              | Enterprise  | P6/P8 |
+| Tool Registry       | callable tools/skills catalog                 | Core        | P6    |
+| Skill Marketplace   | third-party AI skills (Marketplace)           | Marketplace | P10   |
+| Safety Policies     | guardrails via Policy Engine                  | Core        | P6    |
+| Cost Optimizer      | budget/routing/caching to minimize spend      | Enterprise  | P6    |
+| AI Observability    | traces, token/cost/quality telemetry          | Enterprise  | P6    |
 
-**Differentiator:** a governed, multi-provider, evaluated, cost-optimized AI platform that *every context and every
-marketplace app* builds on — beyond Shopify Magic / Adobe Sensei bolt-ons.
+**Differentiator:** a governed, multi-provider, evaluated, cost-optimized AI platform that _every context and every
+marketplace app_ builds on — beyond Shopify Magic / Adobe Sensei bolt-ons.
 
 ---
 
 ## 7. Data Platform
 
-| Piece | Exists? | Owner | Tier | Phase |
-|---|---|---|---|---|
-| Semantic Layer | ✅ analytics | analytics | Core | built/P5 |
-| Metrics Registry | 🔶 | analytics/Data Platform | Core | P5 |
-| Data Catalog | ❌ | Data Platform | Enterprise | P5 |
-| Lineage | ❌ | Data Platform | Enterprise | P5 |
-| Warehouse / Lakehouse (CDC from outbox) | ❌ | Data Platform | Core | P5 |
-| Streaming | 🔶 (kafka/outbox) | messaging/Data Platform | Core | P5 |
-| Unified Event Platform | 🔶 (outbox) | messaging | Core | P1/P5 |
-| Identity Resolution | ❌ | CDP | Core | P7 |
-| **Knowledge Graph** | ❌ | Knowledge Graph (new) | Future | P6+ |
+| Piece                                   | Exists?           | Owner                   | Tier       | Phase    |
+| --------------------------------------- | ----------------- | ----------------------- | ---------- | -------- |
+| Semantic Layer                          | ✅ analytics      | analytics               | Core       | built/P5 |
+| Metrics Registry                        | 🔶                | analytics/Data Platform | Core       | P5       |
+| Data Catalog                            | ❌                | Data Platform           | Enterprise | P5       |
+| Lineage                                 | ❌                | Data Platform           | Enterprise | P5       |
+| Warehouse / Lakehouse (CDC from outbox) | ❌                | Data Platform           | Core       | P5       |
+| Streaming                               | 🔶 (kafka/outbox) | messaging/Data Platform | Core       | P5       |
+| Unified Event Platform                  | 🔶 (outbox)       | messaging               | Core       | P1/P5    |
+| Identity Resolution                     | ❌                | CDP                     | Core       | P7       |
+| **Knowledge Graph**                     | ❌                | Knowledge Graph (new)   | Future     | P6+      |
 
 **Discovery — Knowledge Graph:** a commerce knowledge substrate (entities + relationships + embeddings) is the
-long-horizon differentiator that makes AI reasoning *grounded* (products↔customers↔orders↔content↔behavior). Future
+long-horizon differentiator that makes AI reasoning _grounded_ (products↔customers↔orders↔content↔behavior). Future
 tier; owner new **Knowledge Graph** context feeding AI Brain. **ADR-0057.**
 
 ---
@@ -224,15 +224,15 @@ Org hierarchy exists (identity: Organization/Membership). **Extend, don't duplic
 Business Units/Branches + Delegated Administration. Approvals → Approval Engine (§2). Compliance/Audit/Governance/
 Policy Enforcement → Security + Policy Engine (P2). Tenant Isolation → tenancy tiers (P12, ADR-0008).
 
-| Capability | Owner | Tier | Phase |
-|---|---|---|---|
-| Org hierarchy (Dept/Team/BU/Branch) | identity (extend) | Enterprise | P4/P11 |
-| Delegated Administration | identity + Security | Enterprise | P4 |
-| Approvals (maker-checker) | Approval Engine | Enterprise | P4/P8 |
-| Compliance / Governance | Security/Compliance | Core | P2 |
-| Immutable Audit | Security (ADR-0009) | Core | P2 |
-| Policy Enforcement | `@platform/policy` | Core | P2 |
-| Tenant Isolation tiers | tenancy | Enterprise | P12 |
+| Capability                          | Owner               | Tier       | Phase  |
+| ----------------------------------- | ------------------- | ---------- | ------ |
+| Org hierarchy (Dept/Team/BU/Branch) | identity (extend)   | Enterprise | P4/P11 |
+| Delegated Administration            | identity + Security | Enterprise | P4     |
+| Approvals (maker-checker)           | Approval Engine     | Enterprise | P4/P8  |
+| Compliance / Governance             | Security/Compliance | Core       | P2     |
+| Immutable Audit                     | Security (ADR-0009) | Core       | P2     |
+| Policy Enforcement                  | `@platform/policy`  | Core       | P2     |
+| Tenant Isolation tiers              | tenancy             | Enterprise | P12    |
 
 ---
 
@@ -300,43 +300,43 @@ compliance), Enterprise (Risk/Fraud/Trust Center). **Discovery — Trust Center*
 
 Blue-sky, documented so it is not discovered too late. Tier: **Future**; phases beyond v1.0.
 
-| Vision capability | What it is | Depends on |
-|---|---|---|
-| **Autonomous Commerce** | self-driving store (AI runs merchandising/pricing/inventory/marketing within guardrails) | Brains + Rules/Policy + AI |
-| **Agentic Commerce** | AI agents transact on behalf of shoppers & merchants (agent-to-agent) | AI Platform + API + Trust |
-| **Generative Storefronts** | storefronts/experiences generated per-visitor from intent | Experience + AI + CDP |
-| **Commerce Knowledge Graph** | grounded reasoning substrate for all AI | Data Platform + Knowledge Graph |
-| **Embedded Finance** | native banking/BNPL/lending/cards for merchants (Stripe-grade) | payments/finance + compliance |
-| **Global Tax & Compliance Autopilot** | automatic worldwide tax/regulatory adherence | Tax Engine + Policy + Data |
-| **Predictive Supply Chain** | demand-sensing, auto-replenishment, supplier orchestration | Commerce Brain + Data |
-| **Spatial / Voice / AR Commerce** | new interaction surfaces | API + Rendering + AI |
-| **Sustainability Ledger** | carbon/ESG accounting per order/product | finance + Data |
-| **Lumo-as-a-Platform** | white-label the entire OS; others build their own commerce SaaS on Lumo | all platforms + Multi-tenant + Marketplace |
-| **App-Platform-as-a-Product** | merchants build custom apps on Custom Objects + Workflow + AI (Notion/Salesforce-grade) | Custom Objects + Engines + Developer Platform |
+| Vision capability                     | What it is                                                                               | Depends on                                    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **Autonomous Commerce**               | self-driving store (AI runs merchandising/pricing/inventory/marketing within guardrails) | Brains + Rules/Policy + AI                    |
+| **Agentic Commerce**                  | AI agents transact on behalf of shoppers & merchants (agent-to-agent)                    | AI Platform + API + Trust                     |
+| **Generative Storefronts**            | storefronts/experiences generated per-visitor from intent                                | Experience + AI + CDP                         |
+| **Commerce Knowledge Graph**          | grounded reasoning substrate for all AI                                                  | Data Platform + Knowledge Graph               |
+| **Embedded Finance**                  | native banking/BNPL/lending/cards for merchants (Stripe-grade)                           | payments/finance + compliance                 |
+| **Global Tax & Compliance Autopilot** | automatic worldwide tax/regulatory adherence                                             | Tax Engine + Policy + Data                    |
+| **Predictive Supply Chain**           | demand-sensing, auto-replenishment, supplier orchestration                               | Commerce Brain + Data                         |
+| **Spatial / Voice / AR Commerce**     | new interaction surfaces                                                                 | API + Rendering + AI                          |
+| **Sustainability Ledger**             | carbon/ESG accounting per order/product                                                  | finance + Data                                |
+| **Lumo-as-a-Platform**                | white-label the entire OS; others build their own commerce SaaS on Lumo                  | all platforms + Multi-tenant + Marketplace    |
+| **App-Platform-as-a-Product**         | merchants build custom apps on Custom Objects + Workflow + AI (Notion/Salesforce-grade)  | Custom Objects + Engines + Developer Platform |
 
 ---
 
 ## C. Competitive review — where Lumo can become objectively better
 
-Scale: ✅ leads / ◑ parity / ○ behind (as a *design intent*, not current state).
+Scale: ✅ leads / ◑ parity / ○ behind (as a _design intent_, not current state).
 
-| Capability area | Shopify+ | Adobe | commercetools | BigCommerce | SF Commerce | Medusa | Saleor | **Lumo target** |
-|---|---|---|---|---|---|---|---|---|
-| Composable / headless core | ○ | ◑ | ✅ | ○ | ◑ | ✅ | ✅ | **✅ (composable + typed DDD)** |
-| Governed AI Platform | ◑ | ◑ | ○ | ○ | ◑ | ○ | ○ | **✅ multi-provider/evaluated/metered** |
-| CDP + Audience + Journey | ○ | ◑ | ○ | ○ | ✅ | ○ | ○ | **✅ native, consent-aware** |
-| Usage-based billing + Feature Registry | ○ | ○ | ◑ | ○ | ○ | ○ | ○ | **✅ any-resource metering** |
-| Engine Kernel (rule/policy/expression) | ○ | ◑ | ◑ | ○ | ◑ | ○ | ○ | **✅ unified, explainable** |
-| Custom Objects / extensibility | ○ | ◑ | ◑ | ○ | ✅ | ○ | ◑ | **✅ hybrid (typed + dynamic)** |
-| Marketplace + Partner + Agency | ✅ | ◑ | ◑ | ◑ | ◑ | ○ | ○ | **✅ + AI-skill/agency listings** |
-| Developer Experience (emulator/SDK/portal) | ◑ | ○ | ◑ | ○ | ○ | ◑ | ✅ | **✅ local emulator + generated SDKs** |
-| Operations (incident/release/status/360) | ◑ | ◑ | ○ | ◑ | ◑ | ○ | ○ | **✅ full ops suite** |
-| Commerce breadth (B2B/CPQ/booking/auctions) | ◑ | ✅ | ✅ | ◑ | ✅ | ◑ | ◑ | **✅ product-type via ports** |
-| Multi-brand / white-label / multi-region | ◑ | ✅ | ✅ | ◑ | ✅ | ○ | ◑ | **✅ true multi-brand + residency** |
-| Trust Center / compliance posture | ◑ | ✅ | ◑ | ◑ | ✅ | ○ | ○ | **✅ public trust center** |
-| Knowledge Graph / grounded AI | ○ | ○ | ○ | ○ | ◑ | ○ | ○ | **✅ (future moat)** |
+| Capability area                             | Shopify+ | Adobe | commercetools | BigCommerce | SF Commerce | Medusa | Saleor | **Lumo target**                         |
+| ------------------------------------------- | -------- | ----- | ------------- | ----------- | ----------- | ------ | ------ | --------------------------------------- |
+| Composable / headless core                  | ○        | ◑     | ✅            | ○           | ◑           | ✅     | ✅     | **✅ (composable + typed DDD)**         |
+| Governed AI Platform                        | ◑        | ◑     | ○             | ○           | ◑           | ○      | ○      | **✅ multi-provider/evaluated/metered** |
+| CDP + Audience + Journey                    | ○        | ◑     | ○             | ○           | ✅          | ○      | ○      | **✅ native, consent-aware**            |
+| Usage-based billing + Feature Registry      | ○        | ○     | ◑             | ○           | ○           | ○      | ○      | **✅ any-resource metering**            |
+| Engine Kernel (rule/policy/expression)      | ○        | ◑     | ◑             | ○           | ◑           | ○      | ○      | **✅ unified, explainable**             |
+| Custom Objects / extensibility              | ○        | ◑     | ◑             | ○           | ✅          | ○      | ◑      | **✅ hybrid (typed + dynamic)**         |
+| Marketplace + Partner + Agency              | ✅       | ◑     | ◑             | ◑           | ◑           | ○      | ○      | **✅ + AI-skill/agency listings**       |
+| Developer Experience (emulator/SDK/portal)  | ◑        | ○     | ◑             | ○           | ○           | ◑      | ✅     | **✅ local emulator + generated SDKs**  |
+| Operations (incident/release/status/360)    | ◑        | ◑     | ○             | ◑           | ◑           | ○      | ○      | **✅ full ops suite**                   |
+| Commerce breadth (B2B/CPQ/booking/auctions) | ◑        | ✅    | ✅            | ◑           | ✅          | ◑      | ◑      | **✅ product-type via ports**           |
+| Multi-brand / white-label / multi-region    | ◑        | ✅    | ✅            | ◑           | ✅          | ○      | ◑      | **✅ true multi-brand + residency**     |
+| Trust Center / compliance posture           | ◑        | ✅    | ◑             | ◑           | ✅          | ○      | ○      | **✅ public trust center**              |
+| Knowledge Graph / grounded AI               | ○        | ○     | ○             | ○           | ◑           | ○      | ○      | **✅ (future moat)**                    |
 
-**Where Lumo wins decisively:** the *combination* of typed-DDD-composable core + unified Engine Kernel + governed AI +
+**Where Lumo wins decisively:** the _combination_ of typed-DDD-composable core + unified Engine Kernel + governed AI +
 native CDP/Brains + any-resource billing + agency/AI marketplace + developer emulator. No single competitor holds all
 of these; that intersection is Lumo's category-defining position.
 
@@ -354,9 +354,10 @@ Integration/Connector Platform (iPaaS)**. (These extend, not replace, the roadma
 
 ## E. Consolidated discovery register (attribute schema per capability)
 
-Format: *Capability — Owner — Tier — Phase — ADR — Risk — Competitive edge.* (Purpose/value/deps summarized above.)
+Format: _Capability — Owner — Tier — Phase — ADR — Risk — Competitive edge._ (Purpose/value/deps summarized above.)
 
 **Kernel/Engines (highest priority to decide early):**
+
 - Expression Engine — `@platform/expression` — Core — P8-prep — 0053 — Low — kills DSL duplication.
 - Rule Engine — `@platform/rules` — Core — P8-prep — 0053 — Med (explainability) — visual rules > Shopify Flow.
 - Policy Engine — `@platform/policy` — Core — P2 — 0053 — Med (perf) — ABAC beyond competitors.
@@ -366,10 +367,12 @@ Format: *Capability — Owner — Tier — Phase — ADR — Risk — Competitiv
 - Approval Engine — Approvals — Enterprise — P4/P8 — 0062 — Low — enterprise maker-checker.
 
 **Intelligence:**
+
 - Platform Intelligence Layer (Brains) — Intelligence — Enterprise — P6/P8 — 0054 — Med — grounded, propose-only.
 - Knowledge Graph — Knowledge Graph — Future — P6+ — 0057 — High (scope) — grounded AI moat.
 
 **Extensibility/Data:**
+
 - Metadata Platform — Metadata — Core — P1/P11 — 0030 — Low — universal custom fields.
 - Custom Objects — Custom Objects — Enterprise — P11+ — 0056 — Med — Salesforce-grade without EAV.
 - Data Platform (catalog/lineage/warehouse/CDC) — Data Platform — Core — P5 — 0038 — High — reasoning substrate.
