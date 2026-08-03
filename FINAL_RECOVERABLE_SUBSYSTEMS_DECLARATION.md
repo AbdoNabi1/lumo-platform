@@ -8,13 +8,21 @@ and the one explicit exception (`INTEGRATION_SPRINT_EXCEPTION.md`).
 
 ## Reconstructed this session
 
-| Milestone                          | Commit                | Scope                                                                   |
-| ---------------------------------- | --------------------- | ----------------------------------------------------------------------- |
-| Finance ports.ts arch fix          | `da52725`             | Pre-existing `domain-stays-pure` violation, unrelated to reconstruction |
-| K7 (partial)                       | `c24ec9b`             | 48 evidenced files, `packages/tracking` core                            |
-| Customer-360                       | `7b2b0ee` + `574cd9e` | Full 226-file context, unblocked by K7                                  |
-| Integration Sprint — service layer | `44be526`             | 11 packages, under explicit evidence exception                          |
-| E1 — Collector                     | `a95a651`             | Full 6-file app, High-confidence evidence found on re-investigation     |
+| Milestone                 | Commit                | Scope                                                                   |
+| ------------------------- | --------------------- | ----------------------------------------------------------------------- |
+| Finance ports.ts arch fix | `da52725`             | Pre-existing `domain-stays-pure` violation, unrelated to reconstruction |
+| K7 (partial)              | `c24ec9b`             | 48 evidenced files, `packages/tracking` core                            |
+| Customer-360              | `7b2b0ee` + `574cd9e` | Full 226-file context, unblocked by K7                                  |
+| E1 — Collector            | `a95a651`             | Full 6-file app, High-confidence evidence found on re-investigation     |
+
+**Investigated, evidenced, gate-verified in isolation, but NOT merged:** Integration Sprint —
+service layer (11 packages, under the explicit evidence exception in
+`INTEGRATION_SPRINT_EXCEPTION.md`). Briefly landed as `44be526`, then reverted (`bc6fba8`) by
+explicit user decision after it broke `apps/admin`'s typecheck (74/74 → 74/76) — fixing that
+narrowly cascades into the same ~40-package admin-wiring entanglement documented below, not a quick
+patch. The evidence and reconstructed code remain fully described in
+`INTEGRATION_SPRINT_SERVICE_LAYER_MILESTONE_REPORT.md` (now marked NOT MERGED) for whoever picks up
+the admin-wiring milestone next; re-attempt only together with it.
 
 ## Formally declared unrecoverable / deferred (with reasons already on record)
 
