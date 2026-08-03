@@ -608,6 +608,69 @@ describe("admin wiring (end to end)", () => {
     expect(validated.status).toBe(200);
   });
 
+  it("drives the Security (Identity & Credentials) screen through register, credential lifecycle, machine-identity governance, and resolution", async () => {
+    const admin = wire();
+
+    const registered = await admin.securityIdentity.registerPrincipal(staff, {
+      externalId: "svc-checkout-worker",
+      kind: "service_account",
+      displayName: "Checkout Worker",
+    });
+    expect(registered.status).toBe(201);
+
+    const issued = await admin.securityIdentity.issueCredential(staff, {
+      principalExternalId: "svc-checkout-worker",
+      kind: "api_key",
+      material: "super-secret-material",
+    });
+    expect(issued.status).toBe(201);
+    const credentialId = (issued.body as { id: string }).id;
+
+    const rotated = await admin.securityIdentity.rotateCredential(staff, {
+      credentialId,
+      newMaterial: "rotated-secret-material",
+    });
+    expect(rotated.status).toBe(200);
+    const rotatedCredentialId = (rotated.body as { id: string }).id;
+
+    const revoked = await admin.securityIdentity.revokeCredential(staff, {
+      credentialId: rotatedCredentialId,
+    });
+    expect(revoked.status).toBe(200);
+    expect((revoked.body as { status: string }).status).toBe("revoked");
+
+    const governed = await admin.securityIdentity.governMachineIdentity(staff, {
+      principalExternalId: "svc-checkout-worker",
+      config: { owner: "commerce-team", purpose: "checkout automation" },
+    });
+    expect(governed.status).toBe(200);
+
+    const resolvedMachine = await admin.securityIdentity.resolveMachineIdentity(staff, {
+      principalExternalId: "svc-checkout-worker",
+    });
+    expect(resolvedMachine.status).toBe(200);
+    expect((resolvedMachine.body as { owner: string }).owner).toBe("commerce-team");
+
+    const suspended = await admin.securityIdentity.suspendMachineIdentity(staff, {
+      principalExternalId: "svc-checkout-worker",
+    });
+    expect(suspended.status).toBe(200);
+    expect((suspended.body as { status: string }).status).toBe("suspended");
+
+    const transitioned = await admin.securityIdentity.transitionPrincipal(staff, {
+      externalId: "svc-checkout-worker",
+      to: "suspended",
+    });
+    expect(transitioned.status).toBe(200);
+    expect((transitioned.body as { status: string }).status).toBe("suspended");
+
+    const overview = await admin.securityIdentity.identityOverview(staff);
+    expect(overview.status).toBe(200);
+
+    const explorer = await admin.securityIdentity.machineIdentityExplorer(staff);
+    expect(explorer.status).toBe(200);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

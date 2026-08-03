@@ -164,6 +164,9 @@ importers:
       '@platform/search':
         specifier: workspace:*
         version: link:../../services/search
+      '@platform/security':
+        specifier: workspace:*
+        version: link:../../services/security
       '@platform/seo':
         specifier: workspace:*
         version: link:../../services/seo

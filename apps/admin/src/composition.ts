@@ -33,6 +33,7 @@ import { wireReporting } from "@platform/reporting";
 import { wireReturns } from "@platform/returns";
 import { wireReviews } from "@platform/reviews";
 import { wireSearch } from "@platform/search";
+import { wireSecurity } from "@platform/security";
 import { wireSeo } from "@platform/seo";
 import { wireShipping } from "@platform/shipping";
 import { wireTenancy } from "@platform/tenancy";
@@ -73,6 +74,7 @@ import { ReportingAdminController } from "./interfaces/reporting.admin-controlle
 import { ReturnsAdminController } from "./interfaces/returns.admin-controller";
 import { ReviewsAdminController } from "./interfaces/reviews.admin-controller";
 import { SearchAdminController } from "./interfaces/search.admin-controller";
+import { SecurityIdentityAdminController } from "./interfaces/security-identity.admin-controller";
 import { SeoAdminController } from "./interfaces/seo.admin-controller";
 import { ShippingAdminController } from "./interfaces/shipping.admin-controller";
 import { TenancyAdminController } from "./interfaces/tenancy.admin-controller";
@@ -148,6 +150,13 @@ export interface WiredAdmin {
   readonly reviews: ReviewsAdminController;
   /** Search screen → Search (Sprint S1 — Search's first admin-transport wiring). */
   readonly search: SearchAdminController;
+  /**
+   * Security screen (Identity & Credentials slice) → Security (Sprint S1.5.1 — Security's first
+   * admin-transport wiring). Security's ~80-method controller is split across multiple
+   * `Security*AdminController` slices, each its own S1.5.x sub-milestone, all sharing the single
+   * `wireSecurity()` composition below.
+   */
+  readonly securityIdentity: SecurityIdentityAdminController;
   /** Notifications screen → Notifications (Sprint 4.12 — Notifications' first admin-transport wiring). */
   readonly notifications: NotificationsAdminController;
   /** Finance screen → Finance (ADR-0024). */
@@ -244,6 +253,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const returns = wireReturns(deps);
   const reviews = wireReviews(deps);
   const search = wireSearch(deps);
+  const security = wireSecurity(deps);
   const notifications = wireNotifications(deps);
   const content = wireContent(deps);
   const coupons = wireCoupons(deps);
@@ -284,6 +294,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     returns,
     reviews,
     search,
+    security,
     notifications,
     content,
     coupons,
@@ -337,6 +348,10 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     returns: new ReturnsAdminController({ returns: returns.returns, guard }),
     reviews: new ReviewsAdminController({ reviews: reviews.reviews, guard }),
     search: new SearchAdminController({ search: search.search, guard }),
+    securityIdentity: new SecurityIdentityAdminController({
+      security: security.security,
+      guard,
+    }),
     notifications: new NotificationsAdminController({
       notifications: notifications.notifications,
       guard,
