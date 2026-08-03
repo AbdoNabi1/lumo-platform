@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@platform/automation": "workspace:*",
     "@platform/cart": "workspace:*",
     "@platform/catalog": "workspace:*",
     "@platform/checkout": "workspace:*",

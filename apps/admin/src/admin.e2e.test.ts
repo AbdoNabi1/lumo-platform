@@ -253,6 +253,39 @@ describe("admin wiring (end to end)", () => {
     expect(regenerated.status).toBe(200);
   });
 
+  it("drives the Automation screen through create, advance, and trigger (idempotent replay)", async () => {
+    const admin = wire();
+
+    const created = await admin.automation.create(staff, {
+      name: "Send welcome email",
+      triggerType: "event",
+      eventType: "customer.created",
+      actions: [{ actionType: "send_email", params: { template: "welcome" } }],
+    });
+    expect(created.status).toBe(201);
+    const workflowId = (created.body as { workflowId: string }).workflowId;
+
+    const activated = await admin.automation.advance(staff, {
+      workflowId,
+      toStatus: "active",
+    });
+    expect(activated.status).toBe(200);
+
+    const triggered = await admin.automation.trigger(staff, {
+      workflowId,
+      triggerId: "trigger-1",
+    });
+    expect(triggered.status).toBe(200);
+    expect((triggered.body as { duplicate: boolean }).duplicate).toBe(false);
+
+    const replayed = await admin.automation.trigger(staff, {
+      workflowId,
+      triggerId: "trigger-1",
+    });
+    expect(replayed.status).toBe(200);
+    expect((replayed.body as { duplicate: boolean }).duplicate).toBe(true);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

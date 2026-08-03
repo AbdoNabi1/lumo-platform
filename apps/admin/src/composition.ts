@@ -1,3 +1,4 @@
+import { wireAutomation } from "@platform/automation";
 import { wireCart } from "@platform/cart";
 import { wireCatalog, type CategoryController, type ProductController } from "@platform/catalog";
 import { wireCheckout } from "@platform/checkout";
@@ -33,6 +34,7 @@ import { AllowAllAccessControl } from "./infrastructure/allow-all-access-control
 import { InMemoryAuditTrail } from "./infrastructure/in-memory-audit-trail";
 import { AccessAdminController } from "./interfaces/access.admin-controller";
 import { AdminGuard } from "./interfaces/admin-guard";
+import { AutomationAdminController } from "./interfaces/automation.admin-controller";
 import { CartAdminController } from "./interfaces/cart.admin-controller";
 import { CheckoutAdminController } from "./interfaces/checkout.admin-controller";
 import { ComponentsAdminController } from "./interfaces/components.admin-controller";
@@ -106,6 +108,8 @@ export interface WiredAdmin {
   readonly customers: CustomersAdminController;
   /** Users/Organizations/Memberships screens → Identity's Access slice (Sprint 4.1). */
   readonly access: AccessAdminController;
+  /** Automation screen → Automation (Sprint S1 — Automation's first admin-transport wiring). */
+  readonly automation: AutomationAdminController;
   /** Discounts + Coupons screens → Pricing. */
   readonly pricing: PricingAdminController;
   /** Cart screen → Cart (Sprint 4.5 — Cart's first admin-transport wiring). */
@@ -195,6 +199,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const identity = wireIdentity(deps);
   const pricing = wirePricing(deps);
   const finance = wireFinance({ ...deps, postingAccounts: DEFAULT_FINANCE_POSTING_ACCOUNTS });
+  const automation = wireAutomation(deps);
   const cart = wireCart(deps);
   const checkout = wireCheckout(deps);
   const payments = wirePayments(deps);
@@ -228,6 +233,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     identity,
     pricing,
     finance,
+    automation,
     cart,
     checkout,
     payments,
@@ -266,6 +272,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     orders: new OrdersAdminController({ orders: orders.orders, guard }),
     customers: new CustomersAdminController({ customers: identity.customers, guard }),
     access: new AccessAdminController({ access: identity.access, guard }),
+    automation: new AutomationAdminController({ automation: automation.automation, guard }),
     pricing: new PricingAdminController({
       prices: pricing.prices,
       priceLists: pricing.priceLists,
