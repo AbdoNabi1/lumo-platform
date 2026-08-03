@@ -989,6 +989,93 @@ describe("admin wiring (end to end)", () => {
     expect(secretExplorer.status).toBe(200);
   });
 
+  it("drives the Security (Security Operations) screen through incident lifecycle, threat check, audit-chain, and compliance", async () => {
+    const admin = wire();
+
+    const opened = await admin.securityOperations.openIncident(staff, {
+      title: "Suspicious login pattern",
+      severity: "high",
+      category: "account_takeover",
+      reference: "INC-TEST-1",
+    });
+    expect(opened.status).toBe(201);
+
+    const triaged = await admin.securityOperations.triageIncident(staff, {
+      reference: "INC-TEST-1",
+      assignee: "staff-1",
+      note: "Investigating",
+    });
+    expect(triaged.status).toBe(200);
+    expect((triaged.body as { status: string }).status).toBe("triaged");
+
+    const mitigated = await admin.securityOperations.mitigateIncident(staff, {
+      reference: "INC-TEST-1",
+      note: "Blocked offending IPs",
+    });
+    expect(mitigated.status).toBe(200);
+
+    const evidenceAdded = await admin.securityOperations.addIncidentEvidence(staff, {
+      reference: "INC-TEST-1",
+      kind: "audit_record",
+      ref: "audit-1",
+    });
+    expect(evidenceAdded.status).toBe(200);
+    expect((evidenceAdded.body as { evidenceCount: number }).evidenceCount).toBe(1);
+
+    const resolved = await admin.securityOperations.resolveIncident(staff, {
+      reference: "INC-TEST-1",
+      resolution: "Accounts secured, no data loss",
+    });
+    expect(resolved.status).toBe(200);
+
+    const closed = await admin.securityOperations.closeIncident(staff, {
+      reference: "INC-TEST-1",
+      note: "Post-mortem complete",
+    });
+    expect(closed.status).toBe(200);
+    expect((closed.body as { status: string }).status).toBe("closed");
+
+    const threatChecked = await admin.securityOperations.checkThreatIndicator(staff, {
+      indicator: "203.0.113.1",
+    });
+    expect(threatChecked.status).toBe(200);
+
+    const auditVerified = await admin.securityOperations.verifyAuditChain(staff, {
+      tenantRef: null,
+    });
+    expect(auditVerified.status).toBe(200);
+    expect((auditVerified.body as { valid: boolean }).valid).toBe(true);
+
+    const complianceEvaluated = await admin.securityOperations.evaluateCompliance(staff, {
+      framework: "soc2",
+    });
+    expect(complianceEvaluated.status).toBe(200);
+    expect((complianceEvaluated.body as { framework: string }).framework).toBe("soc2");
+
+    const ruleRegistered = await admin.securityOperations.registerComplianceRule(staff, {
+      id: "custom-control-1",
+      framework: "soc2",
+      description: "Custom control",
+      severity: "medium",
+    });
+    expect(ruleRegistered.status).toBe(201);
+
+    const incidentExplorer = await admin.securityOperations.incidentExplorer(staff);
+    expect(incidentExplorer.status).toBe(200);
+
+    const auditExplorer = await admin.securityOperations.auditExplorer(staff);
+    expect(auditExplorer.status).toBe(200);
+
+    const dashboard = await admin.securityOperations.securityDashboard(staff);
+    expect(dashboard.status).toBe(200);
+
+    const trustCenter = await admin.securityOperations.trustCenter(staff);
+    expect(trustCenter.status).toBe(200);
+
+    const analytics = await admin.securityOperations.securityAnalytics(staff);
+    expect(analytics.status).toBe(200);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),
