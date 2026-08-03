@@ -33,3 +33,13 @@ export interface ShippingPort {
 export interface NotificationPort {
   notify(customerRef: string, orderNumber: string, status: string): Promise<void>;
 }
+
+/**
+ * Verifies a captured payment exists for this order/reference with Payments — reference-only,
+ * Orders never queries Payments' own store directly. Gates the admin backoffice `markOrderPaid`
+ * action (the ONE caller-asserted path — the event-driven `PaymentCapturedConsumer` path is
+ * already trustworthy by construction, since the event itself is the captured-payment evidence).
+ */
+export interface PaymentVerificationPort {
+  hasCapturedPayment(orderId: string, paymentRef: string): Promise<boolean>;
+}

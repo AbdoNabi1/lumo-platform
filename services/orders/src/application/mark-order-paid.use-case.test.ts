@@ -8,6 +8,7 @@ import { InMemoryOrderRepository } from "../infrastructure/in-memory-order-repos
 import { InMemoryUnitOfWork } from "../infrastructure/in-memory-unit-of-work";
 import { OrderEventTranslator } from "../infrastructure/order-event-translator";
 import type { PaymentTruthShadowObservation, PaymentTruthShadowPort } from "./payment-truth-shadow";
+import type { PaymentVerificationPort } from "./ports";
 
 const clock: Clock = { now: () => new Date("2026-07-05T00:00:00.000Z") };
 
@@ -16,7 +17,7 @@ function sequentialIds(): IdGenerator {
   return { generate: () => `id-${(n += 1)}` };
 }
 
-function wire(shadow?: PaymentTruthShadowPort) {
+function wire(shadow?: PaymentTruthShadowPort, paymentVerification?: PaymentVerificationPort) {
   const idGenerator = sequentialIds();
   const outbox = new OutboxWriter({
     store: new InMemoryOutboxStore(),
@@ -28,7 +29,14 @@ function wire(shadow?: PaymentTruthShadowPort) {
   const orders = new InMemoryOrderRepository({ outbox, context: rootEventContext(idGenerator) });
   const unitOfWork = new InMemoryUnitOfWork();
   const placeOrder = new PlaceOrder({ orders, unitOfWork, idGenerator, clock });
-  const markOrderPaid = new MarkOrderPaid({ orders, unitOfWork, idGenerator, clock, shadow });
+  const markOrderPaid = new MarkOrderPaid({
+    orders,
+    unitOfWork,
+    idGenerator,
+    clock,
+    shadow,
+    paymentVerification,
+  });
   return { placeOrder, markOrderPaid };
 }
 
@@ -78,5 +86,57 @@ describe("MarkOrderPaid (Sprint A1 — Payment Truth Foundation)", () => {
 
     expect(result.ok).toBe(false);
     expect(observations).toHaveLength(0);
+  });
+
+  it("succeeds without a payment-verification port wired (default, no behavior change)", async () => {
+    const { placeOrder, markOrderPaid } = wire();
+    const orderId = await placeAnOrder(placeOrder);
+
+    const result = await markOrderPaid.execute({ orderId, paymentRef: "payment-1" });
+
+    expect(result.ok).toBe(true);
+  });
+
+  it("succeeds when the payment-verification port confirms a captured payment", async () => {
+    const paymentVerification: PaymentVerificationPort = { hasCapturedPayment: async () => true };
+    const { placeOrder, markOrderPaid } = wire(undefined, paymentVerification);
+    const orderId = await placeAnOrder(placeOrder);
+
+    const result = await markOrderPaid.execute({ orderId, paymentRef: "payment-1" });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.status).toBe("paid");
+  });
+
+  it("rejects with a validation error when the payment-verification port cannot confirm it, before touching the order", async () => {
+    const observations: PaymentTruthShadowObservation[] = [];
+    const shadow: PaymentTruthShadowPort = { observe: (o) => observations.push(o) };
+    const paymentVerification: PaymentVerificationPort = { hasCapturedPayment: async () => false };
+    const { placeOrder, markOrderPaid } = wire(shadow, paymentVerification);
+    const orderId = await placeAnOrder(placeOrder);
+
+    const result = await markOrderPaid.execute({ orderId, paymentRef: "fake-ref" });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("VALIDATION");
+    // Rejected before completePayment ever ran — the shadow port (which only observes successful
+    // completions) was never called either, confirming the order itself was never touched.
+    expect(observations).toHaveLength(0);
+  });
+
+  it("passes both orderId and paymentRef to the payment-verification port", async () => {
+    const seen: { orderId: string; paymentRef: string }[] = [];
+    const paymentVerification: PaymentVerificationPort = {
+      hasCapturedPayment: async (orderId, paymentRef) => {
+        seen.push({ orderId, paymentRef });
+        return true;
+      },
+    };
+    const { placeOrder, markOrderPaid } = wire(undefined, paymentVerification);
+    const orderId = await placeAnOrder(placeOrder);
+
+    await markOrderPaid.execute({ orderId, paymentRef: "payment-xyz" });
+
+    expect(seen).toEqual([{ orderId, paymentRef: "payment-xyz" }]);
   });
 });

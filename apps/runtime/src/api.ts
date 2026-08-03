@@ -1,7 +1,11 @@
 import { createAdminHttpApi } from "@platform/admin";
 import { logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
-import { buildRuntimeCore, type RuntimeCore } from "./composition";
+import {
+  buildRuntimeCore,
+  PrismaPaymentVerificationAdapter,
+  type RuntimeCore,
+} from "./composition";
 
 /**
  * API entrypoint (Sprint 2.9): the admin surface behind the full production pipeline —
@@ -15,6 +19,12 @@ import { buildRuntimeCore, type RuntimeCore } from "./composition";
  * Security, Customer 360 — confirmed by direct code read, not assumed) runs Prisma-backed here
  * instead of in-memory. The other 35 wired contexts have no Prisma branch of their own yet and
  * stay in-memory — this does not add one for them, only threads through what already exists.
+ *
+ * Purchase Saga (Sprint A1 Task 5): also passes a real `paymentVerification` adapter, so the
+ * admin backoffice `markOrderPaid` action is gated against an actually-captured payment instead
+ * of accepting any non-empty string. The event-driven `PaymentCapturedConsumer` path (in
+ * `worker.ts`) is untouched — it builds its own separate `MarkOrderPaid` instance and was already
+ * trustworthy by construction.
  */
 export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promise<void> {
   const runtime = core ?? buildRuntimeCore(config);
@@ -30,6 +40,10 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
     health: runtime.health,
     prisma: runtime.prisma,
     tenantId: runtime.config.TENANT_DEFAULT_ID,
+    paymentVerification: new PrismaPaymentVerificationAdapter(
+      runtime.prisma,
+      runtime.config.TENANT_DEFAULT_ID,
+    ),
   });
   await app.listen({ port: config.PORT, host: "0.0.0.0" });
   logger.info("api listening", { port: config.PORT, env: config.APP_ENV });

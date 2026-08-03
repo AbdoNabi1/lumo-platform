@@ -26,6 +26,7 @@ import {
   PaymentCapturedConsumer,
   PrismaOrderRepository,
   type PaymentCapturedPayload,
+  type PaymentVerificationPort,
 } from "@platform/orders";
 import {
   createRedis,
@@ -142,6 +143,31 @@ export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
     distributedLock: new RedisDistributedLock(redis.client),
     health,
   };
+}
+
+/**
+ * Real `PaymentVerificationPort` (Sprint A1 Task 5, G-39-adjacent): checks the `payment_intents`
+ * table directly — the same schema/read-model `PrismaPaymentIntentRepository` writes to (reused,
+ * not duplicated) — for a `captured` intent matching both the caller-supplied id and order.
+ * Read-only, tenant-scoped; never imports `@platform/payments` (Orders/Payments stay decoupled at
+ * the code level, same convention as every other cross-context port in this codebase).
+ */
+export class PrismaPaymentVerificationAdapter implements PaymentVerificationPort {
+  private readonly prisma: RuntimeCore["prisma"];
+  private readonly tenantId: string;
+
+  constructor(prisma: RuntimeCore["prisma"], tenantId: string) {
+    this.prisma = prisma;
+    this.tenantId = tenantId;
+  }
+
+  async hasCapturedPayment(orderId: string, paymentRef: string): Promise<boolean> {
+    const row = await this.prisma.paymentIntent.findFirst({
+      where: { id: paymentRef, orderRef: orderId, tenantId: this.tenantId, status: "captured" },
+      select: { id: true },
+    });
+    return row !== null;
+  }
 }
 
 /**

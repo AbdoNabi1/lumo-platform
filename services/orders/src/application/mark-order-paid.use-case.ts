@@ -3,9 +3,10 @@ import type { Clock, IdGenerator } from "@platform/contracts";
 import { Guard, isDomainError } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
-import { type DomainError, NotFoundError } from "@platform/utils";
+import { type DomainError, NotFoundError, ValidationError } from "@platform/utils";
 import type { OrderRepository } from "../domain/order-repository";
 import type { PaymentTruthShadowPort } from "./payment-truth-shadow";
+import type { PaymentVerificationPort } from "./ports";
 
 export interface MarkOrderPaidInput {
   readonly orderId: string;
@@ -24,6 +25,14 @@ export interface MarkOrderPaidDeps {
   readonly clock: Clock;
   /** Shadow-mode prep only (Sprint A1 Task 4) — optional, unwired by default, no behavior change. */
   readonly shadow?: PaymentTruthShadowPort;
+  /**
+   * Gates a caller-asserted `paymentRef` against Payments before it can complete an order
+   * (Sprint A1 Task 5 — closes the remaining "no bare non-empty-string check" gap). Optional: when
+   * unwired, behavior is unchanged from before this field existed (matches every other in-memory
+   * default in this codebase — `InMemoryShippingAdapter.verifyReturnShipment` etc. — which is
+   * exactly what the default `InMemoryPaymentVerificationAdapter` does).
+   */
+  readonly paymentVerification?: PaymentVerificationPort;
 }
 
 /**
@@ -47,6 +56,20 @@ export class MarkOrderPaid implements UseCase<
   async execute(input: MarkOrderPaidInput): Promise<Result<MarkOrderPaidOutput, DomainError>> {
     const paymentRef = Guard.againstEmpty(input.paymentRef, "paymentRef");
     if (!paymentRef.ok) return err(paymentRef.error);
+
+    if (this.deps.paymentVerification !== undefined) {
+      const verified = await this.deps.paymentVerification.hasCapturedPayment(
+        input.orderId,
+        input.paymentRef,
+      );
+      if (!verified) {
+        return err(
+          new ValidationError("No captured payment found for this reference on this order", [
+            { field: "paymentRef", message: "could not be verified against Payments" },
+          ]),
+        );
+      }
+    }
 
     return this.deps.unitOfWork.run<Result<MarkOrderPaidOutput, DomainError>>(async (tx) => {
       const order = await this.deps.orders.findById(input.orderId, tx);

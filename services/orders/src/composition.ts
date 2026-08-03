@@ -19,11 +19,13 @@ import {
 } from "./application/order-lifecycle.use-cases";
 import { PlaceOrder } from "./application/place-order.use-case";
 import { RefundOrder } from "./application/refund-order.use-case";
+import type { PaymentVerificationPort } from "./application/ports";
 import { InMemoryOrderRepository } from "./infrastructure/in-memory-order-repository";
 import {
   InMemoryInventoryAdapter,
   InMemoryNotificationAdapter,
   InMemoryPaymentAdapter,
+  InMemoryPaymentVerificationAdapter,
   InMemoryShippingAdapter,
 } from "./infrastructure/in-memory-port-adapters";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
@@ -37,6 +39,13 @@ export interface OrdersWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Gates the admin backoffice `markOrderPaid` action against Payments (Sprint A1 Task 5).
+   * Defaults to `InMemoryPaymentVerificationAdapter` (always verifies — no behavior change for
+   * existing callers); production composition (`apps/runtime`) supplies a real, Prisma-backed
+   * check.
+   */
+  readonly paymentVerification?: PaymentVerificationPort;
 }
 
 export interface WiredOrders {
@@ -68,6 +77,7 @@ export function wireOrders(deps: OrdersWiringDeps): WiredOrders {
   const inventoryPort = new InMemoryInventoryAdapter();
   const shippingPort = new InMemoryShippingAdapter();
   const notifications = new InMemoryNotificationAdapter();
+  const paymentVerification = deps.paymentVerification ?? new InMemoryPaymentVerificationAdapter();
 
   const controller = new OrderController({
     placeOrder: new PlaceOrder({
@@ -81,6 +91,7 @@ export function wireOrders(deps: OrdersWiringDeps): WiredOrders {
       unitOfWork,
       idGenerator: deps.idGenerator,
       clock: deps.clock,
+      paymentVerification,
     }),
     refundOrder: new RefundOrder({
       orders,

@@ -4,6 +4,7 @@ import type {
   NotificationPort,
   PaymentCaptureResult,
   PaymentPort,
+  PaymentVerificationPort,
   ShipmentResult,
   ShippingPort,
 } from "../application/ports";
@@ -43,5 +44,12 @@ export class InMemoryShippingAdapter implements ShippingPort {
 export class InMemoryNotificationAdapter implements NotificationPort {
   async notify(): Promise<void> {
     // Offline stub: no-op. Production swaps this for the Notifications adapter.
+  }
+}
+
+/** Offline stub: always verifies (same "no-op passthrough" convention as `InMemoryShippingAdapter.verifyReturnShipment`). Production swaps this for a real Payments-backed check. */
+export class InMemoryPaymentVerificationAdapter implements PaymentVerificationPort {
+  async hasCapturedPayment(): Promise<boolean> {
+    return true;
   }
 }

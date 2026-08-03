@@ -24,7 +24,7 @@ import { wireLocalization } from "@platform/localization";
 import { wireLoyalty } from "@platform/loyalty";
 import { wireMediaLibrary } from "@platform/media";
 import { wireNotifications } from "@platform/notifications";
-import { wireOrders } from "@platform/orders";
+import { wireOrders, type PaymentVerificationPort } from "@platform/orders";
 import { wirePages } from "@platform/pages";
 import { wirePayments } from "@platform/payments";
 import { wirePlatformConsole } from "@platform/platform-console";
@@ -132,6 +132,12 @@ export interface AdminWiringDeps {
   readonly prisma?: Database;
   /** Required alongside `prisma` (ADR-0008) by every context that reads it. */
   readonly tenantId?: string;
+  /**
+   * Gates Orders' admin backoffice `markOrderPaid` action against Payments (Sprint A1 Task 5).
+   * Passed straight through to `wireOrders(deps)` below; defaults to Orders' own always-verify
+   * in-memory stub when absent — no behavior change for existing callers/tests.
+   */
+  readonly paymentVerification?: PaymentVerificationPort;
 }
 
 export interface WiredAdmin {

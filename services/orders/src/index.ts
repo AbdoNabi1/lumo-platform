@@ -25,4 +25,5 @@ export {
   type PaymentTruthShadowObservation,
   type PaymentTruthShadowPort,
 } from "./application/payment-truth-shadow";
+export type { PaymentVerificationPort } from "./application/ports";
 export { ORDERS_PUBLISHED_EVENTS } from "./infrastructure/order-event-translator";
