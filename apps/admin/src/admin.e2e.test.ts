@@ -216,6 +216,43 @@ describe("admin wiring (end to end)", () => {
     expect(recorded.status).toBe(200);
   });
 
+  it("drives the Recommendations screen through create, advance, generate, and regenerate", async () => {
+    const admin = wire();
+
+    const created = await admin.recommendations.create(staff, {
+      name: "Frequently bought together",
+      strategy: "frequently_bought_together",
+    });
+    expect(created.status).toBe(201);
+    const modelId = (created.body as { modelId: string }).modelId;
+
+    const training = await admin.recommendations.advance(staff, {
+      modelId,
+      toStatus: "training",
+    });
+    expect(training.status).toBe(200);
+
+    const activated = await admin.recommendations.advance(staff, {
+      modelId,
+      toStatus: "active",
+    });
+    expect(activated.status).toBe(200);
+
+    const generated = await admin.recommendations.generate(staff, {
+      modelId,
+      interactionId: "interaction-1",
+      anchorRef: "product-1",
+    });
+    expect(generated.status).toBe(200);
+    expect((generated.body as { setCount: number }).setCount).toBe(1);
+
+    const regenerated = await admin.recommendations.regenerate(staff, {
+      modelId,
+      anchorRef: "product-1",
+    });
+    expect(regenerated.status).toBe(200);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

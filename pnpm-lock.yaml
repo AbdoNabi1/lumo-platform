@@ -134,6 +134,9 @@ importers:
       '@platform/promotions':
         specifier: workspace:*
         version: link:../../services/promotions
+      '@platform/recommendations':
+        specifier: workspace:*
+        version: link:../../services/recommendations
       '@platform/returns':
         specifier: workspace:*
         version: link:../../services/returns
