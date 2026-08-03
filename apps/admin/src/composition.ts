@@ -31,6 +31,7 @@ import { wireRecommendations } from "@platform/recommendations";
 import { wireReporting } from "@platform/reporting";
 import { wireReturns } from "@platform/returns";
 import { wireReviews } from "@platform/reviews";
+import { wireSearch } from "@platform/search";
 import { wireSeo } from "@platform/seo";
 import { wireShipping } from "@platform/shipping";
 import { wireTenancy } from "@platform/tenancy";
@@ -69,6 +70,7 @@ import { RecommendationsAdminController } from "./interfaces/recommendations.adm
 import { ReportingAdminController } from "./interfaces/reporting.admin-controller";
 import { ReturnsAdminController } from "./interfaces/returns.admin-controller";
 import { ReviewsAdminController } from "./interfaces/reviews.admin-controller";
+import { SearchAdminController } from "./interfaces/search.admin-controller";
 import { SeoAdminController } from "./interfaces/seo.admin-controller";
 import { ShippingAdminController } from "./interfaces/shipping.admin-controller";
 import { TenancyAdminController } from "./interfaces/tenancy.admin-controller";
@@ -142,6 +144,8 @@ export interface WiredAdmin {
   readonly returns: ReturnsAdminController;
   /** Reviews screen → Reviews (Sprint S1 — Reviews' first admin-transport wiring). */
   readonly reviews: ReviewsAdminController;
+  /** Search screen → Search (Sprint S1 — Search's first admin-transport wiring). */
+  readonly search: SearchAdminController;
   /** Notifications screen → Notifications (Sprint 4.12 — Notifications' first admin-transport wiring). */
   readonly notifications: NotificationsAdminController;
   /** Finance screen → Finance (ADR-0024). */
@@ -235,6 +239,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const reporting = wireReporting(deps);
   const returns = wireReturns(deps);
   const reviews = wireReviews(deps);
+  const search = wireSearch(deps);
   const notifications = wireNotifications(deps);
   const content = wireContent(deps);
   const coupons = wireCoupons(deps);
@@ -273,6 +278,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     reporting,
     returns,
     reviews,
+    search,
     notifications,
     content,
     coupons,
@@ -324,6 +330,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     shipping: new ShippingAdminController({ shipping: shipping.shipping, guard }),
     returns: new ReturnsAdminController({ returns: returns.returns, guard }),
     reviews: new ReviewsAdminController({ reviews: reviews.reviews, guard }),
+    search: new SearchAdminController({ search: search.search, guard }),
     notifications: new NotificationsAdminController({
       notifications: notifications.notifications,
       guard,

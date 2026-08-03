@@ -500,6 +500,47 @@ describe("admin wiring (end to end)", () => {
     expect(missing.status).toBe(404);
   });
 
+  it("drives the Search screen through create, upsert/delete document, synonyms, suggestion, log-query, and advance", async () => {
+    const admin = wire();
+
+    const created = await admin.search.create(staff, { name: "products" });
+    expect(created.status).toBe(201);
+    const indexId = (created.body as { indexId: string }).indexId;
+
+    const upserted = await admin.search.upsertDocument(staff, {
+      indexId,
+      productRef: "product-1",
+      title: "Toy Wagon",
+      categoryRefs: ["toys"],
+    });
+    expect(upserted.status).toBe(200);
+    expect((upserted.body as { documentCount: number }).documentCount).toBe(1);
+
+    const synonymAdded = await admin.search.addSynonym(staff, {
+      indexId,
+      term: "wagon",
+      synonyms: ["cart"],
+    });
+    expect(synonymAdded.status).toBe(200);
+
+    const synonymRemoved = await admin.search.removeSynonym(staff, { indexId, term: "wagon" });
+    expect(synonymRemoved.status).toBe(200);
+
+    const suggested = await admin.search.addSuggestion(staff, { indexId, term: "wagon" });
+    expect(suggested.status).toBe(200);
+
+    const logged = await admin.search.logQuery(staff, { indexId, term: "wagon" });
+    expect(logged.status).toBe(200);
+
+    const deleted = await admin.search.deleteDocument(staff, { indexId, productRef: "product-1" });
+    expect(deleted.status).toBe(200);
+    expect((deleted.body as { documentCount: number }).documentCount).toBe(0);
+
+    const disabled = await admin.search.advance(staff, { indexId, toStatus: "disabled" });
+    expect(disabled.status).toBe(200);
+    expect((disabled.body as { status: string }).status).toBe("disabled");
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

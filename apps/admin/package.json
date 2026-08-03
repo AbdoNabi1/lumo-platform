@@ -49,6 +49,7 @@
     "@platform/reporting": "workspace:*",
     "@platform/returns": "workspace:*",
     "@platform/reviews": "workspace:*",
+    "@platform/search": "workspace:*",
     "@platform/seo": "workspace:*",
     "@platform/shipping": "workspace:*",
     "@platform/tenancy": "workspace:*",

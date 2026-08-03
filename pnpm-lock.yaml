@@ -158,6 +158,9 @@ importers:
       '@platform/reviews':
         specifier: workspace:*
         version: link:../../services/reviews
+      '@platform/search':
+        specifier: workspace:*
+        version: link:../../services/search
       '@platform/seo':
         specifier: workspace:*
         version: link:../../services/seo
