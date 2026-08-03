@@ -86,6 +86,9 @@ importers:
       '@platform/customer-360':
         specifier: workspace:*
         version: link:../../services/customer-360
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@platform/domain-events':
         specifier: workspace:*
         version: link:../../packages/domain-events

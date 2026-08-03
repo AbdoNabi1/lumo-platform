@@ -10,10 +10,11 @@ import { buildRuntimeCore, type RuntimeCore } from "./composition";
  * joins this process when the first internal caller (saga activities via api-clients, G-18)
  * exists — binding a port with zero callers would be decoration, not composition.
  *
- * KNOWN GAP (G-39): `createAdminHttpApi` still composes the Phase-1 IN-MEMORY context slices —
- * the per-context production wiring (Prisma-backed `wireOrders` etc.) is the next composition
- * seam. The transport/auth/redis wiring here is final; the persistence wiring inside the facade
- * is not. Recorded in the gap register — not hidden.
+ * G-39 (Runtime, partial close): `createAdminHttpApi` now passes `prisma`/`tenantId` through, so
+ * every wired context with its own Prisma composition branch (Finance, Feature Registry,
+ * Security, Customer 360 — confirmed by direct code read, not assumed) runs Prisma-backed here
+ * instead of in-memory. The other 35 wired contexts have no Prisma branch of their own yet and
+ * stay in-memory — this does not add one for them, only threads through what already exists.
  */
 export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promise<void> {
   const runtime = core ?? buildRuntimeCore(config);
@@ -27,6 +28,8 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
     idempotencyKeys: runtime.idempotencyKeys,
     responseCache: runtime.redis.cache,
     health: runtime.health,
+    prisma: runtime.prisma,
+    tenantId: runtime.config.TENANT_DEFAULT_ID,
   });
   await app.listen({ port: config.PORT, host: "0.0.0.0" });
   logger.info("api listening", { port: config.PORT, env: config.APP_ENV });

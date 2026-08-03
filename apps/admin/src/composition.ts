@@ -8,6 +8,7 @@ import { wireContent } from "@platform/content";
 import type { AccessControl, AuditTrail, Clock, IdGenerator } from "@platform/contracts";
 import { wireCoupons } from "@platform/coupons";
 import { wireCustomer360 } from "@platform/customer-360";
+import type { Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import { wireExperience } from "@platform/experience";
 import { wireExperimentation } from "@platform/experimentation";
@@ -120,6 +121,17 @@ export interface AdminWiringDeps {
    * trail; the production adapter appends `audit.entry.recorded` through the outbox.
    */
   readonly auditTrail?: AuditTrail;
+  /**
+   * Production persistence (G-39). Present ⇒ every wired context that supports a Prisma slice
+   * (today: Finance, Feature Registry, Security, Customer 360 — each via their own `prisma?`/
+   * `tenantId?`-presence composition branch) receives it, since `deps` is passed straight through
+   * to every `wireX(deps)` call below; absent ⇒ every context stays in-memory, unchanged from
+   * before this field existed. The other 35 wired contexts have no Prisma composition branch of
+   * their own yet and are unaffected either way — this does not add one for them.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) by every context that reads it. */
+  readonly tenantId?: string;
 }
 
 export interface WiredAdmin {
