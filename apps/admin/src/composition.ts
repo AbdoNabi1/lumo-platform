@@ -22,6 +22,7 @@ import { wirePages } from "@platform/pages";
 import { wirePayments } from "@platform/payments";
 import { wirePlatformConsole } from "@platform/platform-console";
 import { wirePricing, type PriceController } from "@platform/pricing";
+import { wirePromotions } from "@platform/promotions";
 import { wireReturns } from "@platform/returns";
 import { wireSeo } from "@platform/seo";
 import { wireShipping } from "@platform/shipping";
@@ -52,6 +53,7 @@ import { PaymentsAdminController } from "./interfaces/payments.admin-controller"
 import { PlatformConsoleAdminController } from "./interfaces/platform-console.admin-controller";
 import { PricingAdminController } from "./interfaces/pricing.admin-controller";
 import { ProductsAdminController } from "./interfaces/products.admin-controller";
+import { PromotionsAdminController } from "./interfaces/promotions.admin-controller";
 import { ReturnsAdminController } from "./interfaces/returns.admin-controller";
 import { SeoAdminController } from "./interfaces/seo.admin-controller";
 import { ShippingAdminController } from "./interfaces/shipping.admin-controller";
@@ -126,6 +128,8 @@ export interface WiredAdmin {
   readonly coupons: CouponsAdminController;
   /** Experiments screen → Experimentation (Sprint S1 — Experimentation's first admin-transport wiring). */
   readonly experimentation: ExperimentationAdminController;
+  /** Promotions screen → Promotions (Sprint S1 — Promotions' first admin-transport wiring). */
+  readonly promotions: PromotionsAdminController;
   /** Localization screen → Localization (Sprint 5.4 — Localization's first admin-transport wiring). */
   readonly localization: LocalizationAdminController;
   /** SEO screen → SEO (Sprint 5.4 — SEO's first admin-transport wiring). */
@@ -192,6 +196,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
   const payments = wirePayments(deps);
   const fulfillment = wireFulfillment(deps);
   const shipping = wireShipping(deps);
+  const promotions = wirePromotions(deps);
   const returns = wireReturns(deps);
   const notifications = wireNotifications(deps);
   const content = wireContent(deps);
@@ -223,6 +228,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     payments,
     fulfillment,
     shipping,
+    promotions,
     returns,
     notifications,
     content,
@@ -280,6 +286,7 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
       experimentation: experimentation.experimentation,
       guard,
     }),
+    promotions: new PromotionsAdminController({ promotions: promotions.promotions, guard }),
     localization: new LocalizationAdminController({
       localization: localization.localization,
       guard,

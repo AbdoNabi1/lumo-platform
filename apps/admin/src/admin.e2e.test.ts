@@ -176,6 +176,46 @@ describe("admin wiring (end to end)", () => {
     expect((winner.body as { status: string }).status).toBe("completed");
   });
 
+  it("drives the Promotions screen through create, evaluate, advance, and record-usage", async () => {
+    const admin = wire();
+
+    const created = await admin.promotions.create(staff, {
+      name: "10% off carts over $50",
+      ruleType: "automatic",
+      scope: "cart",
+      targetRefs: [],
+      minimumSubtotalAmountMinor: 5000,
+      rewardType: "percentage",
+      rewardValue: 10,
+      stackable: false,
+      priority: 1,
+      startsAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+    expect(created.status).toBe(201);
+    const promotionId = (created.body as { promotionId: string }).promotionId;
+
+    const activated = await admin.promotions.advance(staff, {
+      promotionId,
+      toStatus: "active",
+    });
+    expect(activated.status).toBe(200);
+
+    const evaluated = await admin.promotions.evaluate(staff, {
+      cart: {
+        lines: [{ productRef: "p1", categoryRefs: [], quantity: 1, unitPriceAmountMinor: 6000 }],
+        subtotalAmountMinor: 6000,
+      },
+      customerRef: "customer-1",
+    });
+    expect(evaluated.status).toBe(200);
+    expect((evaluated.body as { determinations: readonly unknown[] }).determinations.length).toBe(
+      1,
+    );
+
+    const recorded = await admin.promotions.recordUsage(staff, { promotionId });
+    expect(recorded.status).toBe(200);
+  });
+
   it("denies an action with 403 when the access control refuses the permission", async () => {
     const admin = wireAdmin({
       serializer: new InMemoryEventSerializer(),

@@ -40,6 +40,7 @@
     "@platform/payments": "workspace:*",
     "@platform/platform-console": "workspace:*",
     "@platform/pricing": "workspace:*",
+    "@platform/promotions": "workspace:*",
     "@platform/returns": "workspace:*",
     "@platform/seo": "workspace:*",
     "@platform/shipping": "workspace:*",
