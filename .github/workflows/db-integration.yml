@@ -59,6 +59,17 @@ jobs:
       - name: Deploy migrations (schema + seed verification)
         run: pnpm --filter @platform/db exec prisma migrate deploy
 
+      # P1.4 (investigation C-04): the gate whose absence let 36 schema tables go unmigrated.
+      # `--exit-code` returns non-zero when the migration history and prisma/schema disagree, so
+      # drift fails CI here instead of surfacing as `relation does not exist` in production.
+      - name: Migration drift (schema vs migrations)
+        run: |
+          pnpm --filter @platform/db exec prisma migrate diff \
+            --from-migrations prisma/schema/migrations \
+            --to-schema-datamodel prisma/schema \
+            --shadow-database-url "$DATABASE_URL" \
+            --exit-code
+
       # P1.1 correction: the seed entrypoint is declared in packages/db/package.json as
       # `tsx ../../apps/runtime/src/seed.ts`, not `prisma/seed.ts` (which does not exist). Invoke it
       # through the declared `db:seed` script so the path can never drift from the manifest again.

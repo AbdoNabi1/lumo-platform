@@ -111,11 +111,12 @@ describe("RuntimeMetrics exposition", () => {
     const metrics = new RuntimeMetrics();
     metrics.updateHealth({
       status: "unhealthy",
+      checkedAt: new Date(0).toISOString(),
       components: [
-        { name: "postgres", status: "healthy" },
-        { name: "redis", status: "unhealthy" },
+        { name: "postgres", status: "healthy", durationMs: 3 },
+        { name: "redis", status: "unhealthy", durationMs: 51 },
       ],
-    } as Parameters<RuntimeMetrics["updateHealth"]>[0]);
+    });
 
     const out = metrics.render();
     expect(out).toContain("runtime_ready 0"); // drives the RuntimeNotReady alert
