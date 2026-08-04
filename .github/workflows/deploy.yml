@@ -55,9 +55,29 @@ jobs:
             --certificate-identity-regexp "https://github.com/${{ github.repository }}/.github/workflows/.+" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
+  migrate:
+    name: apply pending migrations (${{ inputs.environment }})
+    # C2-5: the only thing this workflow was missing before rollout. Runs the SAME
+    # `prisma migrate deploy` command db-integration.yml already runs in CI, against the target
+    # environment's own database, using the shared setup composite (no duplicated toolchain steps).
+    # Gated ahead of `deploy` below so a rolled-out image can never find tables that were never
+    # created (`relation does not exist` across every context simultaneously).
+    needs: [validate, scan, verify-signature]
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }} # GitHub Environment gate (approvals/secrets per env)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Generate Prisma client
+        run: pnpm --filter @platform/db exec prisma generate
+      - name: Deploy migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm --filter @platform/db exec prisma migrate deploy
+
   deploy:
     name: deploy (${{ inputs.environment }})
-    needs: [validate, scan, verify-signature]
+    needs: [validate, scan, verify-signature, migrate]
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }} # GitHub Environment gate (approvals/secrets per env)
     steps:
