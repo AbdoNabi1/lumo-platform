@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,6 +10,7 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   ActivateTenant,
   ArchiveWorkspace,
@@ -19,11 +21,16 @@ import {
   RebrandTenant,
   SuspendTenant,
 } from "./application/tenancy.use-cases";
+import type { TenantRepository, WorkspaceRepository } from "./domain/repositories";
 import {
   InMemoryTenantRepository,
   InMemoryWorkspaceRepository,
 } from "./infrastructure/in-memory-repositories";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import {
+  PrismaTenantRepository,
+  PrismaWorkspaceRepository,
+} from "./infrastructure/prisma-repositories";
 import {
   TENANCY_PUBLISHED_EVENTS,
   TenancyEventTranslator,
@@ -34,6 +41,14 @@ export interface TenancyWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaTenantRepository` +
+   * `PrismaWorkspaceRepository` + `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence
+   * convention as `wireOrders`/`wireMediaLibrary`); absent ⇒ in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Tenancy table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredTenancy {
@@ -42,8 +57,68 @@ export interface WiredTenancy {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Tenancy context — wires the slice with in-memory adapters. */
+interface TenancyRepos {
+  readonly tenants: TenantRepository;
+  readonly workspaces: WorkspaceRepository;
+}
+
+/** Builds the `TenancyController` from an already-wired repo set — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  repos: TenancyRepos,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: TenancyWiringDeps,
+): TenancyController {
+  const tenancyDeps = {
+    ...repos,
+    unitOfWork,
+    idGenerator: deps.idGenerator,
+    clock: deps.clock,
+  };
+
+  return new TenancyController({
+    createTenant: new CreateTenant(tenancyDeps),
+    activateTenant: new ActivateTenant(tenancyDeps),
+    suspendTenant: new SuspendTenant(tenancyDeps),
+    cancelTenant: new CancelTenant(tenancyDeps),
+    rebrandTenant: new RebrandTenant(tenancyDeps),
+    createWorkspace: new CreateWorkspace(tenancyDeps),
+    archiveWorkspace: new ArchiveWorkspace(tenancyDeps),
+    configureWorkspace: new ConfigureWorkspace(tenancyDeps),
+  });
+}
+
+/**
+ * Composition root for the Tenancy context. Prisma slice (both repositories +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory.
+ */
 export function wireTenancy(deps: TenancyWiringDeps): WiredTenancy {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireTenancy: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new TenancyEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "tenancy",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const tenancyDeps = { prisma: deps.prisma, tenantId, outbox, context };
+    const repos: TenancyRepos = {
+      tenants: new PrismaTenantRepository(tenancyDeps),
+      workspaces: new PrismaWorkspaceRepository(tenancyDeps),
+    };
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      tenancy: buildController(repos, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
   const outboxStore = new InMemoryOutboxStore();
   const outboxWriter = new OutboxWriter({
     store: outboxStore,
@@ -54,27 +129,12 @@ export function wireTenancy(deps: TenancyWiringDeps): WiredTenancy {
   });
   const context = rootEventContext(deps.idGenerator);
 
-  const tenants = new InMemoryTenantRepository({ outbox: outboxWriter, context });
-  const workspaces = new InMemoryWorkspaceRepository({ outbox: outboxWriter, context });
-  const unitOfWork = new InMemoryUnitOfWork();
-  const tenancyDeps = {
-    tenants,
-    workspaces,
-    unitOfWork,
-    idGenerator: deps.idGenerator,
-    clock: deps.clock,
+  const repos: TenancyRepos = {
+    tenants: new InMemoryTenantRepository({ outbox: outboxWriter, context }),
+    workspaces: new InMemoryWorkspaceRepository({ outbox: outboxWriter, context }),
   };
-
-  const controller = new TenancyController({
-    createTenant: new CreateTenant(tenancyDeps),
-    activateTenant: new ActivateTenant(tenancyDeps),
-    suspendTenant: new SuspendTenant(tenancyDeps),
-    cancelTenant: new CancelTenant(tenancyDeps),
-    rebrandTenant: new RebrandTenant(tenancyDeps),
-    createWorkspace: new CreateWorkspace(tenancyDeps),
-    archiveWorkspace: new ArchiveWorkspace(tenancyDeps),
-    configureWorkspace: new ConfigureWorkspace(tenancyDeps),
-  });
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controller = buildController(repos, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
