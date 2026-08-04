@@ -150,7 +150,7 @@ import type {
   KmsPort,
   SessionRevocationPort,
 } from "./application/ports";
-import type { CryptoPort } from "./application/auth-ports";
+import type { CryptoPort, MfaProviderResolver } from "./application/auth-ports";
 import type { ThreatIntelResolver } from "./application/threat-ports";
 import type { RelationshipCheckPort } from "./application/authz-ports";
 import { CheckConsent } from "./application/consent.use-cases";
@@ -235,6 +235,14 @@ export interface SecurityWiringDeps {
   readonly crypto?: CryptoPort;
   /** Live threat-intel resolver (CrowdStrike / Cloudflare / Defender / AbuseIPDB / VirusTotal / OTX, resilient). Absent ⇒ reference feed. */
   readonly threatIntel?: ThreatIntelResolver;
+  /**
+   * Production MFA provider resolver (C2-4). Absent ⇒ `MapMfaProviderResolver([InMemoryTotpMfaProvider()])`
+   * — a reference/test stub whose `verify()` checks a single hardcoded code, never a real one-time
+   * proof of possession. Same `deps.X ?? default` convention as `identityDirectory`/`kms`/`crypto`
+   * above; the composition layer that knows the deployment environment (`apps/runtime`) is
+   * responsible for refusing to boot outside `local` without a real one injected here.
+   */
+  readonly mfaProviders?: MfaProviderResolver;
 }
 
 /** The persistence + outbox infrastructure — Prisma-backed in production, in-memory for tests. */
@@ -428,7 +436,11 @@ export function wireSecurity(deps: SecurityWiringDeps): WiredSecurity {
   const passwordProvider = new InMemoryPasswordAuthProvider();
   const totpProvider = new InMemoryTotpMfaProvider();
   const authProviders = new MapAuthenticationProviderResolver([passwordProvider]);
-  const mfaProviders = new MapMfaProviderResolver([totpProvider]);
+  // C2-4: `deps.mfaProviders` overrides the hardcoded-code reference stub — same seam pattern as
+  // identityDirectory/kms/crypto below. Still exposed via WiredSecurity.totpProvider unconditionally
+  // (tests/local dev seed it directly), but it only backs LIVE verification when nothing real was injected.
+  const mfaProviders: MfaProviderResolver =
+    deps.mfaProviders ?? new MapMfaProviderResolver([totpProvider]);
   const now = (): Date => deps.clock.now();
   const authMethodRegistry = new Registry<AuthMethodSpec>({ name: "security-auth-methods", now });
   const mfaMethodRegistry = new Registry<MfaMethodSpec>({ name: "security-mfa-methods", now });

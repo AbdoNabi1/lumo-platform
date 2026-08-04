@@ -28,6 +28,22 @@ import {
  */
 export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promise<void> {
   const runtime = core ?? buildRuntimeCore(config);
+
+  // C2-4: Security's default MFA provider (services/security/src/infrastructure/in-memory-auth-
+  // adapters.ts) verifies against ONE hardcoded code — a reference/test stub, not proof of
+  // possession. No real provider is wired anywhere in this codebase yet (building one is out of
+  // scope here — see CRITICAL_4_REPORT.md). Fail closed outside `local` rather than let it answer
+  // production MFA challenges; `local` gets a warning so the gap stays visible during development.
+  if (config.APP_ENV === "local") {
+    logger.warn("MFA is permissive: no production mfaProviders configured, APP_ENV=local");
+  } else {
+    throw new Error(
+      "api: no production MfaProviderResolver is configured. The in-memory reference TOTP " +
+        "provider (hardcoded validCode) must never answer MFA challenges outside APP_ENV=local " +
+        "(C2-4). Pass mfaProviders in createAdminHttpApi's deps once a real provider exists.",
+    );
+  }
+
   const app = await createAdminHttpApi({
     serializer: runtime.serializer,
     idGenerator: runtime.idGenerator,

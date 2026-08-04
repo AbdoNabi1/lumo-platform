@@ -35,7 +35,7 @@ import { wireReporting } from "@platform/reporting";
 import { wireReturns } from "@platform/returns";
 import { wireReviews } from "@platform/reviews";
 import { wireSearch } from "@platform/search";
-import { wireSecurity } from "@platform/security";
+import { wireSecurity, type MfaProviderResolver } from "@platform/security";
 import { wireSeo } from "@platform/seo";
 import { wireShipping } from "@platform/shipping";
 import { wireTenancy } from "@platform/tenancy";
@@ -138,6 +138,12 @@ export interface AdminWiringDeps {
    * in-memory stub when absent — no behavior change for existing callers/tests.
    */
   readonly paymentVerification?: PaymentVerificationPort;
+  /**
+   * Production MFA provider resolver (C2-4). Passed straight through to `wireSecurity(deps)` below;
+   * absent ⇒ Security's own in-memory reference TOTP stub (hardcoded validCode), same as before this
+   * field existed. `apps/runtime/src/api.ts` refuses to boot outside `local` without a real one.
+   */
+  readonly mfaProviders?: MfaProviderResolver;
 }
 
 export interface WiredAdmin {

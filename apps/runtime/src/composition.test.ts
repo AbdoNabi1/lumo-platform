@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadRuntimeConfig } from "./config";
 import { buildPaymentCapturedRuntime, buildRuntimeCore } from "./composition";
 import { buildJobs, startJobLoop } from "./scheduler";
+import { startApi } from "./api";
 import type { Logger } from "@platform/utils";
 
 const validEnv = {
@@ -73,6 +74,18 @@ describe("composition root (lazy clients — graph builds without any Docker run
       expect.arrayContaining(["postgres", "redis"]),
     );
     expect(report.status).toBe("unhealthy"); // honest: nothing is running on this machine
+  });
+});
+
+describe("api entrypoint", () => {
+  it("FAILS CLOSED outside local without a production MFA provider (C2-4) — rejects before touching the network", async () => {
+    const core = buildRuntimeCore(loadRuntimeConfig(validEnv)); // local composition, always succeeds
+    const prodConfig = loadRuntimeConfig({
+      ...validEnv,
+      APP_ENV: "production",
+      KETO_READ_URL: "https://keto.lumo.local",
+    });
+    await expect(startApi(prodConfig, core)).rejects.toThrow(/MfaProviderResolver/);
   });
 });
 
