@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,6 +10,7 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   AdvanceWorkflow,
   CreateWorkflow,
@@ -16,6 +18,7 @@ import {
   TriggerWorkflow,
 } from "./application/automation.use-cases";
 import type { ActionDispatcherPort } from "./application/ports";
+import type { AutomationWorkflowRepository } from "./domain/automation-workflow-repository";
 import {
   AUTOMATION_PUBLISHED_EVENTS,
   AutomationEventTranslator,
@@ -26,6 +29,7 @@ import {
   InMemoryProcessedTriggerStore,
 } from "./infrastructure/in-memory-port-adapters";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import { PrismaAutomationWorkflowRepository } from "./infrastructure/prisma-automation-workflow-repository";
 import { AutomationController } from "./interfaces/automation.controller";
 
 export interface AutomationWiringDeps {
@@ -34,6 +38,14 @@ export interface AutomationWiringDeps {
   readonly clock: Clock;
   /** Defaults to the in-memory stub until a real cross-context dispatcher is wired (deferred, G-39). */
   readonly dispatcher?: ActionDispatcherPort;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaAutomationWorkflowRepository` +
+   * `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/
+   * `wireNotifications`); absent ⇒ in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Automation table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredAutomation {
@@ -42,8 +54,59 @@ export interface WiredAutomation {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Automation context — wires the slice with in-memory adapters. */
+/** Builds the `AutomationController` from an already-wired repo + unit of work — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  workflows: AutomationWorkflowRepository,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: AutomationWiringDeps,
+): AutomationController {
+  const dispatcher = deps.dispatcher ?? new InMemoryActionDispatcher();
+  const processedTriggers = new InMemoryProcessedTriggerStore();
+
+  const workflowDeps = { workflows, unitOfWork, idGenerator: deps.idGenerator, clock: deps.clock };
+
+  return new AutomationController({
+    createWorkflow: new CreateWorkflow(workflowDeps),
+    advanceWorkflow: new AdvanceWorkflow(workflowDeps),
+    triggerWorkflow: new TriggerWorkflow({ ...workflowDeps, dispatcher, processedTriggers }),
+    retryExecution: new RetryExecution(workflowDeps),
+  });
+}
+
+/**
+ * Composition root for the Automation context. Prisma slice
+ * (`PrismaAutomationWorkflowRepository` + `PrismaUnitOfWork`) when `prisma` is present; else
+ * in-memory.
+ */
 export function wireAutomation(deps: AutomationWiringDeps): WiredAutomation {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireAutomation: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new AutomationEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "automation",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const workflows = new PrismaAutomationWorkflowRepository({
+      prisma: deps.prisma,
+      tenantId,
+      outbox,
+      context,
+    });
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      automation: buildController(workflows, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
   const outboxStore = new InMemoryOutboxStore();
   const outboxWriter = new OutboxWriter({
     store: outboxStore,
@@ -56,17 +119,7 @@ export function wireAutomation(deps: AutomationWiringDeps): WiredAutomation {
 
   const workflows = new InMemoryAutomationWorkflowRepository({ outbox: outboxWriter, context });
   const unitOfWork = new InMemoryUnitOfWork();
-  const dispatcher = deps.dispatcher ?? new InMemoryActionDispatcher();
-  const processedTriggers = new InMemoryProcessedTriggerStore();
-
-  const workflowDeps = { workflows, unitOfWork, idGenerator: deps.idGenerator, clock: deps.clock };
-
-  const controller = new AutomationController({
-    createWorkflow: new CreateWorkflow(workflowDeps),
-    advanceWorkflow: new AdvanceWorkflow(workflowDeps),
-    triggerWorkflow: new TriggerWorkflow({ ...workflowDeps, dispatcher, processedTriggers }),
-    retryExecution: new RetryExecution(workflowDeps),
-  });
+  const controller = buildController(workflows, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
