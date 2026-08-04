@@ -17,6 +17,12 @@ data:
   KAFKA_BROKERS: "redpanda.data.svc.cluster.local:9092"
   KAFKA_CLIENT_ID: "lumo-runtime"
   KETO_READ_URL: "http://keto.data.svc.cluster.local:4466"
+  # H-2 (G-SEC-4): the live Ory identity binding. Required outside APP_ENV=local (config.ts
+  # superRefine) — without these three the runtime fails closed at boot rather than falling back to
+  # a fake identity provider. Same non-secret, in-cluster-DNS convention as KETO_READ_URL above.
+  KETO_WRITE_URL: "http://keto.data.svc.cluster.local:4467"
+  KRATOS_PUBLIC_URL: "http://kratos.data.svc.cluster.local:4433"
+  KRATOS_ADMIN_URL: "http://kratos.data.svc.cluster.local:4434"
   # AUTH_ISSUER_URL must equal the token `iss` claim exactly (Hydra's public issuer).
   AUTH_ISSUER_URL: "https://auth.lumo.example.com/"
   # JWKS may be resolved in-cluster; keys are cached lazily by the verifier.
