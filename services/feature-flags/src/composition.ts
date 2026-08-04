@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import type { FeatureFlags } from "@platform/feature-flags";
 import {
@@ -10,6 +11,7 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   AddFeatureRule,
   AdvanceFlag,
@@ -17,6 +19,7 @@ import {
   SetEnvironmentOverride,
   SetRolloutPercentage,
 } from "./application/feature-flag.use-cases";
+import type { FeatureFlagRepository } from "./domain/feature-flag-repository";
 import { AggregateFeatureFlags } from "./infrastructure/aggregate-feature-flags";
 import {
   FEATURE_FLAGS_PUBLISHED_EVENTS,
@@ -24,12 +27,22 @@ import {
 } from "./infrastructure/feature-flags-event-translator";
 import { InMemoryFeatureFlagRepository } from "./infrastructure/in-memory-feature-flag-repository";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import { PrismaFeatureFlagRepository } from "./infrastructure/prisma-feature-flag-repository";
 import { FeatureFlagsController } from "./interfaces/feature-flags.controller";
 
 export interface FeatureFlagsWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaFeatureFlagRepository` +
+   * `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/
+   * `wireExperimentation`); absent ⇒ in-memory, unchanged. `evaluator` wraps whichever repository
+   * is actually wired, in both branches.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Feature Flags table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredFeatureFlags {
@@ -40,8 +53,57 @@ export interface WiredFeatureFlags {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Feature Flags context — wires the slice with in-memory adapters. */
+/** Builds the `FeatureFlagsController` from an already-wired repo + unit of work — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  flags: FeatureFlagRepository,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: FeatureFlagsWiringDeps,
+): FeatureFlagsController {
+  const flagDeps = { flags, unitOfWork, idGenerator: deps.idGenerator, clock: deps.clock };
+
+  return new FeatureFlagsController({
+    createFlag: new CreateFeatureFlag(flagDeps),
+    advanceFlag: new AdvanceFlag(flagDeps),
+    setRolloutPercentage: new SetRolloutPercentage(flagDeps),
+    addRule: new AddFeatureRule(flagDeps),
+    setEnvironmentOverride: new SetEnvironmentOverride(flagDeps),
+  });
+}
+
+/**
+ * Composition root for the Feature Flags context. Prisma slice (`PrismaFeatureFlagRepository` +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory.
+ */
 export function wireFeatureFlags(deps: FeatureFlagsWiringDeps): WiredFeatureFlags {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireFeatureFlags: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new FeatureFlagsEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "feature_flags",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const flags = new PrismaFeatureFlagRepository({
+      prisma: deps.prisma,
+      tenantId,
+      outbox,
+      context,
+    });
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      featureFlags: buildController(flags, unitOfWork, deps),
+      evaluator: new AggregateFeatureFlags({ flags }),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
   const outboxStore = new InMemoryOutboxStore();
   const outboxWriter = new OutboxWriter({
     store: outboxStore,
@@ -54,16 +116,7 @@ export function wireFeatureFlags(deps: FeatureFlagsWiringDeps): WiredFeatureFlag
 
   const flags = new InMemoryFeatureFlagRepository({ outbox: outboxWriter, context });
   const unitOfWork = new InMemoryUnitOfWork();
-
-  const flagDeps = { flags, unitOfWork, idGenerator: deps.idGenerator, clock: deps.clock };
-
-  const controller = new FeatureFlagsController({
-    createFlag: new CreateFeatureFlag(flagDeps),
-    advanceFlag: new AdvanceFlag(flagDeps),
-    setRolloutPercentage: new SetRolloutPercentage(flagDeps),
-    addRule: new AddFeatureRule(flagDeps),
-    setEnvironmentOverride: new SetEnvironmentOverride(flagDeps),
-  });
+  const controller = buildController(flags, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
