@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,6 +10,7 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import { AddProductToCollection } from "./application/add-product-to-collection.use-case";
 import { AddVariant } from "./application/add-variant.use-case";
 import { ArchiveProduct } from "./application/archive-product.use-case";
@@ -45,12 +47,22 @@ import { UnpublishProduct } from "./application/unpublish-product.use-case";
 import { UpdateBrand } from "./application/update-brand.use-case";
 import { UpdateProduct } from "./application/update-product.use-case";
 import { UpdateVariant } from "./application/update-variant.use-case";
+import type { BrandRepository } from "./domain/brand-repository";
+import type { CategoryRepository } from "./domain/category-repository";
+import type { CollectionRepository } from "./domain/collection-repository";
+import type { ProductRepository } from "./domain/product-repository";
 import { CatalogEventTranslator } from "./infrastructure/catalog-event-translator";
 import { InMemoryBrandRepository } from "./infrastructure/in-memory-brand-repository";
 import { InMemoryCategoryRepository } from "./infrastructure/in-memory-category-repository";
 import { InMemoryCollectionRepository } from "./infrastructure/in-memory-collection-repository";
 import { InMemoryProductRepository } from "./infrastructure/in-memory-product-repository";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import {
+  PrismaBrandRepository,
+  PrismaCategoryRepository,
+  PrismaCollectionRepository,
+  PrismaProductRepository,
+} from "./infrastructure/prisma-catalog-repositories";
 import { BrandController } from "./interfaces/brand.controller";
 import { CategoryController } from "./interfaces/category.controller";
 import { CollectionController } from "./interfaces/collection.controller";
@@ -60,6 +72,15 @@ export interface CatalogWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ all 4 Prisma repositories
+   * (`PrismaProductRepository`/`PrismaCategoryRepository`/`PrismaBrandRepository`/
+   * `PrismaCollectionRepository`) + `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence
+   * convention as `wireOrders`/`wireCheckout`); absent ⇒ in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Catalog table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredCatalog {
@@ -74,27 +95,25 @@ export interface WiredCatalog {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/**
- * Composition root for the Catalog context — wires domain → application → in-memory repositories +
- * unit of work → outbox → in-memory relay/publisher. Proves the slice in-process; Prisma + a real
- * broker replace the in-memory adapters when wired. Serializer/id/clock are injected.
- */
-export function wireCatalog(deps: CatalogWiringDeps): WiredCatalog {
-  const outboxStore = new InMemoryOutboxStore();
-  const outboxWriter = new OutboxWriter({
-    store: outboxStore,
-    translator: new CatalogEventTranslator(),
-    serializer: deps.serializer,
-    clock: deps.clock,
-    producer: "catalog",
-  });
-  const context = rootEventContext(deps.idGenerator);
+interface CatalogRepos {
+  readonly products: ProductRepository;
+  readonly categories: CategoryRepository;
+  readonly brands: BrandRepository;
+  readonly collections: CollectionRepository;
+}
 
-  const products = new InMemoryProductRepository({ outbox: outboxWriter, context });
-  const categories = new InMemoryCategoryRepository({ outbox: outboxWriter, context });
-  const brands = new InMemoryBrandRepository({ outbox: outboxWriter, context });
-  const collections = new InMemoryCollectionRepository({ outbox: outboxWriter, context });
-  const unitOfWork = new InMemoryUnitOfWork();
+/** Builds all 4 controllers from an already-wired repo set — shared by both branches so the use-case wiring is written exactly once. */
+function buildControllers(
+  repos: CatalogRepos,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: CatalogWiringDeps,
+): {
+  products: ProductController;
+  categories: CategoryController;
+  brands: BrandController;
+  collections: CollectionController;
+} {
+  const { products, categories, brands, collections } = repos;
   const { idGenerator, clock } = deps;
 
   const productController = new ProductController({
@@ -172,40 +191,100 @@ export function wireCatalog(deps: CatalogWiringDeps): WiredCatalog {
     listCollections: new ListCollections({ collections }),
   });
 
+  return {
+    products: productController,
+    categories: categoryController,
+    brands: brandController,
+    collections: collectionController,
+  };
+}
+
+const CATALOG_EVENT_TYPES = [
+  "catalog.product.created.v1",
+  "catalog.product.published.v1",
+  "catalog.product.updated.v1",
+  "catalog.product.unpublished.v1",
+  "catalog.product.archived.v1",
+  "catalog.product.deleted.v1",
+  "catalog.product.variant_added.v1",
+  "catalog.product.variant_removed.v1",
+  "catalog.product.variant_updated.v1",
+  "catalog.product.categorized.v1",
+  "catalog.product.media_attached.v1",
+  "catalog.product.media_detached.v1",
+  "catalog.product.media_reordered.v1",
+  "catalog.brand.created.v1",
+  "catalog.brand.updated.v1",
+  "catalog.brand.deleted.v1",
+  "catalog.category.created.v1",
+  "catalog.category.moved.v1",
+  "catalog.category.deleted.v1",
+  "catalog.collection.created.v1",
+  "catalog.collection.renamed.v1",
+  "catalog.collection.product_added.v1",
+  "catalog.collection.product_removed.v1",
+  "catalog.collection.products_reordered.v1",
+  "catalog.collection.published.v1",
+  "catalog.collection.unpublished.v1",
+  "catalog.collection.deleted.v1",
+] as const;
+
+/**
+ * Composition root for the Catalog context. Prisma slice (all 4 repositories +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory + in-memory relay/publisher.
+ */
+export function wireCatalog(deps: CatalogWiringDeps): WiredCatalog {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireCatalog: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new CatalogEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "catalog",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const prismaDeps = { prisma: deps.prisma, tenantId, outbox, context };
+    const repos: CatalogRepos = {
+      products: new PrismaProductRepository(prismaDeps),
+      categories: new PrismaCategoryRepository(prismaDeps),
+      brands: new PrismaBrandRepository(prismaDeps),
+      collections: new PrismaCollectionRepository(prismaDeps),
+    };
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+    const controllers = buildControllers(repos, unitOfWork, deps);
+
+    return { ...controllers, drainOutbox: async () => 0, deliveredEventTypes: [] };
+  }
+
+  const outboxStore = new InMemoryOutboxStore();
+  const outboxWriter = new OutboxWriter({
+    store: outboxStore,
+    translator: new CatalogEventTranslator(),
+    serializer: deps.serializer,
+    clock: deps.clock,
+    producer: "catalog",
+  });
+  const context = rootEventContext(deps.idGenerator);
+
+  const repos: CatalogRepos = {
+    products: new InMemoryProductRepository({ outbox: outboxWriter, context }),
+    categories: new InMemoryCategoryRepository({ outbox: outboxWriter, context }),
+    brands: new InMemoryBrandRepository({ outbox: outboxWriter, context }),
+    collections: new InMemoryCollectionRepository({ outbox: outboxWriter, context }),
+  };
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controllers = buildControllers(repos, unitOfWork, deps);
+
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
   const sink: Subscriber = async (record) => {
     delivered.push(record.headers.type ?? record.topic);
   };
-  for (const type of [
-    "catalog.product.created.v1",
-    "catalog.product.published.v1",
-    "catalog.product.updated.v1",
-    "catalog.product.unpublished.v1",
-    "catalog.product.archived.v1",
-    "catalog.product.deleted.v1",
-    "catalog.product.variant_added.v1",
-    "catalog.product.variant_removed.v1",
-    "catalog.product.variant_updated.v1",
-    "catalog.product.categorized.v1",
-    "catalog.product.media_attached.v1",
-    "catalog.product.media_detached.v1",
-    "catalog.product.media_reordered.v1",
-    "catalog.brand.created.v1",
-    "catalog.brand.updated.v1",
-    "catalog.brand.deleted.v1",
-    "catalog.category.created.v1",
-    "catalog.category.moved.v1",
-    "catalog.category.deleted.v1",
-    "catalog.collection.created.v1",
-    "catalog.collection.renamed.v1",
-    "catalog.collection.product_added.v1",
-    "catalog.collection.product_removed.v1",
-    "catalog.collection.products_reordered.v1",
-    "catalog.collection.published.v1",
-    "catalog.collection.unpublished.v1",
-    "catalog.collection.deleted.v1",
-  ]) {
+  for (const type of CATALOG_EVENT_TYPES) {
     bus.subscribe(type, sink);
   }
 
@@ -216,10 +295,7 @@ export function wireCatalog(deps: CatalogWiringDeps): WiredCatalog {
   });
 
   return {
-    products: productController,
-    categories: categoryController,
-    brands: brandController,
-    collections: collectionController,
+    ...controllers,
     drainOutbox: () => relay.drainOnce(),
     deliveredEventTypes: delivered,
   };
