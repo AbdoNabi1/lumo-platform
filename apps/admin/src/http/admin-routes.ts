@@ -19,6 +19,7 @@ import { localizationRoutes } from "./localization-routes";
 import { loyaltyRoutes } from "./loyalty-routes";
 import { mediaLibraryRoutes } from "./media-library-routes";
 import { paymentsRoutes } from "./payments-routes";
+import { paymentsWebhookRoutes } from "./payments-webhook-routes";
 import { pagesRoutes } from "./pages-routes";
 import { notificationsRoutes } from "./notifications-routes";
 import { platformConsoleRoutes } from "./platform-console-routes";
@@ -1144,6 +1145,7 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...cartRoutes(admin),
     ...checkoutRoutes(admin),
     ...paymentsRoutes(admin),
+    ...paymentsWebhookRoutes(admin),
     ...fulfillmentRoutes(admin),
     ...shippingRoutes(admin),
     ...returnsRoutes(admin),

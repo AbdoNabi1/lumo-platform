@@ -5,7 +5,13 @@ import { wireCatalog, type CategoryController, type ProductController } from "@p
 import { wireCheckout } from "@platform/checkout";
 import { wireComponents } from "@platform/components";
 import { wireContent } from "@platform/content";
-import type { AccessControl, AuditTrail, Clock, IdGenerator } from "@platform/contracts";
+import type {
+  AccessControl,
+  AuditTrail,
+  Clock,
+  IdGenerator,
+  PaymentProvider,
+} from "@platform/contracts";
 import { wireCoupons } from "@platform/coupons";
 import { wireCustomer360 } from "@platform/customer-360";
 import type { Database } from "@platform/db";
@@ -26,7 +32,7 @@ import { wireMediaLibrary } from "@platform/media";
 import { wireNotifications } from "@platform/notifications";
 import { wireOrders, type PaymentVerificationPort } from "@platform/orders";
 import { wirePages } from "@platform/pages";
-import { wirePayments } from "@platform/payments";
+import { wirePayments, type PaymentController } from "@platform/payments";
 import { wirePlatformConsole } from "@platform/platform-console";
 import { wirePricing, type PriceController } from "@platform/pricing";
 import { wirePromotions } from "@platform/promotions";
@@ -271,6 +277,18 @@ export interface WiredAdmin {
     readonly prices: PriceController;
     readonly inventory: InventoryController;
   };
+  /**
+   * The PSP webhook ingress seam (C2-2/C2-6). A webhook has no admin Bearer token — its
+   * authentication IS `paymentProvider.verifyWebhook`, so unlike every other Payments action it
+   * cannot go through the guarded `PaymentsAdminController` facade (which, per its own doc comment,
+   * deliberately excludes `recordWebhook` as "saga/PSP-internal, not exposed"). Same reasoning as
+   * `publicReads` above: the unguarded, framework-agnostic controller + the PSP port, exposed so a
+   * `public: true` route can verify the signature itself before recording anything.
+   */
+  readonly paymentsWebhook: {
+    readonly recordWebhook: PaymentController["recordWebhook"];
+    readonly verifyWebhook: PaymentProvider["verifyWebhook"];
+  };
 }
 
 interface DrainableContext {
@@ -491,6 +509,11 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
       categories: catalog.categories,
       prices: pricing.prices,
       inventory: inventory.inventory,
+    },
+    paymentsWebhook: {
+      recordWebhook: (input) => payments.payments.recordWebhook(input),
+      verifyWebhook: (payload, signature) =>
+        payments.paymentProvider.verifyWebhook(payload, signature),
     },
   };
 }

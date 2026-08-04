@@ -1,4 +1,4 @@
-import type { Clock, IdGenerator } from "@platform/contracts";
+import type { Clock, IdGenerator, PaymentProvider } from "@platform/contracts";
 import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
@@ -59,6 +59,14 @@ export interface PaymentsWiringDeps {
 
 export interface WiredPayments {
   readonly payments: PaymentController;
+  /**
+   * The PSP port (C2-2/C2-6). Exposed so the webhook HTTP ingress (`payments-webhook-routes.ts`) can
+   * call `verifyWebhook` itself — a webhook has no admin Bearer token to check via `AdminGuard`, its
+   * verification IS the PSP signature check, so it cannot go through the guarded `PaymentController`
+   * facade the same way `payments:capture` etc. do. Same offline `InMemoryPaymentProvider` stub in
+   * both composition branches (constructing a real PSP adapter is separate, larger work, C2-2).
+   */
+  readonly paymentProvider: PaymentProvider;
   readonly drainOutbox: () => Promise<number>;
   readonly deliveredEventTypes: readonly string[];
 }
@@ -68,7 +76,7 @@ function buildController(
   intents: PaymentIntentRepository,
   unitOfWork: TransactionalUnitOfWork<unknown>,
   deps: PaymentsWiringDeps,
-): PaymentController {
+): { readonly controller: PaymentController; readonly paymentProvider: PaymentProvider } {
   const paymentProvider = new InMemoryPaymentProvider();
   const ordersPort = new InMemoryOrdersAdapter();
   const financePort = new InMemoryFinanceAdapter();
@@ -86,7 +94,7 @@ function buildController(
     notifications,
   };
 
-  return new PaymentController({
+  const controller = new PaymentController({
     createPaymentIntent: new CreatePaymentIntent({
       intents,
       unitOfWork,
@@ -124,6 +132,7 @@ function buildController(
     }),
     getPaymentIntent: new GetPaymentIntent({ intents }),
   });
+  return { controller, paymentProvider };
 }
 
 /**
@@ -153,9 +162,11 @@ export function wirePayments(deps: PaymentsWiringDeps): WiredPayments {
       context,
     });
     const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+    const built = buildController(intents, unitOfWork, deps);
 
     return {
-      payments: buildController(intents, unitOfWork, deps),
+      payments: built.controller,
+      paymentProvider: built.paymentProvider,
       drainOutbox: async () => 0,
       deliveredEventTypes: [],
     };
@@ -173,7 +184,7 @@ export function wirePayments(deps: PaymentsWiringDeps): WiredPayments {
 
   const intents = new InMemoryPaymentIntentRepository({ outbox: outboxWriter, context });
   const unitOfWork = new InMemoryUnitOfWork();
-  const controller = buildController(intents, unitOfWork, deps);
+  const built = buildController(intents, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
@@ -191,7 +202,8 @@ export function wirePayments(deps: PaymentsWiringDeps): WiredPayments {
   });
 
   return {
-    payments: controller,
+    payments: built.controller,
+    paymentProvider: built.paymentProvider,
     drainOutbox: () => relay.drainOnce(),
     deliveredEventTypes: delivered,
   };
