@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,11 +10,13 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import { CreateFulfillment } from "./application/create-fulfillment.use-case";
 import { CreateShipment } from "./application/create-shipment.use-case";
 import { AdvanceFulfillment } from "./application/fulfillment-lifecycle.use-cases";
 import { RecordCarrierWebhook } from "./application/record-carrier-webhook.use-case";
 import { RequestReservation } from "./application/request-reservation.use-case";
+import type { FulfillmentOrderRepository } from "./domain/fulfillment-order-repository";
 import { InMemoryFulfillmentOrderRepository } from "./infrastructure/in-memory-fulfillment-order-repository";
 import {
   InMemoryInventoryAdapter,
@@ -27,12 +30,22 @@ import {
   FULFILLMENT_PUBLISHED_EVENTS,
   FulfillmentEventTranslator,
 } from "./infrastructure/fulfillment-event-translator";
+import { PrismaFulfillmentOrderRepository } from "./infrastructure/prisma-fulfillment-order-repository";
 import { FulfillmentController } from "./interfaces/fulfillment.controller";
 
 export interface FulfillmentWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaFulfillmentOrderRepository` +
+   * `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/
+   * `wireShipping`); absent ⇒ in-memory, unchanged. The 3 reference-only outbound ports stay
+   * in-memory in both branches — out of scope for C-01.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Fulfillment table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredFulfillment {
@@ -41,28 +54,12 @@ export interface WiredFulfillment {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/**
- * Composition root for the Fulfillment context — wires the slice with in-memory adapters,
- * including an offline `ShippingProviderPort` stub and the 3 reference-only outbound ports
- * (production swaps these for the real per-tenant carrier adapters + context adapters).
- */
-export function wireFulfillment(deps: FulfillmentWiringDeps): WiredFulfillment {
-  const outboxStore = new InMemoryOutboxStore();
-  const outboxWriter = new OutboxWriter({
-    store: outboxStore,
-    translator: new FulfillmentEventTranslator(),
-    serializer: deps.serializer,
-    clock: deps.clock,
-    producer: "fulfillment",
-  });
-  const context = rootEventContext(deps.idGenerator);
-
-  const fulfillmentOrders = new InMemoryFulfillmentOrderRepository({
-    outbox: outboxWriter,
-    context,
-  });
-  const unitOfWork = new InMemoryUnitOfWork();
-
+/** Builds the `FulfillmentController` from an already-wired repo + unit of work — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  fulfillmentOrders: FulfillmentOrderRepository,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: FulfillmentWiringDeps,
+): FulfillmentController {
   const ordersPort = new InMemoryOrdersAdapter();
   const inventoryPort = new InMemoryInventoryAdapter();
   const shippingProvider = new InMemoryShippingProvider();
@@ -78,7 +75,7 @@ export function wireFulfillment(deps: FulfillmentWiringDeps): WiredFulfillment {
     notifications,
   };
 
-  const controller = new FulfillmentController({
+  return new FulfillmentController({
     createFulfillment: new CreateFulfillment({
       fulfillmentOrders,
       unitOfWork,
@@ -96,6 +93,60 @@ export function wireFulfillment(deps: FulfillmentWiringDeps): WiredFulfillment {
       processedCarrierWebhooks,
     }),
   });
+}
+
+/**
+ * Composition root for the Fulfillment context. Prisma slice
+ * (`PrismaFulfillmentOrderRepository` + `PrismaUnitOfWork`) when `prisma` is present; else
+ * in-memory, including an offline `ShippingProviderPort` stub and the 3 reference-only outbound
+ * ports (production swaps these for the real per-tenant carrier adapters + context adapters —
+ * untouched by this change).
+ */
+export function wireFulfillment(deps: FulfillmentWiringDeps): WiredFulfillment {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireFulfillment: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new FulfillmentEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "fulfillment",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const fulfillmentOrders = new PrismaFulfillmentOrderRepository({
+      prisma: deps.prisma,
+      tenantId,
+      outbox,
+      context,
+    });
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      fulfillment: buildController(fulfillmentOrders, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
+  const outboxStore = new InMemoryOutboxStore();
+  const outboxWriter = new OutboxWriter({
+    store: outboxStore,
+    translator: new FulfillmentEventTranslator(),
+    serializer: deps.serializer,
+    clock: deps.clock,
+    producer: "fulfillment",
+  });
+  const context = rootEventContext(deps.idGenerator);
+
+  const fulfillmentOrders = new InMemoryFulfillmentOrderRepository({
+    outbox: outboxWriter,
+    context,
+  });
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controller = buildController(fulfillmentOrders, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
