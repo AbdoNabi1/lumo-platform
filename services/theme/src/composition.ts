@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,11 +10,14 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import { AdvanceTheme, CreateTheme, UpdateThemeVariables } from "./application/theme.use-cases";
 import type { DesignPresetProvider } from "./application/theme-preset.port";
+import type { ThemeRepository } from "./domain/repositories";
 import { InMemoryDesignPresetProvider } from "./infrastructure/design-preset-provider";
 import { InMemoryThemeRepository } from "./infrastructure/in-memory-repositories";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import { PrismaThemeRepository } from "./infrastructure/prisma-repositories";
 import {
   THEME_PUBLISHED_EVENTS,
   ThemeEventTranslator,
@@ -25,6 +29,14 @@ export interface ThemeWiringDeps {
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
   readonly presets?: DesignPresetProvider;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaThemeRepository` + `PrismaUnitOfWork`
+   * (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/`wireComponents`); absent ⇒
+   * in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Theme table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredTheme {
@@ -33,8 +45,50 @@ export interface WiredTheme {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Theme context — wires the slice with in-memory adapters. */
+/** Builds the `ThemeController` from an already-wired repo + unit of work — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  themes: ThemeRepository,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: ThemeWiringDeps,
+): ThemeController {
+  const presets = deps.presets ?? new InMemoryDesignPresetProvider();
+  const themeDeps = { themes, unitOfWork, idGenerator: deps.idGenerator, clock: deps.clock };
+
+  return new ThemeController({
+    createTheme: new CreateTheme({ ...themeDeps, presets }),
+    advanceTheme: new AdvanceTheme(themeDeps),
+    updateThemeVariables: new UpdateThemeVariables(themeDeps),
+  });
+}
+
+/**
+ * Composition root for the Theme context. Prisma slice (`PrismaThemeRepository` +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory.
+ */
 export function wireTheme(deps: ThemeWiringDeps): WiredTheme {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireTheme: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new ThemeEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "theme",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const themes = new PrismaThemeRepository({ prisma: deps.prisma, tenantId, outbox, context });
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      theme: buildController(themes, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
   const outboxStore = new InMemoryOutboxStore();
   const outboxWriter = new OutboxWriter({
     store: outboxStore,
@@ -47,14 +101,7 @@ export function wireTheme(deps: ThemeWiringDeps): WiredTheme {
 
   const themes = new InMemoryThemeRepository({ outbox: outboxWriter, context });
   const unitOfWork = new InMemoryUnitOfWork();
-  const presets = deps.presets ?? new InMemoryDesignPresetProvider();
-  const themeDeps = { themes, unitOfWork, idGenerator: deps.idGenerator, clock: deps.clock };
-
-  const controller = new ThemeController({
-    createTheme: new CreateTheme({ ...themeDeps, presets }),
-    advanceTheme: new AdvanceTheme(themeDeps),
-    updateThemeVariables: new UpdateThemeVariables(themeDeps),
-  });
+  const controller = buildController(themes, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
