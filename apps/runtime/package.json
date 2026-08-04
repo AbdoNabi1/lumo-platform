@@ -30,6 +30,7 @@
     "@platform/domain": "workspace:*",
     "@platform/domain-events": "workspace:*",
     "@platform/entitlement": "workspace:*",
+    "@platform/expression": "workspace:*",
     "@platform/feature-registry": "workspace:*",
     "@platform/health": "workspace:*",
     "@platform/http": "workspace:*",
@@ -44,7 +45,10 @@
     "@platform/pricing": "workspace:*",
     "@platform/redis": "workspace:*",
     "@platform/registry": "workspace:*",
+    "@platform/rules": "workspace:*",
+    "@platform/secrets": "workspace:*",
     "@platform/security": "workspace:*",
+    "@platform/tracking": "workspace:*",
     "@platform/types": "workspace:*",
     "@platform/utils": "workspace:*",
     "zod": "^3.25.0"

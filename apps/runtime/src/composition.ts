@@ -36,9 +36,17 @@ import {
   type RedisHandle,
 } from "@platform/redis";
 import { CachedAccessControl, JwtVerifier, KetoAccessControl } from "@platform/auth";
+import { createSecretProvider } from "@platform/secrets";
 import { logger, type Logger } from "@platform/utils";
 import type { RuntimeConfig } from "./config";
 import { RuntimeMetrics } from "./metrics";
+import { TrackingIngestHandler, type TrackingCapturedPayload } from "./tracking/tracking-ingest";
+import { loadTrackingRegistry, PrismaTrackingRegistryStore } from "./tracking/tracking-registry";
+import {
+  TrackingRegistryHandle,
+  TrackingRegistryWatcher,
+} from "./tracking/tracking-registry-handle";
+import { wireTrackingRuntime } from "./tracking/wire-tracking-runtime";
 
 /**
  * The production composition root (Sprint 2.9, D-050). EVERY dependency is wired here — no
@@ -225,6 +233,90 @@ export function buildPaymentCapturedRuntime(
     logger: core.logger,
     // F5: without this the runtime silently defaults to `noopMetrics`, so every
     // `messaging_messages_*_total` series the SLO/alert rules query stays absent.
+    metrics: core.metrics,
+  });
+}
+
+/**
+ * Tracking ingest slice (P1.3, investigation C-07): the consumer of
+ * `tracking.event.captured.v1` — the one thing that was missing for the tracking platform to
+ * function. The collector published to that topic and **nothing subscribed**, so every beacon was
+ * accepted, written to Kafka, and aged out unprocessed: no validation, no enrichment, no identity
+ * stitching, no attribution, no consent-gated delivery. All of it ran through
+ * `ingestTrackingEvent`, which had zero callers.
+ *
+ * Reuses the SAME infrastructure the payments consumer uses — `KafkaConsumerRuntime`, the Postgres
+ * inbox (`PrismaProcessedEventStore`), the DLQ topic + row, retry topics — rather than inventing a
+ * second consumer stack.
+ *
+ * **Scope (P1.3).** Ingest only. Replay, the inspector timeline, and the event/parameter definition
+ * registries are not wired: they need `packages/tracking`'s `runtime/{replay-runtime,telemetry}.ts`,
+ * `inspector/timeline.ts` and `definitions/{event-definition,parameter}.ts`, which K7 deferred for
+ * lack of primary-source evidence (`K7_FINAL_RECONCILIATION_REPORT.md`, and the per-symbol analysis
+ * in `TRACKING_COMPATIBILITY_REPORT.md`). Nothing on the ingest path resolves any of them — the
+ * records written here are the same immutable base-plus-revision rows replay reads, so enabling
+ * replay later needs no data migration.
+ *
+ * Returns `null` when `TRACKING_INGEST_ENABLED` is off, so an unseeded deployment is unchanged.
+ */
+export async function buildTrackingIngestRuntime(
+  core: RuntimeCore,
+): Promise<KafkaConsumerRuntime<TrackingCapturedPayload> | null> {
+  if (!core.config.TRACKING_INGEST_ENABLED) return null;
+
+  const tenantId = core.config.TENANT_DEFAULT_ID;
+  const registryStore = new PrismaTrackingRegistryStore(core.prisma as never, core.idGenerator);
+
+  // Loaded once at boot, then hot-reloaded by the watcher. `loadTrackingRegistry` throws on an empty
+  // registry rather than starting: a runtime that captured events and forwarded them nowhere is the
+  // exact silent-loss failure this milestone exists to remove.
+  const snapshot = await loadTrackingRegistry(registryStore, tenantId);
+  const handle = new TrackingRegistryHandle(snapshot, await registryStore.signal(tenantId));
+  new TrackingRegistryWatcher({
+    handle,
+    store: registryStore,
+    tenantId,
+    logger: core.logger,
+    intervalMs: core.config.TRACKING_REGISTRY_POLL_MS,
+  }).start();
+
+  const consumerGroup = "tracking.ingest";
+  const producer = new KafkaMessageProducer(core.kafka);
+  const deadLetters = new PrismaDeadLetterStore(core.prisma, consumerGroup, core.idGenerator);
+
+  const tracking = wireTrackingRuntime({
+    db: core.prisma,
+    idGenerator: core.idGenerator,
+    secrets: createSecretProvider(),
+    registry: handle,
+    ruleSetKey: core.config.TRACKING_RULE_SET_KEY,
+    clock: core.clock,
+    processed: new PrismaProcessedEventStore(core.prisma, consumerGroup),
+    deadLetters,
+    logger: core.logger,
+  });
+
+  return new KafkaConsumerRuntime({
+    kafka: core.kafka,
+    handler: new TrackingIngestHandler({
+      // A provider, not a fixed object: each call pins the snapshot current at that moment, so a
+      // hot reload landing mid-event cannot change the definitions under it.
+      ingest: () => tracking.ingest(),
+      deadLetters,
+      logger: core.logger,
+      clock: core.clock,
+    }),
+    consumerGroup,
+    serializer: core.serializer,
+    processedEvents: new PrismaProcessedEventStore(core.prisma, consumerGroup),
+    deadLetters: new DeadLetterPublisher({
+      publisher: producer,
+      store: deadLetters,
+      clock: core.clock,
+    }),
+    retryPublisher: producer,
+    clock: core.clock,
+    logger: core.logger,
     metrics: core.metrics,
   });
 }

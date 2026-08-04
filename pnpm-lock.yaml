@@ -301,6 +301,9 @@ importers:
       '@platform/entitlement':
         specifier: workspace:*
         version: link:../../packages/entitlement
+      '@platform/expression':
+        specifier: workspace:*
+        version: link:../../packages/expression
       '@platform/feature-registry':
         specifier: workspace:*
         version: link:../../services/feature-registry
@@ -343,9 +346,18 @@ importers:
       '@platform/registry':
         specifier: workspace:*
         version: link:../../packages/registry
+      '@platform/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
+      '@platform/secrets':
+        specifier: workspace:*
+        version: link:../../packages/secrets
       '@platform/security':
         specifier: workspace:*
         version: link:../../services/security
+      '@platform/tracking':
+        specifier: workspace:*
+        version: link:../../packages/tracking
       '@platform/types':
         specifier: workspace:*
         version: link:../../packages/types

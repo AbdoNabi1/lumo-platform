@@ -1,7 +1,12 @@
 import { ConsumerSupervisor } from "@platform/kafka";
 import { logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
-import { buildPaymentCapturedRuntime, buildRuntimeCore, type RuntimeCore } from "./composition";
+import {
+  buildPaymentCapturedRuntime,
+  buildRuntimeCore,
+  buildTrackingIngestRuntime,
+  type RuntimeCore,
+} from "./composition";
 import { startHealthServer } from "./health-server";
 
 /**
@@ -23,6 +28,14 @@ export async function startWorker(
   const runtime = core ?? buildRuntimeCore(config);
   const supervisor = new ConsumerSupervisor(runtime.kafka, runtime.logger);
   supervisor.register(buildPaymentCapturedRuntime(runtime));
+
+  // C-07: the consumer of `tracking.event.captured.v1`. Until this line the collector published to
+  // that topic and nothing subscribed — every beacon was accepted, written to Kafka and aged out
+  // unprocessed. Config-gated (`TRACKING_INGEST_ENABLED`, default off) because the registry must be
+  // seeded first; `buildTrackingIngestRuntime` returns null when it is off.
+  const trackingIngest = await buildTrackingIngestRuntime(runtime);
+  if (trackingIngest !== null) supervisor.register(trackingIngest);
+
   runtime.health.register(supervisor.healthCheck());
 
   await supervisor.startAll();

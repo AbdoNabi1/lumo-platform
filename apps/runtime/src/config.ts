@@ -37,6 +37,27 @@ const schema = z
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
     OUTBOX_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
 
+    // ── Tracking ingest (P1.3 / C-07) ──
+    /**
+     * Mounts the `tracking.event.captured.v1` consumer in the worker. Default `off`: the collector
+     * publishes regardless, and a runtime whose tracking registry has not been seeded would refuse
+     * every event at `loadTrackingRegistry` rather than start. Turn on once the registry is seeded.
+     */
+    TRACKING_INGEST_ENABLED: z
+      .string()
+      .default("off")
+      .transform((v) => v.toLowerCase() === "on" || v.toLowerCase() === "true"),
+    /**
+     * Registry key of the routing rule set the ingest pipeline resolves against. Configuration,
+     * never a compiled-in default (`IngestRuntimeDeps.ruleSetKey`) — a wrong key refuses every event
+     * with `rule_set_unavailable` rather than silently routing to nothing. The default matches
+     * `DEFAULT_RULE_SET_KEY` in `tracking/tracking-registry-seed.ts`, so a seeded registry works
+     * without extra configuration.
+     */
+    TRACKING_RULE_SET_KEY: z.string().default("tracking.routing.default"),
+    /** Registry hot-reload poll interval (`TrackingRegistryWatcher`). */
+    TRACKING_REGISTRY_POLL_MS: z.coerce.number().int().positive().default(30_000),
+
     // ── H-3 (G-SEC-2) cloud KMS / HSM / Vault + threat-intel provider selection ──
     /** Which KMS/crypto provider backs Security's key operations (default `local` = node:crypto). */
     SECURITY_KMS_PROVIDER: z.enum(["local", "vault", "aws", "gcp", "azure"]).default("local"),
