@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,6 +10,7 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   LoadItems,
   SelectPayment,
@@ -32,6 +34,7 @@ import {
 import { CompleteCheckout } from "./application/complete-checkout.use-case";
 import { FailCheckout } from "./application/fail-checkout.use-case";
 import { StartCheckout } from "./application/start-checkout.use-case";
+import type { CheckoutSessionRepository } from "./domain/checkout-session-repository";
 import { CheckoutEventTranslator } from "./infrastructure/checkout-event-translator";
 import { InMemoryCheckoutSessionRepository } from "./infrastructure/in-memory-checkout-session-repository";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
@@ -42,12 +45,22 @@ import {
   InMemoryShippingCalculationAdapter,
   InMemoryTaxCalculationAdapter,
 } from "./infrastructure/in-memory-orchestration-adapters";
+import { PrismaCheckoutSessionRepository } from "./infrastructure/prisma-checkout-session-repository";
 import { CheckoutController } from "./interfaces/checkout.controller";
 
 export interface CheckoutWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaCheckoutSessionRepository` +
+   * `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/`wireCart`);
+   * absent ⇒ in-memory, unchanged. The 5 orchestration ports stay in-memory in both branches —
+   * reference-only stubs, not persistence, out of scope for C-01.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Checkout table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredCheckout {
@@ -56,32 +69,19 @@ export interface WiredCheckout {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/**
- * Composition root for the Checkout context — wires the slice with in-memory adapters, including
- * offline stubs for the 5 orchestration ports (production swaps these for the Pricing/Inventory/
- * Finance/Shipping/Promotions adapters, or the ADR-0012 saga's own activities).
- */
-export function wireCheckout(deps: CheckoutWiringDeps): WiredCheckout {
-  const outboxStore = new InMemoryOutboxStore();
-  const outboxWriter = new OutboxWriter({
-    store: outboxStore,
-    translator: new CheckoutEventTranslator(),
-    serializer: deps.serializer,
-    clock: deps.clock,
-    producer: "checkout",
-  });
-  const context = rootEventContext(deps.idGenerator);
-
-  const sessions = new InMemoryCheckoutSessionRepository({ outbox: outboxWriter, context });
-  const unitOfWork = new InMemoryUnitOfWork();
-
+/** Builds the `CheckoutController` from an already-wired repo + unit of work — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  sessions: CheckoutSessionRepository,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: CheckoutWiringDeps,
+): CheckoutController {
   const pricingValidation = new InMemoryPricingValidationAdapter();
   const inventoryValidation = new InMemoryInventoryValidationAdapter();
   const taxCalculation = new InMemoryTaxCalculationAdapter();
   const shippingCalculation = new InMemoryShippingCalculationAdapter();
   const promotionValidation = new InMemoryPromotionValidationAdapter();
 
-  const controller = new CheckoutController({
+  return new CheckoutController({
     startCheckout: new StartCheckout({ sessions, unitOfWork, idGenerator: deps.idGenerator }),
     completeCheckout: new CompleteCheckout({
       sessions,
@@ -132,6 +132,56 @@ export function wireCheckout(deps: CheckoutWiringDeps): WiredCheckout {
     generateOrderDraft: new GenerateOrderDraft({ sessions }),
     generatePaymentIntentRequest: new GeneratePaymentIntentRequest({ sessions }),
   });
+}
+
+/**
+ * Composition root for the Checkout context. Prisma slice (`PrismaCheckoutSessionRepository` +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory, including offline stubs for the 5
+ * orchestration ports (production swaps these for the Pricing/Inventory/Finance/Shipping/
+ * Promotions adapters, or the ADR-0012 saga's own activities — untouched by this change).
+ */
+export function wireCheckout(deps: CheckoutWiringDeps): WiredCheckout {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireCheckout: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new CheckoutEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "checkout",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const sessions = new PrismaCheckoutSessionRepository({
+      prisma: deps.prisma,
+      tenantId,
+      outbox,
+      context,
+    });
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      checkout: buildController(sessions, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
+  const outboxStore = new InMemoryOutboxStore();
+  const outboxWriter = new OutboxWriter({
+    store: outboxStore,
+    translator: new CheckoutEventTranslator(),
+    serializer: deps.serializer,
+    clock: deps.clock,
+    producer: "checkout",
+  });
+  const context = rootEventContext(deps.idGenerator);
+
+  const sessions = new InMemoryCheckoutSessionRepository({ outbox: outboxWriter, context });
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controller = buildController(sessions, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
