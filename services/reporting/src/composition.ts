@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,6 +10,7 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   AdvanceDashboard,
   AdvanceReportDefinition,
@@ -17,6 +19,11 @@ import {
   GenerateReport,
 } from "./application/reporting.use-cases";
 import type { AnalyticsQueryPort } from "./application/ports";
+import type {
+  AnalyticsReportRepository,
+  DashboardRepository,
+  ReportDefinitionRepository,
+} from "./domain/repositories";
 import { InMemoryAnalyticsQuery } from "./infrastructure/in-memory-analytics-query";
 import {
   InMemoryAnalyticsReportRepository,
@@ -24,6 +31,11 @@ import {
   InMemoryReportDefinitionRepository,
 } from "./infrastructure/in-memory-repositories";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import {
+  PrismaAnalyticsReportRepository,
+  PrismaDashboardRepository,
+  PrismaReportDefinitionRepository,
+} from "./infrastructure/prisma-repositories";
 import {
   REPORTING_PUBLISHED_EVENTS,
   ReportingEventTranslator,
@@ -36,6 +48,15 @@ export interface ReportingWiringDeps {
   readonly clock: Clock;
   /** Defaults to the in-memory stub until a real adapter onto `@platform/analytics` is wired (deferred, G-39). */
   readonly analytics?: AnalyticsQueryPort;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ all 3 Prisma repositories
+   * (`PrismaReportDefinitionRepository`/`PrismaDashboardRepository`/`PrismaAnalyticsReportRepository`)
+   * + `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/
+   * `wireCatalog`); absent ⇒ in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Reporting table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredReporting {
@@ -44,8 +65,69 @@ export interface WiredReporting {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Reporting context — wires the slice with in-memory adapters. */
+interface ReportingRepos {
+  readonly reportDefinitions: ReportDefinitionRepository;
+  readonly dashboards: DashboardRepository;
+  readonly analyticsReports: AnalyticsReportRepository;
+}
+
+/** Builds the `ReportingController` from an already-wired repo set — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  repos: ReportingRepos,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: ReportingWiringDeps,
+): ReportingController {
+  const analytics = deps.analytics ?? new InMemoryAnalyticsQuery();
+
+  const reportingDeps = {
+    ...repos,
+    unitOfWork,
+    idGenerator: deps.idGenerator,
+    clock: deps.clock,
+  };
+
+  return new ReportingController({
+    createReportDefinition: new CreateReportDefinition(reportingDeps),
+    advanceReportDefinition: new AdvanceReportDefinition(reportingDeps),
+    generateReport: new GenerateReport({ ...reportingDeps, analytics }),
+    createDashboard: new CreateDashboard(reportingDeps),
+    advanceDashboard: new AdvanceDashboard(reportingDeps),
+  });
+}
+
+/**
+ * Composition root for the Reporting context. Prisma slice (all 3 repositories +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory.
+ */
 export function wireReporting(deps: ReportingWiringDeps): WiredReporting {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireReporting: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new ReportingEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "reporting",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const reportingDeps = { prisma: deps.prisma, tenantId, outbox, context };
+    const repos: ReportingRepos = {
+      reportDefinitions: new PrismaReportDefinitionRepository(reportingDeps),
+      dashboards: new PrismaDashboardRepository(reportingDeps),
+      analyticsReports: new PrismaAnalyticsReportRepository(reportingDeps),
+    };
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      reporting: buildController(repos, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
   const outboxStore = new InMemoryOutboxStore();
   const outboxWriter = new OutboxWriter({
     store: outboxStore,
@@ -56,31 +138,13 @@ export function wireReporting(deps: ReportingWiringDeps): WiredReporting {
   });
   const context = rootEventContext(deps.idGenerator);
 
-  const reportDefinitions = new InMemoryReportDefinitionRepository({
-    outbox: outboxWriter,
-    context,
-  });
-  const dashboards = new InMemoryDashboardRepository({ outbox: outboxWriter, context });
-  const analyticsReports = new InMemoryAnalyticsReportRepository({ outbox: outboxWriter, context });
-  const unitOfWork = new InMemoryUnitOfWork();
-  const analytics = deps.analytics ?? new InMemoryAnalyticsQuery();
-
-  const reportingDeps = {
-    reportDefinitions,
-    dashboards,
-    analyticsReports,
-    unitOfWork,
-    idGenerator: deps.idGenerator,
-    clock: deps.clock,
+  const repos: ReportingRepos = {
+    reportDefinitions: new InMemoryReportDefinitionRepository({ outbox: outboxWriter, context }),
+    dashboards: new InMemoryDashboardRepository({ outbox: outboxWriter, context }),
+    analyticsReports: new InMemoryAnalyticsReportRepository({ outbox: outboxWriter, context }),
   };
-
-  const controller = new ReportingController({
-    createReportDefinition: new CreateReportDefinition(reportingDeps),
-    advanceReportDefinition: new AdvanceReportDefinition(reportingDeps),
-    generateReport: new GenerateReport({ ...reportingDeps, analytics }),
-    createDashboard: new CreateDashboard(reportingDeps),
-    advanceDashboard: new AdvanceDashboard(reportingDeps),
-  });
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controller = buildController(repos, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
