@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,6 +10,7 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import { CreateOrderFromCheckout } from "./application/create-order-from-checkout.use-case";
 import { GetOrder } from "./application/get-order.use-case";
 import { MarkOrderPaid } from "./application/mark-order-paid.use-case";
@@ -19,6 +21,7 @@ import {
 } from "./application/order-lifecycle.use-cases";
 import { PlaceOrder } from "./application/place-order.use-case";
 import { RefundOrder } from "./application/refund-order.use-case";
+import type { OrderRepository } from "./domain/order-repository";
 import type { PaymentVerificationPort } from "./application/ports";
 import { InMemoryOrderRepository } from "./infrastructure/in-memory-order-repository";
 import {
@@ -33,6 +36,7 @@ import {
   ORDERS_PUBLISHED_EVENTS,
   OrderEventTranslator,
 } from "./infrastructure/order-event-translator";
+import { PrismaOrderRepository } from "./infrastructure/prisma-order-repository";
 import { OrderController } from "./interfaces/order.controller";
 
 export interface OrdersWiringDeps {
@@ -46,6 +50,14 @@ export interface OrdersWiringDeps {
    * check.
    */
   readonly paymentVerification?: PaymentVerificationPort;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaOrderRepository` + `PrismaUnitOfWork`
+   * (same `prisma?`/`tenantId?`-presence convention as `wireFinance`/`wireSecurity`); absent ⇒
+   * in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Orders table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredOrders {
@@ -54,32 +66,19 @@ export interface WiredOrders {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/**
- * Composition root for the Orders context — wires the slice with in-memory adapters, including
- * offline stubs for the 4 outbound ports (production swaps these for the Payments/Inventory/
- * Shipping/Notifications adapters, or the ADR-0012 saga's own activities).
- */
-export function wireOrders(deps: OrdersWiringDeps): WiredOrders {
-  const outboxStore = new InMemoryOutboxStore();
-  const outboxWriter = new OutboxWriter({
-    store: outboxStore,
-    translator: new OrderEventTranslator(),
-    serializer: deps.serializer,
-    clock: deps.clock,
-    producer: "orders",
-  });
-  const context = rootEventContext(deps.idGenerator);
-
-  const orders = new InMemoryOrderRepository({ outbox: outboxWriter, context });
-  const unitOfWork = new InMemoryUnitOfWork();
-
+/** Builds the `OrderController` from an already-wired repo + unit of work — shared by both the in-memory and Prisma branches so the use-case wiring is written exactly once. */
+function buildController(
+  orders: OrderRepository,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: OrdersWiringDeps,
+): OrderController {
   const paymentPort = new InMemoryPaymentAdapter();
   const inventoryPort = new InMemoryInventoryAdapter();
   const shippingPort = new InMemoryShippingAdapter();
   const notifications = new InMemoryNotificationAdapter();
   const paymentVerification = deps.paymentVerification ?? new InMemoryPaymentVerificationAdapter();
 
-  const controller = new OrderController({
+  return new OrderController({
     placeOrder: new PlaceOrder({
       orders,
       unitOfWork,
@@ -131,6 +130,51 @@ export function wireOrders(deps: OrdersWiringDeps): WiredOrders {
     }),
     getOrder: new GetOrder({ orders }),
   });
+}
+
+/**
+ * Composition root for the Orders context. Prisma slice (`PrismaOrderRepository` +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory, including offline stubs for the 4
+ * outbound ports (production swaps these for the Payments/Inventory/Shipping/Notifications
+ * adapters, or the ADR-0012 saga's own activities — untouched by this composition change).
+ */
+export function wireOrders(deps: OrdersWiringDeps): WiredOrders {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireOrders: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new OrderEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "orders",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const orders = new PrismaOrderRepository({ prisma: deps.prisma, tenantId, outbox, context });
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      orders: buildController(orders, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
+  const outboxStore = new InMemoryOutboxStore();
+  const outboxWriter = new OutboxWriter({
+    store: outboxStore,
+    translator: new OrderEventTranslator(),
+    serializer: deps.serializer,
+    clock: deps.clock,
+    producer: "orders",
+  });
+  const context = rootEventContext(deps.idGenerator);
+
+  const orders = new InMemoryOrderRepository({ outbox: outboxWriter, context });
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controller = buildController(orders, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
