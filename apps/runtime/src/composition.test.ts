@@ -52,6 +52,12 @@ describe("composition root (lazy clients — graph builds without any Docker run
     ).toThrow(/KETO_READ_URL/);
   });
 
+  it("FAILS CLOSED on TENANT_MODE=multi — repositories are pinned to one tenant at construction (C2-6)", () => {
+    expect(() =>
+      buildRuntimeCore(loadRuntimeConfig({ ...validEnv, TENANT_MODE: "multi" })),
+    ).toThrow(/TENANT_MODE=multi/);
+  });
+
   it("composes the production payment-captured consumer graph (worker slice)", () => {
     const core = buildRuntimeCore(loadRuntimeConfig(validEnv));
     const runtime = buildPaymentCapturedRuntime(core);

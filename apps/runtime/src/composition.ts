@@ -83,6 +83,19 @@ export interface RuntimeCore {
 }
 
 export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
+  // C2-6: every wireX({ prisma, tenantId }) branch pins its repositories to ONE tenantId at
+  // construction (ADR-0008) — TENANT_DEFAULT_ID, threaded through from here in api.ts/worker.ts.
+  // There is no per-request re-composition, so TENANT_MODE=multi would boot successfully and then
+  // either silently mis-scope every non-default-tenant request to TENANT_DEFAULT_ID's rows (if the
+  // HTTP tenant guard were absent) or reject every one of them (with it present) — neither is
+  // multi-tenancy. Fail closed at boot rather than advertise a mode nothing here implements.
+  if (config.TENANT_MODE === "multi") {
+    throw new Error(
+      "Runtime composition does not support TENANT_MODE=multi: every Prisma repository is pinned " +
+        "to one tenantId at construction (ADR-0008), never per request. Implementing multi-tenant " +
+        "composition is a design change (ADR), not a configuration switch.",
+    );
+  }
   const clock = new SystemClock();
   const idGenerator = new CryptoIdGenerator();
   const prisma = createPrismaClient({

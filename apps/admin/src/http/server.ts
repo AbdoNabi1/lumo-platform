@@ -6,6 +6,7 @@ import {
   registerRoutes,
   type HttpMetricsSink,
   type HttpServerDeps,
+  type TenantResolver,
 } from "@platform/http";
 import type { FastifyInstance } from "fastify";
 import { logger } from "@platform/utils";
@@ -30,6 +31,27 @@ export interface AdminHttpDeps extends AdminWiringDeps {
 }
 
 /**
+ * Guards the resolved request tenant against the single tenant every Prisma repository was pinned
+ * to at composition time (C2-6). `wireX({ prisma, tenantId })` (ADR-0008) takes `tenantId` only at
+ * construction, never per call — every context's repositories are already closed over
+ * `deps.tenantId` when `wireAdmin(deps)` builds them. A resolved request tenant that differed from
+ * that pinned value would still hit the SAME repositories, i.e. silently read/write the wrong
+ * tenant's rows. Returning `null` here (instead of the mismatched id) makes the pipeline treat the
+ * request exactly like an unresolved tenant, which `packages/http/src/server.ts` already fails
+ * closed on ("No tenant resolved for this request") — this closes the leak with the app's own
+ * existing guard, not a new one. When `deps.tenantId` is absent (in-memory composition — no
+ * repository is pinned to anything) behavior is byte-for-byte unchanged from before this guard
+ * existed.
+ */
+function singleTenantGuardedResolver(pinnedTenantId: string | undefined): TenantResolver {
+  return (input) => {
+    const resolved = headerTenantResolver(input);
+    if (pinnedTenantId === undefined) return resolved;
+    return resolved === pinnedTenantId ? resolved : null;
+  };
+}
+
+/**
  * The admin API composition root (Sprint 2.6): wires the Phase-1 admin facade behind the
  * production HTTP transport. `AdminGuard` (ADR-0007/0009) IS the transport's permission guard —
  * one policy engine, injected structurally (packages never import apps). Tenant resolution is
@@ -50,7 +72,7 @@ export async function createAdminHttpApi(deps: AdminHttpDeps): Promise<FastifyIn
     idGenerator: deps.idGenerator,
     authenticator: deps.authenticator,
     guard,
-    tenantResolvers: [headerTenantResolver],
+    tenantResolvers: [singleTenantGuardedResolver(deps.tenantId)],
     rateLimiter: deps.rateLimiter,
     rateLimit: { limit: 300, windowMs: 60_000 },
     idempotencyKeys: deps.idempotencyKeys,
