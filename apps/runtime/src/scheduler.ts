@@ -29,8 +29,27 @@ export function buildJobs(core: RuntimeCore): readonly ScheduledJob[] {
         const cutoff = new Date(
           core.clock.now().getTime() - core.config.OUTBOX_RETENTION_DAYS * 24 * 60 * 60 * 1000,
         );
+        // C2-3: production publishing is Debezium/CDC (OutboxRelay's own doc comment: "In production
+        // Debezium (CDC) streams the outbox table directly, so this relay is not deployed"). CDC reads
+        // via WAL and never writes back to the row, so `markPublished` — the only thing that sets
+        // status="published" — never runs on the Prisma-backed path; it only runs inside OutboxRelay
+        // (local/test, InMemoryOutboxStore). Pruning on status=="published" therefore matched zero
+        // production rows forever. Age is the only signal CDC leaves behind, so prune on age alone —
+        // `@@index([createdAt])` (platform.prisma) exists for exactly this.
+        const stillPending = await core.prisma.outboxEntry.count({
+          where: { status: "pending", createdAt: { lt: cutoff } },
+        });
+        if (stillPending > 0) {
+          // Not necessarily lost — CDC gives no completion signal to check against — but a row this
+          // far past retention is old enough that CDC lag alone should not explain it. Surfaced rather
+          // than pruned silently, so this job cannot mask a stalled replication slot or connector.
+          core.logger.warn("outbox pruning rows CDC never confirmed published", {
+            count: stillPending,
+            retentionDays: core.config.OUTBOX_RETENTION_DAYS,
+          });
+        }
         const result = await core.prisma.outboxEntry.deleteMany({
-          where: { status: "published", createdAt: { lt: cutoff } },
+          where: { createdAt: { lt: cutoff } },
         });
         core.logger.info("outbox pruned", { deleted: result.count });
       },
