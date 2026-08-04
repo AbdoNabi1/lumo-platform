@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,6 +10,7 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   CreateRedirect,
   CreateSitemap,
@@ -16,6 +18,12 @@ import {
   SetRobotsPolicy,
   SetSeoProfile,
 } from "./application/seo.use-cases";
+import type {
+  RedirectRepository,
+  RobotsPolicyRepository,
+  SeoProfileRepository,
+  SitemapRepository,
+} from "./domain/repositories";
 import {
   InMemoryRedirectRepository,
   InMemoryRobotsPolicyRepository,
@@ -23,6 +31,12 @@ import {
   InMemorySitemapRepository,
 } from "./infrastructure/in-memory-repositories";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import {
+  PrismaRedirectRepository,
+  PrismaRobotsPolicyRepository,
+  PrismaSeoProfileRepository,
+  PrismaSitemapRepository,
+} from "./infrastructure/prisma-repositories";
 import { SEO_PUBLISHED_EVENTS, SeoEventTranslator } from "./infrastructure/seo-event-translator";
 import { SeoController } from "./interfaces/seo.controller";
 
@@ -30,6 +44,15 @@ export interface SeoWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ all 4 Prisma repositories
+   * (`PrismaSeoProfileRepository`/`PrismaRedirectRepository`/`PrismaSitemapRepository`/
+   * `PrismaRobotsPolicyRepository`) + `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence
+   * convention as `wireOrders`/`wireCatalog`); absent ⇒ in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every SEO table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredSeo {
@@ -38,8 +61,69 @@ export interface WiredSeo {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the SEO context — wires the slice with in-memory adapters. */
+interface SeoRepos {
+  readonly profiles: SeoProfileRepository;
+  readonly redirects: RedirectRepository;
+  readonly sitemaps: SitemapRepository;
+  readonly robotsPolicies: RobotsPolicyRepository;
+}
+
+/** Builds the `SeoController` from an already-wired repo set — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  repos: SeoRepos,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: SeoWiringDeps,
+): SeoController {
+  const seoDeps = {
+    ...repos,
+    unitOfWork,
+    idGenerator: deps.idGenerator,
+    clock: deps.clock,
+  };
+
+  return new SeoController({
+    setSeoProfile: new SetSeoProfile(seoDeps),
+    createRedirect: new CreateRedirect(seoDeps),
+    createSitemap: new CreateSitemap(seoDeps),
+    regenerateSitemap: new RegenerateSitemap(seoDeps),
+    setRobotsPolicy: new SetRobotsPolicy(seoDeps),
+  });
+}
+
+/**
+ * Composition root for the SEO context. Prisma slice (all 4 repositories + `PrismaUnitOfWork`)
+ * when `prisma` is present; else in-memory.
+ */
 export function wireSeo(deps: SeoWiringDeps): WiredSeo {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireSeo: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new SeoEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "seo",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const seoDeps = { prisma: deps.prisma, tenantId, outbox, context };
+    const repos: SeoRepos = {
+      profiles: new PrismaSeoProfileRepository(seoDeps),
+      redirects: new PrismaRedirectRepository(seoDeps),
+      sitemaps: new PrismaSitemapRepository(seoDeps),
+      robotsPolicies: new PrismaRobotsPolicyRepository(seoDeps),
+    };
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      seo: buildController(repos, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
   const outboxStore = new InMemoryOutboxStore();
   const outboxWriter = new OutboxWriter({
     store: outboxStore,
@@ -50,28 +134,14 @@ export function wireSeo(deps: SeoWiringDeps): WiredSeo {
   });
   const context = rootEventContext(deps.idGenerator);
 
-  const profiles = new InMemorySeoProfileRepository({ outbox: outboxWriter, context });
-  const redirects = new InMemoryRedirectRepository({ outbox: outboxWriter, context });
-  const sitemaps = new InMemorySitemapRepository({ outbox: outboxWriter, context });
-  const robotsPolicies = new InMemoryRobotsPolicyRepository({ outbox: outboxWriter, context });
-  const unitOfWork = new InMemoryUnitOfWork();
-  const seoDeps = {
-    profiles,
-    redirects,
-    sitemaps,
-    robotsPolicies,
-    unitOfWork,
-    idGenerator: deps.idGenerator,
-    clock: deps.clock,
+  const repos: SeoRepos = {
+    profiles: new InMemorySeoProfileRepository({ outbox: outboxWriter, context }),
+    redirects: new InMemoryRedirectRepository({ outbox: outboxWriter, context }),
+    sitemaps: new InMemorySitemapRepository({ outbox: outboxWriter, context }),
+    robotsPolicies: new InMemoryRobotsPolicyRepository({ outbox: outboxWriter, context }),
   };
-
-  const controller = new SeoController({
-    setSeoProfile: new SetSeoProfile(seoDeps),
-    createRedirect: new CreateRedirect(seoDeps),
-    createSitemap: new CreateSitemap(seoDeps),
-    regenerateSitemap: new RegenerateSitemap(seoDeps),
-    setRobotsPolicy: new SetRobotsPolicy(seoDeps),
-  });
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controller = buildController(repos, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
