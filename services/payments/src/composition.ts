@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,6 +10,7 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import { CapturePayment } from "./application/capture-payment.use-case";
 import { CreatePaymentIntent } from "./application/create-payment-intent.use-case";
 import { FailPayment } from "./application/fail-payment.use-case";
@@ -22,6 +24,7 @@ import {
 } from "./application/payment-lifecycle.use-cases";
 import { RecordWebhook } from "./application/record-webhook.use-case";
 import { RefundPayment } from "./application/refund-payment.use-case";
+import type { PaymentIntentRepository } from "./domain/payment-intent-repository";
 import { InMemoryPaymentIntentRepository } from "./infrastructure/in-memory-payment-intent-repository";
 import {
   InMemoryFinanceAdapter,
@@ -35,12 +38,23 @@ import {
   PAYMENTS_PUBLISHED_EVENTS,
   PaymentEventTranslator,
 } from "./infrastructure/payment-event-translator";
+import { PrismaPaymentIntentRepository } from "./infrastructure/prisma-payment-intent-repository";
 import { PaymentController } from "./interfaces/payment.controller";
 
 export interface PaymentsWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaPaymentIntentRepository` +
+   * `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/
+   * `wireFinance`); absent ⇒ in-memory, unchanged. `paymentProvider`/`ordersPort`/`financePort`/
+   * `notifications` stay in-memory in both branches — reference-only outbound ports, not
+   * persistence, out of scope for C-01.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Payments table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredPayments {
@@ -49,25 +63,12 @@ export interface WiredPayments {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/**
- * Composition root for the Payments context — wires the slice with in-memory adapters, including
- * an offline `PaymentProvider` stub (`@platform/contracts`) and the 3 reference-only outbound
- * ports (production swaps these for the real per-tenant PSP adapters + context adapters).
- */
-export function wirePayments(deps: PaymentsWiringDeps): WiredPayments {
-  const outboxStore = new InMemoryOutboxStore();
-  const outboxWriter = new OutboxWriter({
-    store: outboxStore,
-    translator: new PaymentEventTranslator(),
-    serializer: deps.serializer,
-    clock: deps.clock,
-    producer: "payments",
-  });
-  const context = rootEventContext(deps.idGenerator);
-
-  const intents = new InMemoryPaymentIntentRepository({ outbox: outboxWriter, context });
-  const unitOfWork = new InMemoryUnitOfWork();
-
+/** Builds the `PaymentController` from an already-wired repo + unit of work — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  intents: PaymentIntentRepository,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: PaymentsWiringDeps,
+): PaymentController {
   const paymentProvider = new InMemoryPaymentProvider();
   const ordersPort = new InMemoryOrdersAdapter();
   const financePort = new InMemoryFinanceAdapter();
@@ -85,7 +86,7 @@ export function wirePayments(deps: PaymentsWiringDeps): WiredPayments {
     notifications,
   };
 
-  const controller = new PaymentController({
+  return new PaymentController({
     createPaymentIntent: new CreatePaymentIntent({
       intents,
       unitOfWork,
@@ -123,6 +124,56 @@ export function wirePayments(deps: PaymentsWiringDeps): WiredPayments {
     }),
     getPaymentIntent: new GetPaymentIntent({ intents }),
   });
+}
+
+/**
+ * Composition root for the Payments context. Prisma slice (`PrismaPaymentIntentRepository` +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory, including an offline
+ * `PaymentProvider` stub and the 3 reference-only outbound ports (production swaps these for the
+ * real per-tenant PSP adapters + context adapters — untouched by this composition change).
+ */
+export function wirePayments(deps: PaymentsWiringDeps): WiredPayments {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wirePayments: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new PaymentEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "payments",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const intents = new PrismaPaymentIntentRepository({
+      prisma: deps.prisma,
+      tenantId,
+      outbox,
+      context,
+    });
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      payments: buildController(intents, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
+  const outboxStore = new InMemoryOutboxStore();
+  const outboxWriter = new OutboxWriter({
+    store: outboxStore,
+    translator: new PaymentEventTranslator(),
+    serializer: deps.serializer,
+    clock: deps.clock,
+    producer: "payments",
+  });
+  const context = rootEventContext(deps.idGenerator);
+
+  const intents = new InMemoryPaymentIntentRepository({ outbox: outboxWriter, context });
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controller = buildController(intents, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
