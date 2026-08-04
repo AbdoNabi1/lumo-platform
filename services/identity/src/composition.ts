@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,12 +10,19 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import { AddAddress } from "./application/add-address.use-case";
 import { ChangeConsent } from "./application/change-consent.use-case";
 import { AddMembership, ChangeMembershipRole } from "./application/membership.use-cases";
 import { ArchiveOrganization, CreateOrganization } from "./application/organization.use-cases";
 import { RegisterCustomer } from "./application/register-customer.use-case";
 import { CreateUser, DeactivateUser, RenameUser } from "./application/user.use-cases";
+import type {
+  MembershipRepository,
+  OrganizationRepository,
+  UserRepository,
+} from "./domain/access-repositories";
+import type { CustomerRepository } from "./domain/customer-repository";
 import { IdentityEventTranslator } from "./infrastructure/identity-event-translator";
 import {
   InMemoryMembershipRepository,
@@ -23,6 +31,12 @@ import {
 } from "./infrastructure/in-memory-access-repositories";
 import { InMemoryCustomerRepository } from "./infrastructure/in-memory-customer-repository";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import {
+  PrismaMembershipRepository,
+  PrismaOrganizationRepository,
+  PrismaUserRepository,
+} from "./infrastructure/prisma-access-repositories";
+import { PrismaCustomerRepository } from "./infrastructure/prisma-customer-repository";
 import { AccessController } from "./interfaces/access.controller";
 import { CustomerController } from "./interfaces/customer.controller";
 
@@ -30,6 +44,17 @@ export interface IdentityWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaCustomerRepository` (tenant-scoped via
+   * injected `tenantId`, same convention as `wireOrders`) + `PrismaUserRepository`/
+   * `PrismaOrganizationRepository`/`PrismaMembershipRepository` (tenant-scoped via the aggregate's
+   * own `tenantId` field instead — `PrismaAccessRepositoryDeps` takes no `tenantId`, an existing,
+   * different-but-real convention in this file, unchanged here) + `PrismaUnitOfWork`; absent ⇒
+   * in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) for the Customer repository. */
+  readonly tenantId?: string;
 }
 
 export interface WiredIdentity {
@@ -40,20 +65,20 @@ export interface WiredIdentity {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Identity context — wires the slice with in-memory adapters. */
-export function wireIdentity(deps: IdentityWiringDeps): WiredIdentity {
-  const outboxStore = new InMemoryOutboxStore();
-  const outboxWriter = new OutboxWriter({
-    store: outboxStore,
-    translator: new IdentityEventTranslator(),
-    serializer: deps.serializer,
-    clock: deps.clock,
-    producer: "identity",
-  });
-  const context = rootEventContext(deps.idGenerator);
+interface IdentityRepos {
+  readonly customers: CustomerRepository;
+  readonly users: UserRepository;
+  readonly organizations: OrganizationRepository;
+  readonly memberships: MembershipRepository;
+}
 
-  const customers = new InMemoryCustomerRepository({ outbox: outboxWriter, context });
-  const unitOfWork = new InMemoryUnitOfWork();
+/** Builds both controllers from an already-wired repo set — shared by both branches so the use-case wiring is written exactly once. */
+function buildControllers(
+  repos: IdentityRepos,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: IdentityWiringDeps,
+): { customers: CustomerController; access: AccessController } {
+  const { customers, users, organizations, memberships } = repos;
 
   const controller = new CustomerController({
     registerCustomer: new RegisterCustomer({
@@ -70,10 +95,6 @@ export function wireIdentity(deps: IdentityWiringDeps): WiredIdentity {
       clock: deps.clock,
     }),
   });
-
-  const users = new InMemoryUserRepository({ outbox: outboxWriter, context });
-  const organizations = new InMemoryOrganizationRepository({ outbox: outboxWriter, context });
-  const memberships = new InMemoryMembershipRepository({ outbox: outboxWriter, context });
 
   const access = new AccessController({
     createUser: new CreateUser({
@@ -120,6 +141,59 @@ export function wireIdentity(deps: IdentityWiringDeps): WiredIdentity {
     }),
   });
 
+  return { customers: controller, access };
+}
+
+/**
+ * Composition root for the Identity context. Prisma slice (all 4 repositories +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory.
+ */
+export function wireIdentity(deps: IdentityWiringDeps): WiredIdentity {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireIdentity: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new IdentityEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "identity",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const accessDeps = { prisma: deps.prisma, outbox, context };
+    const repos: IdentityRepos = {
+      customers: new PrismaCustomerRepository({ prisma: deps.prisma, tenantId, outbox, context }),
+      users: new PrismaUserRepository(accessDeps),
+      organizations: new PrismaOrganizationRepository(accessDeps),
+      memberships: new PrismaMembershipRepository(accessDeps),
+    };
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+    const controllers = buildControllers(repos, unitOfWork, deps);
+
+    return { ...controllers, drainOutbox: async () => 0, deliveredEventTypes: [] };
+  }
+
+  const outboxStore = new InMemoryOutboxStore();
+  const outboxWriter = new OutboxWriter({
+    store: outboxStore,
+    translator: new IdentityEventTranslator(),
+    serializer: deps.serializer,
+    clock: deps.clock,
+    producer: "identity",
+  });
+  const context = rootEventContext(deps.idGenerator);
+
+  const repos: IdentityRepos = {
+    customers: new InMemoryCustomerRepository({ outbox: outboxWriter, context }),
+    users: new InMemoryUserRepository({ outbox: outboxWriter, context }),
+    organizations: new InMemoryOrganizationRepository({ outbox: outboxWriter, context }),
+    memberships: new InMemoryMembershipRepository({ outbox: outboxWriter, context }),
+  };
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controllers = buildControllers(repos, unitOfWork, deps);
+
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
   const sink: Subscriber = async (record) => {
@@ -141,8 +215,7 @@ export function wireIdentity(deps: IdentityWiringDeps): WiredIdentity {
   });
 
   return {
-    customers: controller,
-    access,
+    ...controllers,
     drainOutbox: () => relay.drainOnce(),
     deliveredEventTypes: delivered,
   };
