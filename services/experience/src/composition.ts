@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,23 +10,34 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   AdvanceExperience,
   CreateExperience,
   UpdateCanvas,
 } from "./application/experience.use-cases";
+import type { ExperienceRepository } from "./domain/repositories";
 import {
   EXPERIENCE_PUBLISHED_EVENTS,
   ExperienceEventTranslator,
 } from "./infrastructure/experience-event-translator";
 import { InMemoryExperienceRepository } from "./infrastructure/in-memory-repositories";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import { PrismaExperienceRepository } from "./infrastructure/prisma-repositories";
 import { ExperienceController } from "./interfaces/experience.controller";
 
 export interface ExperienceWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaExperienceRepository` +
+   * `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/
+   * `wireTheme`); absent ⇒ in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Experience table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredExperience {
@@ -34,8 +46,59 @@ export interface WiredExperience {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Experience context — wires the slice with in-memory adapters. */
+/** Builds the `ExperienceController` from an already-wired repo + unit of work — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  experiences: ExperienceRepository,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: ExperienceWiringDeps,
+): ExperienceController {
+  const experienceDeps = {
+    experiences,
+    unitOfWork,
+    idGenerator: deps.idGenerator,
+    clock: deps.clock,
+  };
+
+  return new ExperienceController({
+    createExperience: new CreateExperience(experienceDeps),
+    advanceExperience: new AdvanceExperience(experienceDeps),
+    updateCanvas: new UpdateCanvas(experienceDeps),
+  });
+}
+
+/**
+ * Composition root for the Experience context. Prisma slice (`PrismaExperienceRepository` +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory.
+ */
 export function wireExperience(deps: ExperienceWiringDeps): WiredExperience {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireExperience: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new ExperienceEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "experience",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const experiences = new PrismaExperienceRepository({
+      prisma: deps.prisma,
+      tenantId,
+      outbox,
+      context,
+    });
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      experience: buildController(experiences, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
   const outboxStore = new InMemoryOutboxStore();
   const outboxWriter = new OutboxWriter({
     store: outboxStore,
@@ -48,18 +111,7 @@ export function wireExperience(deps: ExperienceWiringDeps): WiredExperience {
 
   const experiences = new InMemoryExperienceRepository({ outbox: outboxWriter, context });
   const unitOfWork = new InMemoryUnitOfWork();
-  const experienceDeps = {
-    experiences,
-    unitOfWork,
-    idGenerator: deps.idGenerator,
-    clock: deps.clock,
-  };
-
-  const controller = new ExperienceController({
-    createExperience: new CreateExperience(experienceDeps),
-    advanceExperience: new AdvanceExperience(experienceDeps),
-    updateCanvas: new UpdateCanvas(experienceDeps),
-  });
+  const controller = buildController(experiences, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
