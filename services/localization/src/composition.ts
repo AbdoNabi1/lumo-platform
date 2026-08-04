@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,12 +10,14 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   CreateLocale,
   CreateTranslationSet,
   PublishTranslation,
   SetTranslation,
 } from "./application/localization.use-cases";
+import type { LocaleRepository, TranslationSetRepository } from "./domain/repositories";
 import {
   InMemoryLocaleRepository,
   InMemoryTranslationSetRepository,
@@ -24,12 +27,24 @@ import {
   LOCALIZATION_PUBLISHED_EVENTS,
   LocalizationEventTranslator,
 } from "./infrastructure/localization-event-translator";
+import {
+  PrismaLocaleRepository,
+  PrismaTranslationSetRepository,
+} from "./infrastructure/prisma-repositories";
 import { LocalizationController } from "./interfaces/localization.controller";
 
 export interface LocalizationWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaLocaleRepository` +
+   * `PrismaTranslationSetRepository` + `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence
+   * convention as `wireOrders`/`wireInventory`); absent ⇒ in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Localization table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredLocalization {
@@ -38,8 +53,64 @@ export interface WiredLocalization {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Localization context — wires the slice with in-memory adapters. */
+interface LocalizationRepos {
+  readonly locales: LocaleRepository;
+  readonly translationSets: TranslationSetRepository;
+}
+
+/** Builds the `LocalizationController` from an already-wired repo set — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  repos: LocalizationRepos,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: LocalizationWiringDeps,
+): LocalizationController {
+  const localizationDeps = {
+    ...repos,
+    unitOfWork,
+    idGenerator: deps.idGenerator,
+    clock: deps.clock,
+  };
+
+  return new LocalizationController({
+    createLocale: new CreateLocale(localizationDeps),
+    createTranslationSet: new CreateTranslationSet(localizationDeps),
+    setTranslation: new SetTranslation(localizationDeps),
+    publishTranslation: new PublishTranslation(localizationDeps),
+  });
+}
+
+/**
+ * Composition root for the Localization context. Prisma slice (both repositories +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory.
+ */
 export function wireLocalization(deps: LocalizationWiringDeps): WiredLocalization {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireLocalization: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new LocalizationEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "localization",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const localizationDeps = { prisma: deps.prisma, tenantId, outbox, context };
+    const repos: LocalizationRepos = {
+      locales: new PrismaLocaleRepository(localizationDeps),
+      translationSets: new PrismaTranslationSetRepository(localizationDeps),
+    };
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      localization: buildController(repos, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
   const outboxStore = new InMemoryOutboxStore();
   const outboxWriter = new OutboxWriter({
     store: outboxStore,
@@ -50,23 +121,12 @@ export function wireLocalization(deps: LocalizationWiringDeps): WiredLocalizatio
   });
   const context = rootEventContext(deps.idGenerator);
 
-  const locales = new InMemoryLocaleRepository({ outbox: outboxWriter, context });
-  const translationSets = new InMemoryTranslationSetRepository({ outbox: outboxWriter, context });
-  const unitOfWork = new InMemoryUnitOfWork();
-  const localizationDeps = {
-    locales,
-    translationSets,
-    unitOfWork,
-    idGenerator: deps.idGenerator,
-    clock: deps.clock,
+  const repos: LocalizationRepos = {
+    locales: new InMemoryLocaleRepository({ outbox: outboxWriter, context }),
+    translationSets: new InMemoryTranslationSetRepository({ outbox: outboxWriter, context }),
   };
-
-  const controller = new LocalizationController({
-    createLocale: new CreateLocale(localizationDeps),
-    createTranslationSet: new CreateTranslationSet(localizationDeps),
-    setTranslation: new SetTranslation(localizationDeps),
-    publishTranslation: new PublishTranslation(localizationDeps),
-  });
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controller = buildController(repos, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
