@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,6 +10,7 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   CollectInvoice,
   ConsumeCredit,
@@ -39,6 +41,15 @@ import {
   SchedulePlanVersion,
   SetMerchantFeatureOverride,
 } from "./application/licensing.use-cases";
+import type {
+  CreditRepository,
+  InvoiceRepository,
+  MerchantCapabilitiesRepository,
+  MerchantFeatureOverrideRepository,
+  PlanRepository,
+  SubscriptionRepository,
+  UsageCounterRepository,
+} from "./domain/repositories";
 import {
   InMemoryFinanceLedgerAdapter,
   InMemoryPaymentsAdapter,
@@ -58,12 +69,31 @@ import {
   LICENSING_PUBLISHED_EVENTS,
   LicensingEventTranslator,
 } from "./infrastructure/licensing-event-translator";
+import {
+  PrismaCreditRepository,
+  PrismaInvoiceRepository,
+  PrismaMerchantCapabilitiesRepository,
+  PrismaMerchantFeatureOverrideRepository,
+  PrismaPlanRepository,
+  PrismaSubscriptionRepository,
+  PrismaUsageCounterRepository,
+} from "./infrastructure/prisma-repositories";
 import { LicensingController } from "./interfaces/licensing.controller";
 
 export interface LicensingWiringDeps {
   readonly serializer: EventSerializer;
   readonly idGenerator: IdGenerator;
   readonly clock: Clock;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ all 7 Prisma repositories + `PrismaUnitOfWork`
+   * (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/`wireTenancy`); absent ⇒
+   * in-memory, unchanged. `processedUsageRecords` (idempotency store) and the deferred
+   * `payments`/`financeLedger` billing-adapter stubs stay in-memory in both branches — out of
+   * scope for C-01.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Licensing table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredLicensing {
@@ -72,50 +102,40 @@ export interface WiredLicensing {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Licensing context — wires the slice with in-memory adapters. */
-export function wireLicensing(deps: LicensingWiringDeps): WiredLicensing {
-  const outboxStore = new InMemoryOutboxStore();
-  const outboxWriter = new OutboxWriter({
-    store: outboxStore,
-    translator: new LicensingEventTranslator(),
-    serializer: deps.serializer,
-    clock: deps.clock,
-    producer: "licensing",
-  });
-  const context = rootEventContext(deps.idGenerator);
+interface LicensingRepos {
+  readonly plans: PlanRepository;
+  readonly subscriptions: SubscriptionRepository;
+  readonly merchantFeatureOverrides: MerchantFeatureOverrideRepository;
+  readonly merchantCapabilities: MerchantCapabilitiesRepository;
+  readonly usageCounters: UsageCounterRepository;
+  readonly credits: CreditRepository;
+  readonly invoices: InvoiceRepository;
+}
 
-  const plans = new InMemoryPlanRepository({ outbox: outboxWriter, context });
-  const subscriptions = new InMemorySubscriptionRepository({ outbox: outboxWriter, context });
-  const merchantFeatureOverrides = new InMemoryMerchantFeatureOverrideRepository({
-    outbox: outboxWriter,
-    context,
-  });
-  const merchantCapabilities = new InMemoryMerchantCapabilitiesRepository({
-    outbox: outboxWriter,
-    context,
-  });
-  const usageCounters = new InMemoryUsageCounterRepository({ outbox: outboxWriter, context });
-  const credits = new InMemoryCreditRepository({ outbox: outboxWriter, context });
-  const invoices = new InMemoryInvoiceRepository({ outbox: outboxWriter, context });
+/** Builds the `LicensingController` from an already-wired repo set — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  repos: LicensingRepos,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: LicensingWiringDeps,
+): LicensingController {
   const processedUsageRecords = new InMemoryProcessedUsageRecordStore();
-  const unitOfWork = new InMemoryUnitOfWork();
   const payments = new InMemoryPaymentsAdapter();
   const financeLedger = new InMemoryFinanceLedgerAdapter();
 
   const licensingDeps = {
-    plans,
-    subscriptions,
-    merchantFeatureOverrides,
-    merchantCapabilities,
-    usageCounters,
+    plans: repos.plans,
+    subscriptions: repos.subscriptions,
+    merchantFeatureOverrides: repos.merchantFeatureOverrides,
+    merchantCapabilities: repos.merchantCapabilities,
+    usageCounters: repos.usageCounters,
     processedUsageRecords,
     unitOfWork,
     idGenerator: deps.idGenerator,
     clock: deps.clock,
   };
   const billingDeps = {
-    invoices,
-    credits,
+    invoices: repos.invoices,
+    credits: repos.credits,
     payments,
     financeLedger,
     unitOfWork,
@@ -123,7 +143,7 @@ export function wireLicensing(deps: LicensingWiringDeps): WiredLicensing {
     clock: deps.clock,
   };
 
-  const controller = new LicensingController({
+  return new LicensingController({
     createPlan: new CreatePlan(licensingDeps),
     createPlanDraft: new CreatePlanDraft(licensingDeps),
     schedulePlanVersion: new SchedulePlanVersion(licensingDeps),
@@ -151,6 +171,72 @@ export function wireLicensing(deps: LicensingWiringDeps): WiredLicensing {
     consumeCredit: new ConsumeCredit(billingDeps),
     expireCredit: new ExpireCredit(billingDeps),
   });
+}
+
+/**
+ * Composition root for the Licensing context. Prisma slice (all 7 repositories +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory.
+ */
+export function wireLicensing(deps: LicensingWiringDeps): WiredLicensing {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireLicensing: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new LicensingEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "licensing",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const licensingDeps = { prisma: deps.prisma, tenantId, outbox, context };
+    const repos: LicensingRepos = {
+      plans: new PrismaPlanRepository(licensingDeps),
+      subscriptions: new PrismaSubscriptionRepository(licensingDeps),
+      merchantFeatureOverrides: new PrismaMerchantFeatureOverrideRepository(licensingDeps),
+      merchantCapabilities: new PrismaMerchantCapabilitiesRepository(licensingDeps),
+      usageCounters: new PrismaUsageCounterRepository(licensingDeps),
+      credits: new PrismaCreditRepository(licensingDeps),
+      invoices: new PrismaInvoiceRepository(licensingDeps),
+    };
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      licensing: buildController(repos, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
+  const outboxStore = new InMemoryOutboxStore();
+  const outboxWriter = new OutboxWriter({
+    store: outboxStore,
+    translator: new LicensingEventTranslator(),
+    serializer: deps.serializer,
+    clock: deps.clock,
+    producer: "licensing",
+  });
+  const context = rootEventContext(deps.idGenerator);
+
+  const repos: LicensingRepos = {
+    plans: new InMemoryPlanRepository({ outbox: outboxWriter, context }),
+    subscriptions: new InMemorySubscriptionRepository({ outbox: outboxWriter, context }),
+    merchantFeatureOverrides: new InMemoryMerchantFeatureOverrideRepository({
+      outbox: outboxWriter,
+      context,
+    }),
+    merchantCapabilities: new InMemoryMerchantCapabilitiesRepository({
+      outbox: outboxWriter,
+      context,
+    }),
+    usageCounters: new InMemoryUsageCounterRepository({ outbox: outboxWriter, context }),
+    credits: new InMemoryCreditRepository({ outbox: outboxWriter, context }),
+    invoices: new InMemoryInvoiceRepository({ outbox: outboxWriter, context }),
+  };
+  const unitOfWork = new InMemoryUnitOfWork();
+  const controller = buildController(repos, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
