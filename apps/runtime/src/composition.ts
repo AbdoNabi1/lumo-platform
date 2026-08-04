@@ -38,6 +38,7 @@ import {
 import { CachedAccessControl, JwtVerifier, KetoAccessControl } from "@platform/auth";
 import { logger, type Logger } from "@platform/utils";
 import type { RuntimeConfig } from "./config";
+import { RuntimeMetrics } from "./metrics";
 
 /**
  * The production composition root (Sprint 2.9, D-050). EVERY dependency is wired here — no
@@ -64,6 +65,13 @@ export interface RuntimeCore {
   readonly idempotencyKeys: RedisIdempotencyKeyStore;
   readonly distributedLock: RedisDistributedLock;
   readonly health: HealthRegistry;
+  /**
+   * Process-wide metrics registry (F5 / G-19). ONE instance per process, shared by every consumption
+   * point: the Kafka consumer runtime (`MessagingMetrics`), the HTTP transport (`HttpMetricsSink`),
+   * and the readiness reports that drive `runtime_ready`/`runtime_dependency_up`. Held here rather
+   * than constructed per-entrypoint so a single `/metrics` exposition covers the whole process.
+   */
+  readonly metrics: RuntimeMetrics;
 }
 
 export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
@@ -142,6 +150,7 @@ export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
     idempotencyKeys: new RedisIdempotencyKeyStore(redis.client),
     distributedLock: new RedisDistributedLock(redis.client),
     health,
+    metrics: new RuntimeMetrics(),
   };
 }
 
@@ -214,5 +223,8 @@ export function buildPaymentCapturedRuntime(
     retryPublisher: producer,
     clock: core.clock,
     logger: core.logger,
+    // F5: without this the runtime silently defaults to `noopMetrics`, so every
+    // `messaging_messages_*_total` series the SLO/alert rules query stays absent.
+    metrics: core.metrics,
   });
 }

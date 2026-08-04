@@ -1,6 +1,7 @@
 import { logger, type Logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
 import { buildRuntimeCore, type RuntimeCore } from "./composition";
+import { startHealthServer } from "./health-server";
 
 export interface ScheduledJob {
   readonly name: string;
@@ -64,10 +65,16 @@ export function startJobLoop(
 export async function startScheduler(config: RuntimeConfig, core?: RuntimeCore): Promise<void> {
   const runtime = core ?? buildRuntimeCore(config);
   const timers = startJobLoop(buildJobs(runtime), runtime.logger, runtime.distributedLock);
+
+  // F5/F3: same reason as the worker — 22-deployment-scheduler.yaml probes /healthz + /readyz and
+  // scrapes /metrics, and this process starts no Fastify server of its own.
+  const health = startHealthServer(runtime.health, config.PORT, runtime.metrics);
+
   logger.info("scheduler started", { jobs: timers.length, env: config.APP_ENV });
 
   const shutdown = async (): Promise<void> => {
     logger.info("scheduler shutting down");
+    health.close();
     for (const timer of timers) clearInterval(timer);
     await runtime.redis.disconnect();
     await runtime.prisma.$disconnect();

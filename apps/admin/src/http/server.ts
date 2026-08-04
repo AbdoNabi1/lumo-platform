@@ -4,6 +4,7 @@ import {
   createHttpServer,
   headerTenantResolver,
   registerRoutes,
+  type HttpMetricsSink,
   type HttpServerDeps,
 } from "@platform/http";
 import type { FastifyInstance } from "fastify";
@@ -20,6 +21,12 @@ export interface AdminHttpDeps extends AdminWiringDeps {
   readonly idempotencyKeys: IdempotencyKeyStore;
   readonly responseCache: Cache;
   readonly health?: HealthRegistry;
+  /**
+   * Optional metrics sink (F5). Present ⇒ every response is counted and `http_requests_total` /
+   * `http_request_duration_ms_sum` are appended to `/metrics`; absent ⇒ unchanged from before this
+   * field existed, so tests and any caller that does not measure are unaffected.
+   */
+  readonly metrics?: HttpMetricsSink;
 }
 
 /**
@@ -48,6 +55,7 @@ export async function createAdminHttpApi(deps: AdminHttpDeps): Promise<FastifyIn
     rateLimit: { limit: 300, windowMs: 60_000 },
     idempotencyKeys: deps.idempotencyKeys,
     responseCache: deps.responseCache,
+    ...(deps.metrics === undefined ? {} : { metrics: deps.metrics }),
     health: deps.health ?? new HealthRegistry(),
     api: {
       title: "Lumo Admin API",

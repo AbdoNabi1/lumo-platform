@@ -54,11 +54,23 @@ export interface PermissionGuard {
   ): Promise<TransportResponse | null>;
 }
 
+/**
+ * Optional metrics sink (F5 / G-19). The transport records one datapoint per response and can
+ * append its Prometheus text to `/metrics`. A tiny port so `@platform/http` never depends on a
+ * metrics registry — the composition root injects the implementation.
+ */
+export interface HttpMetricsSink {
+  recordHttp(method: string, status: number, durationMs: number): void;
+  renderHttp(): string;
+}
+
 export interface HttpServerDeps {
   readonly logger: Logger;
   readonly idGenerator: IdGenerator;
   readonly authenticator: Authenticator;
   readonly guard: PermissionGuard;
+  /** Optional metrics sink (F5); when present, requests are counted and appended to `/metrics`. */
+  readonly metrics?: HttpMetricsSink;
   readonly tenantResolvers: readonly TenantResolver[];
   readonly rateLimiter: RateLimiter;
   /** Requests allowed per window per (tenant, principal) bucket. */
@@ -116,6 +128,8 @@ export function createHttpServer(deps: HttpServerDeps): FastifyInstance {
   });
 
   app.addHook("onResponse", async (request, reply) => {
+    // F5: one datapoint per response, from the elapsed time Fastify already measured.
+    deps.metrics?.recordHttp(request.method, reply.statusCode, reply.elapsedTime);
     deps.logger.info("http request", {
       method: request.method,
       path: request.url,
@@ -354,7 +368,10 @@ function registerOperationalEndpoints(
       "# TYPE nodejs_heap_used_bytes gauge",
       `nodejs_heap_used_bytes ${memory.heapUsed}`,
     ];
-    return reply.type("text/plain; version=0.0.4").send(`${lines.join("\n")}\n`);
+    // F5: append the injected HTTP metrics (request counts + durations), when present.
+    const httpMetrics = deps.metrics?.renderHttp();
+    const body = httpMetrics ? `${lines.join("\n")}\n${httpMetrics}\n` : `${lines.join("\n")}\n`;
+    return reply.type("text/plain; version=0.0.4").send(body);
   });
 }
 

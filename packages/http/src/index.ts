@@ -17,6 +17,7 @@ export {
   createHttpServer,
   registerRoutes,
   type GuardRequestContext,
+  type HttpMetricsSink,
   type HttpServerDeps,
   type PermissionGuard,
 } from "./server";

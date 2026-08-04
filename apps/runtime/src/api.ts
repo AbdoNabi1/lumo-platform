@@ -38,6 +38,7 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
     idempotencyKeys: runtime.idempotencyKeys,
     responseCache: runtime.redis.cache,
     health: runtime.health,
+    metrics: runtime.metrics,
     prisma: runtime.prisma,
     tenantId: runtime.config.TENANT_DEFAULT_ID,
     paymentVerification: new PrismaPaymentVerificationAdapter(

@@ -2,6 +2,7 @@ import { ConsumerSupervisor } from "@platform/kafka";
 import { logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
 import { buildPaymentCapturedRuntime, buildRuntimeCore, type RuntimeCore } from "./composition";
+import { startHealthServer } from "./health-server";
 
 /**
  * Worker entrypoint (Sprint 2.9): the Kafka consumer fleet under the `ConsumerSupervisor`
@@ -25,10 +26,18 @@ export async function startWorker(
   runtime.health.register(supervisor.healthCheck());
 
   await supervisor.startAll();
+
+  // F5/F3: the worker serves no business traffic, so it has no Fastify server — but its k8s manifest
+  // probes /healthz + /readyz and Prometheus scrapes /metrics on the same port (21-deployment-worker
+  // .yaml). Without this surface the pod never becomes ready and liveness eventually kills it, and the
+  // `messaging_messages_*_total` series (emitted in THIS process) would be unscrapeable.
+  const health = startHealthServer(runtime.health, config.PORT, runtime.metrics);
+
   logger.info("worker started", { consumers: supervisor.status().length, env: config.APP_ENV });
 
   const shutdown = async (): Promise<void> => {
     logger.info("worker shutting down");
+    health.close();
     await supervisor.stopAll();
     await runtime.redis.disconnect();
     await runtime.prisma.$disconnect();
