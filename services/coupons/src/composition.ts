@@ -1,4 +1,5 @@
 import type { Clock, IdGenerator } from "@platform/contracts";
+import { PrismaOutboxStore, PrismaUnitOfWork, type Database } from "@platform/db";
 import type { EventSerializer } from "@platform/domain-events";
 import {
   InMemoryEventBus,
@@ -9,8 +10,10 @@ import {
   rootEventContext,
   type Subscriber,
 } from "@platform/messaging";
+import type { TransactionalUnitOfWork } from "@platform/repository";
 import { AdvanceCoupon, CreateCoupon, RedeemCoupon } from "./application/coupon.use-cases";
 import type { PromotionsPort } from "./application/ports";
+import type { CouponRepository } from "./domain/coupon-repository";
 import {
   CouponsEventTranslator,
   COUPONS_PUBLISHED_EVENTS,
@@ -18,6 +21,7 @@ import {
 import { InMemoryCouponRepository } from "./infrastructure/in-memory-coupon-repository";
 import { InMemoryPromotionsPort } from "./infrastructure/in-memory-port-adapters";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
+import { PrismaCouponRepository } from "./infrastructure/prisma-coupon-repository";
 import { CouponsController } from "./interfaces/coupons.controller";
 
 export interface CouponsWiringDeps {
@@ -26,6 +30,14 @@ export interface CouponsWiringDeps {
   readonly clock: Clock;
   /** Defaults to the in-memory stub (always-active) until a real cross-context adapter is wired (deferred, G-39). */
   readonly promotions?: PromotionsPort;
+  /**
+   * Production persistence (G-39/C-01). Present ⇒ `PrismaCouponRepository` + `PrismaUnitOfWork`
+   * (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/`wireContent`); absent ⇒
+   * in-memory, unchanged.
+   */
+  readonly prisma?: Database;
+  /** Required alongside `prisma` (ADR-0008) — every Coupons table is tenant-scoped. */
+  readonly tenantId?: string;
 }
 
 export interface WiredCoupons {
@@ -34,8 +46,51 @@ export interface WiredCoupons {
   readonly deliveredEventTypes: readonly string[];
 }
 
-/** Composition root for the Coupons context — wires the slice with in-memory adapters. */
+/** Builds the `CouponsController` from an already-wired repo + unit of work — shared by both branches so the use-case wiring is written exactly once. */
+function buildController(
+  coupons: CouponRepository,
+  unitOfWork: TransactionalUnitOfWork<unknown>,
+  deps: CouponsWiringDeps,
+): CouponsController {
+  const promotions = deps.promotions ?? new InMemoryPromotionsPort();
+
+  const couponDeps = { coupons, unitOfWork, idGenerator: deps.idGenerator, clock: deps.clock };
+
+  return new CouponsController({
+    createCoupon: new CreateCoupon(couponDeps),
+    advanceCoupon: new AdvanceCoupon(couponDeps),
+    redeemCoupon: new RedeemCoupon({ ...couponDeps, promotions }),
+  });
+}
+
+/**
+ * Composition root for the Coupons context. Prisma slice (`PrismaCouponRepository` +
+ * `PrismaUnitOfWork`) when `prisma` is present; else in-memory.
+ */
 export function wireCoupons(deps: CouponsWiringDeps): WiredCoupons {
+  if (deps.prisma !== undefined) {
+    const tenantId = deps.tenantId;
+    if (tenantId === undefined) {
+      throw new Error("wireCoupons: tenantId is required when prisma is provided (ADR-0008).");
+    }
+    const outbox = new OutboxWriter({
+      store: new PrismaOutboxStore(deps.prisma),
+      translator: new CouponsEventTranslator(),
+      serializer: deps.serializer,
+      clock: deps.clock,
+      producer: "coupons",
+    });
+    const context = rootEventContext(deps.idGenerator, tenantId);
+    const coupons = new PrismaCouponRepository({ prisma: deps.prisma, tenantId, outbox, context });
+    const unitOfWork = new PrismaUnitOfWork(deps.prisma);
+
+    return {
+      coupons: buildController(coupons, unitOfWork, deps),
+      drainOutbox: async () => 0,
+      deliveredEventTypes: [],
+    };
+  }
+
   const outboxStore = new InMemoryOutboxStore();
   const outboxWriter = new OutboxWriter({
     store: outboxStore,
@@ -48,15 +103,7 @@ export function wireCoupons(deps: CouponsWiringDeps): WiredCoupons {
 
   const coupons = new InMemoryCouponRepository({ outbox: outboxWriter, context });
   const unitOfWork = new InMemoryUnitOfWork();
-  const promotions = deps.promotions ?? new InMemoryPromotionsPort();
-
-  const couponDeps = { coupons, unitOfWork, idGenerator: deps.idGenerator, clock: deps.clock };
-
-  const controller = new CouponsController({
-    createCoupon: new CreateCoupon(couponDeps),
-    advanceCoupon: new AdvanceCoupon(couponDeps),
-    redeemCoupon: new RedeemCoupon({ ...couponDeps, promotions }),
-  });
+  const controller = buildController(coupons, unitOfWork, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];
