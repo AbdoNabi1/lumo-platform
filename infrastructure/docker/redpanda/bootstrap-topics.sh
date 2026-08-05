@@ -16,10 +16,24 @@ DAY_MS=86400000
 RET_30D=$((30 * DAY_MS))
 RET_13MO=$((395 * DAY_MS))
 RET_7Y=$((2555 * DAY_MS))
+FAILED=0
 
+# `rpk topic create` exits non-zero both when the topic already exists (idempotent — expected on
+# every re-run) AND when creation genuinely failed (e.g. "INVALID_PARTITIONS: ... hardware
+# constraints", observed live when the broker's FD ulimit was too low — see the `ulimits` block on
+# the `redpanda` service in docker-compose.yml). A bare `&& ... || echo exists` cannot tell those
+# apart, so a real failure was being reported as a successful idempotent no-op and the job exited 0
+# with critical topics silently missing. Inspect the output instead of just the exit code.
 create() { # name partitions retention_ms
-  rpk topic create "$1" --brokers "$BROKERS" -p "$2" -r 1 -c "retention.ms=$3" 2>/dev/null \
-    && echo "created  $1" || echo "exists   $1"
+  out=$(rpk topic create "$1" --brokers "$BROKERS" -p "$2" -r 1 -c "retention.ms=$3" 2>&1)
+  if [ $? -eq 0 ]; then
+    echo "created  $1"
+  elif echo "$out" | grep -q "TOPIC_ALREADY_EXISTS"; then
+    echo "exists   $1"
+  else
+    echo "FAILED   $1: $out"
+    FAILED=1
+  fi
 }
 
 with_companions() { # name partitions retention_ms
@@ -62,11 +76,22 @@ with_companions tracking.event.captured.v1          6 "$RET_13MO"
 # ConfigException. Pre-creating them here with compact removes that boot ordering hazard so
 # Connect always finds correctly-configured topics. Compacted (no retention.ms).
 compact() { # name partitions
-  rpk topic create "$1" --brokers "$BROKERS" -p "$2" -r 1 -c "cleanup.policy=compact" 2>/dev/null \
-    && echo "created  $1 (compact)" || echo "exists   $1"
+  out=$(rpk topic create "$1" --brokers "$BROKERS" -p "$2" -r 1 -c "cleanup.policy=compact" 2>&1)
+  if [ $? -eq 0 ]; then
+    echo "created  $1 (compact)"
+  elif echo "$out" | grep -q "TOPIC_ALREADY_EXISTS"; then
+    echo "exists   $1"
+  else
+    echo "FAILED   $1: $out"
+    FAILED=1
+  fi
 }
 compact _connect.configs 1
 compact _connect.offsets 25
 compact _connect.status 5
 
+if [ "$FAILED" -ne 0 ]; then
+  echo "topic bootstrap FAILED — one or more topics could not be created (see FAILED lines above)"
+  exit 1
+fi
 echo "topic bootstrap complete"
