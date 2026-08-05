@@ -1,4 +1,5 @@
 import { createAdminHttpApi } from "@platform/admin";
+import { PrismaAuditTrail } from "@platform/db";
 import { logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
 import {
@@ -90,6 +91,11 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
       runtime.prisma,
       runtime.config.TENANT_DEFAULT_ID,
     ),
+    // H-02: every authorization decision on every admin action was recorded to a process-local,
+    // never-pruned in-memory array (destroyed on restart, unbounded growth against the container
+    // memory limit). The durable adapter, the `platform.audit_events` table, and the 7-year-retention
+    // `platform.audit.entry_recorded.v1` topic all already existed — only this wiring was missing.
+    auditTrail: new PrismaAuditTrail(runtime.prisma, runtime.idGenerator),
   });
   await app.listen({ port: config.PORT, host: "0.0.0.0" });
   logger.info("api listening", { port: config.PORT, env: config.APP_ENV });
