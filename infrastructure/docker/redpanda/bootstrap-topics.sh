@@ -50,6 +50,12 @@ with_companions identity.customer.consent_changed.v1 6 "$RET_7Y"
 # Audit (ADR-0009; producer added with the outbox-backed AuditTrail adapter) ---------------
 with_companions platform.audit.entry_recorded.v1    6 "$RET_7Y"
 
+# H-06: the bridge event from the tracking collector to ingest (apps/runtime/src/tracking/
+# tracking-ingest.ts) — consumer subscribes with allowAutoTopicCreation=false, so it could never
+# start without this topic existing first. Retention per docs/architecture/20-events-catalog.md
+# §5 ("tracking.event.captured.v1" row): 13mo.
+with_companions tracking.event.captured.v1          6 "$RET_13MO"
+
 # Kafka Connect internal topics (Sprint 3.0B First Boot fix): Debezium requires its config/
 # offset/status topics to be `cleanup.policy=compact`. If Connect auto-creates them against a
 # broker whose default is `delete` (Redpanda's default), the herder refuses to start with a
