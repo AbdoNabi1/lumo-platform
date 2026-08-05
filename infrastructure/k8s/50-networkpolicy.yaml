@@ -49,6 +49,18 @@ spec:
           protocol: TCP
         - port: 4466 # ory keto read api
           protocol: TCP
+        # KETO_WRITE_URL/KRATOS_PUBLIC_URL/KRATOS_ADMIN_URL (10-config.yaml) are required
+        # unconditionally outside APP_ENV=local (config.ts superRefine, H-2/G-SEC-4) but only
+        # port 4466 was open here — found during the Production Integration Verification Sprint's
+        # static cross-reference of 10-config.yaml against this file (INTEGRATION_VERIFICATION_REPORT.md):
+        # the runtime would fail closed calling Keto's write API or Kratos at all in a
+        # default-deny cluster. Adding the three missing ports.
+        - port: 4467 # ory keto write api
+          protocol: TCP
+        - port: 4433 # ory kratos public
+          protocol: TCP
+        - port: 4434 # ory kratos admin
+          protocol: TCP
         - port: 4444 # ory hydra public (jwks)
           protocol: TCP
         - port: 443 # outbound TLS (external issuer / secret manager)
@@ -119,4 +131,27 @@ spec:
               kubernetes.io/metadata.name: monitoring
       ports:
         - port: 3200
+          protocol: TCP
+---
+# Debezium Connect's REST API (70-debezium.yaml, port 8083) had no matching ingress rule under
+# default-deny-all — the debezium-register-outbox Job (same namespace) would block forever on
+# `curl ... $CONNECT_URL/connectors` with no NetworkPolicy allowing the connection through. Found
+# during the Production Integration Verification Sprint's static cross-reference of 70-debezium.yaml
+# against this file (INTEGRATION_VERIFICATION_REPORT.md). Same-namespace only — Connect's REST API
+# is never exposed outside the cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-debezium-connect-ingress
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: debezium-connect
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - port: 8083
           protocol: TCP
