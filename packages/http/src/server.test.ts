@@ -16,6 +16,7 @@ import {
   createHttpServer,
   registerRoutes,
   type GuardRequestContext,
+  type HttpMetricsSink,
   type HttpServerDeps,
 } from "./server";
 import { defineRoute } from "./route";
@@ -75,6 +76,7 @@ interface TestOverrides {
   readonly onGuard?: (context?: GuardRequestContext) => void;
   /** Observes every rate-limiter key the transport consumes. */
   readonly onRateLimitKey?: (key: string) => void;
+  readonly metrics?: HttpMetricsSink;
 }
 
 let handled: unknown[] = [];
@@ -118,6 +120,7 @@ async function buildServer(overrides: TestOverrides = {}): Promise<FastifyInstan
     responseCache: fakeCache(),
     health: new HealthRegistry(),
     api: { title: "Lumo Admin API", description: "test" },
+    ...(overrides.metrics === undefined ? {} : { metrics: overrides.metrics }),
   };
 
   const app = createHttpServer(deps);
@@ -307,6 +310,32 @@ describe("HTTP transport", () => {
     const metrics = await app.inject({ url: "/metrics" });
     expect(metrics.statusCode).toBe(200);
     expect(metrics.body).toContain("process_uptime_seconds");
+  });
+
+  it("H2-7: calls metrics.updateHealth() with each /readyz report, when a metrics sink is injected", async () => {
+    const reports: unknown[] = [];
+    const metrics: HttpMetricsSink = {
+      recordHttp: () => {},
+      renderHttp: () => "",
+      updateHealth: (report) => reports.push(report),
+    };
+    const withMetrics = await buildServer({ metrics });
+
+    await withMetrics.inject({ url: "/readyz" });
+
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({ status: "healthy" });
+    await withMetrics.close();
+  });
+
+  it("H2-7: /readyz does not throw when the injected metrics sink has no updateHealth (optional, backward-compatible)", async () => {
+    const metrics: HttpMetricsSink = { recordHttp: () => {}, renderHttp: () => "" };
+    const withMetrics = await buildServer({ metrics });
+
+    const ready = await withMetrics.inject({ url: "/readyz" });
+
+    expect(ready.statusCode).toBe(200);
+    await withMetrics.close();
   });
 
   describe("security headers (Phase 9 hardening — this transport shipped with none)", () => {

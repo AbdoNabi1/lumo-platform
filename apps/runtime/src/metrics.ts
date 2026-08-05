@@ -129,7 +129,13 @@ export class RuntimeMetrics implements MessagingMetrics {
     ].join("\n");
   }
 
-  /** HTTP-only metrics (appended to the API's existing process `/metrics`). */
+  /**
+   * HTTP-tier metrics (appended to the API's existing process `/metrics`). H2-7: previously omitted
+   * `runtime_ready`/`runtime_dependency_up` — the API's `/readyz` never called `updateHealth`
+   * (fixed in `@platform/http`'s `/readyz` handler) and even once it did, this method didn't render
+   * them, so the two gauges the worker/scheduler already expose stayed absent from the tier that
+   * serves customer traffic. Messaging gauges stay out (the API is not a Kafka consumer).
+   */
   renderHttp(): string {
     return [
       renderMetric(
@@ -143,6 +149,18 @@ export class RuntimeMetrics implements MessagingMetrics {
         "counter",
         "Cumulative HTTP handling time in ms, by method and status.",
         this.httpDurationSum.series,
+      ),
+      renderMetric(
+        "runtime_ready",
+        "gauge",
+        "1 when the last readiness report was healthy/degraded, 0 when unhealthy.",
+        this.ready.series,
+      ),
+      renderMetric(
+        "runtime_dependency_up",
+        "gauge",
+        "1 when a dependency was healthy at the last readiness check, else 0.",
+        this.dependencyUp.series,
       ),
     ].join("\n");
   }

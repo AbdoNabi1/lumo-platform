@@ -107,6 +107,19 @@ describe("RuntimeMetrics exposition", () => {
     expect(out).toContain(`http_request_duration_ms_sum{method="GET",status="200"} 12`);
   });
 
+  it("H2-7: renderHttp() (the API's /metrics) also carries runtime_ready/runtime_dependency_up, not just render() (worker/scheduler)", () => {
+    const metrics = new RuntimeMetrics();
+    metrics.updateHealth({
+      status: "healthy",
+      checkedAt: new Date(0).toISOString(),
+      components: [{ name: "postgres", status: "healthy", durationMs: 2 }],
+    });
+
+    const out = metrics.renderHttp();
+    expect(out).toContain("runtime_ready 1");
+    expect(out).toContain(`runtime_dependency_up{name="postgres"} 1`);
+  });
+
   it("reflects the readiness report as runtime_ready and per-dependency gauges", () => {
     const metrics = new RuntimeMetrics();
     metrics.updateHealth({

@@ -13,7 +13,7 @@ import type {
   Principal,
   RateLimiter,
 } from "@platform/contracts";
-import type { HealthRegistry } from "@platform/health";
+import type { HealthReport, HealthRegistry } from "@platform/health";
 import {
   AuthenticationError,
   AuthorizationError,
@@ -62,6 +62,13 @@ export interface PermissionGuard {
 export interface HttpMetricsSink {
   recordHttp(method: string, status: number, durationMs: number): void;
   renderHttp(): string;
+  /**
+   * H2-7: optional so every existing implementation and every test fake stays valid unchanged.
+   * When present, called with each `/readyz` report so an implementation can update its own
+   * dependency/readiness gauges (`health-server.ts` already does this for the worker/scheduler's
+   * non-Fastify surface — this is the same call, for the API).
+   */
+  updateHealth?(report: HealthReport): void;
 }
 
 export interface HttpServerDeps {
@@ -356,6 +363,10 @@ function registerOperationalEndpoints(
   app.get("/healthz", async () => ({ status: "ok" })); // liveness: the process responds
   app.get("/readyz", async (_request, reply) => {
     const report = await deps.health.run();
+    // H2-7: previously never called on the API's HTTP surface — `runtime_ready`/
+    // `runtime_dependency_up` were populated for the worker/scheduler (health-server.ts) but never
+    // for the tier that serves customer traffic, leaving RuntimeNotReady/DependencyDown blind to it.
+    deps.metrics?.updateHealth?.(report);
     return reply.status(report.status === "unhealthy" ? 503 : 200).send(report);
   });
   app.get("/metrics", async (_request, reply) => {
