@@ -25,7 +25,7 @@ import type { PostingAccounts } from "@platform/finance";
 import { wireFulfillment } from "@platform/fulfillment";
 import { wireIdentity } from "@platform/identity";
 import { wireInventory, type InventoryController } from "@platform/inventory";
-import { wireLicensing } from "@platform/licensing";
+import { wireLicensing, type FinanceLedgerPort, type PaymentsPort } from "@platform/licensing";
 import { wireLocalization } from "@platform/localization";
 import { wireLoyalty } from "@platform/loyalty";
 import { wireMediaLibrary } from "@platform/media";
@@ -150,6 +150,19 @@ export interface AdminWiringDeps {
    * field existed. `apps/runtime/src/api.ts` refuses to boot outside `local` without a real one.
    */
   readonly mfaProviders?: MfaProviderResolver;
+  /**
+   * Production PSP-backed billing collection for Licensing (M2-3). Passed straight through to
+   * `wireLicensing(deps)` below; absent ⇒ Licensing's own always-succeeds in-memory stub, same as
+   * before this field existed. `apps/runtime/src/api.ts` refuses to boot outside `local` without a
+   * real one.
+   */
+  readonly payments?: PaymentsPort;
+  /**
+   * Production Finance-ledger settlement posting for Licensing (M2-3). Passed straight through to
+   * `wireLicensing(deps)` below; absent ⇒ Licensing's own no-op in-memory stub. Same boot guard as
+   * `payments` above.
+   */
+  readonly financeLedger?: FinanceLedgerPort;
 }
 
 export interface WiredAdmin {

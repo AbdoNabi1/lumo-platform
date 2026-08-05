@@ -38,4 +38,5 @@ export {
   DeferredFinanceLedgerAdapter,
   DeferredPaymentsAdapter,
 } from "./infrastructure/deferred-billing-adapters";
+export type { FinanceLedgerPort, PaymentsPort } from "./application/ports";
 export { LICENSING_PUBLISHED_EVENTS } from "./infrastructure/licensing-event-translator";

@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { loadRuntimeConfig } from "./config";
 import { buildPaymentCapturedRuntime, buildRuntimeCore } from "./composition";
 import { buildJobs, startJobLoop } from "./scheduler";
-import { assertProductionPaymentProviderConfigured, startApi } from "./api";
+import {
+  assertProductionLicensingBillingConfigured,
+  assertProductionPaymentProviderConfigured,
+  startApi,
+} from "./api";
 import type { Logger } from "@platform/utils";
 
 const validEnv = {
@@ -109,6 +113,17 @@ describe("api entrypoint", () => {
 
   it("stays permissive in local (matches the MFA guard's dev-mode behavior)", () => {
     expect(() => assertProductionPaymentProviderConfigured("local")).not.toThrow();
+  });
+
+  it("FAILS CLOSED outside local without a production Licensing billing adapter (M2-3) — same shape as the PaymentProvider guard, checked independently of it", () => {
+    expect(() => assertProductionLicensingBillingConfigured("production")).toThrow(/Licensing/);
+    expect(() => assertProductionLicensingBillingConfigured("production")).toThrow(
+      /payments\/financeLedger/,
+    );
+  });
+
+  it("stays permissive in local (matches the PaymentProvider guard's dev-mode behavior)", () => {
+    expect(() => assertProductionLicensingBillingConfigured("local")).not.toThrow();
   });
 });
 

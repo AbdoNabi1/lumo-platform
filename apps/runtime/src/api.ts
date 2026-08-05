@@ -37,6 +37,35 @@ export function assertProductionPaymentProviderConfigured(appEnv: RuntimeConfig[
 }
 
 /**
+ * M2-3: services/licensing wires PaymentsPort/FinanceLedgerPort unconditionally to
+ * InMemoryPaymentsAdapter/InMemoryFinanceLedgerAdapter (services/licensing/src/infrastructure/
+ * deferred-billing-adapters.ts) in every environment — collect() always "succeeds" and
+ * postSettlement() is a no-op, so a merchant can hold an active paid subscription and consume
+ * licensed capability while zero money has ever actually been collected or posted to the Finance
+ * ledger. No real PSP-backed adapter is wired anywhere in this codebase yet (building one is out
+ * of scope here — same class of work as the still-open C2-2 real-PSP-adapter long pole, see
+ * MEDIUM_REMEDIATION_PLAN.md). Fail closed outside `local`, mirroring the MFA (C2-4) and
+ * PaymentProvider (V-1) guards above; `local` gets a warning so the gap stays visible during
+ * development. Extracted the same way as `assertProductionPaymentProviderConfigured` so it can be
+ * exercised directly in tests.
+ */
+export function assertProductionLicensingBillingConfigured(appEnv: RuntimeConfig["APP_ENV"]): void {
+  if (appEnv === "local") {
+    logger.warn(
+      "Licensing billing is permissive: no production payments/financeLedger adapter configured, " +
+        "APP_ENV=local",
+    );
+  } else {
+    throw new Error(
+      "api: no production Licensing payments/financeLedger adapter is configured. The in-memory " +
+        "stubs (collect() always succeeds, postSettlement() is a no-op) must never back billing " +
+        "outside APP_ENV=local (M2-3). Pass payments/financeLedger in createAdminHttpApi's deps " +
+        "once real adapters exist.",
+    );
+  }
+}
+
+/**
  * API entrypoint (Sprint 2.9): the admin surface behind the full production pipeline —
  * JwtVerifier authentication, Keto-backed authorization (fail-closed outside local), Redis rate
  * limiting + idempotency, tenant-first resolution, health/ready/metrics/OpenAPI. gRPC binding
@@ -74,6 +103,7 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
   }
 
   assertProductionPaymentProviderConfigured(config.APP_ENV);
+  assertProductionLicensingBillingConfigured(config.APP_ENV);
 
   // H-03: the shipped config enables OTEL_TRACES_ENABLED/OTEL_METRICS_ENABLED, but no entrypoint ever
   // called startRuntimeTelemetry — no trace or metric ever left the process. createTelemetry() is a

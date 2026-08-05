@@ -50,6 +50,7 @@ import type {
   SubscriptionRepository,
   UsageCounterRepository,
 } from "./domain/repositories";
+import type { FinanceLedgerPort, PaymentsPort } from "./application/ports";
 import {
   InMemoryFinanceLedgerAdapter,
   InMemoryPaymentsAdapter,
@@ -94,6 +95,20 @@ export interface LicensingWiringDeps {
   readonly prisma?: Database;
   /** Required alongside `prisma` (ADR-0008) — every Licensing table is tenant-scoped. */
   readonly tenantId?: string;
+  /**
+   * Production PSP-backed billing collection (M2-3). Absent ⇒ `InMemoryPaymentsAdapter` — an
+   * always-succeeds stub whose `collect()` never moves money. Same `deps.X ?? default` convention
+   * as `mfaProviders`/`kms`/`crypto` in Security's composition root; `apps/runtime` refuses to
+   * boot outside `local` without a real one injected here. Building the real PSP-backed adapter is
+   * out of scope for this seam — shared long pole with the still-open C2-2 real-PSP-adapter work.
+   */
+  readonly payments?: PaymentsPort;
+  /**
+   * Production Finance-ledger settlement posting (M2-3). Absent ⇒ `InMemoryFinanceLedgerAdapter`
+   * — a no-op stub whose `postSettlement()` never posts to the ledger. Same convention and boot
+   * guard as `payments` above.
+   */
+  readonly financeLedger?: FinanceLedgerPort;
 }
 
 export interface WiredLicensing {
@@ -119,8 +134,8 @@ function buildController(
   deps: LicensingWiringDeps,
 ): LicensingController {
   const processedUsageRecords = new InMemoryProcessedUsageRecordStore();
-  const payments = new InMemoryPaymentsAdapter();
-  const financeLedger = new InMemoryFinanceLedgerAdapter();
+  const payments = deps.payments ?? new InMemoryPaymentsAdapter();
+  const financeLedger = deps.financeLedger ?? new InMemoryFinanceLedgerAdapter();
 
   const licensingDeps = {
     plans: repos.plans,
