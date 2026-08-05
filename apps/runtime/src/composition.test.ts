@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadRuntimeConfig } from "./config";
 import { buildPaymentCapturedRuntime, buildRuntimeCore } from "./composition";
 import { buildJobs, startJobLoop } from "./scheduler";
-import { startApi } from "./api";
+import { assertProductionPaymentProviderConfigured, startApi } from "./api";
 import type { Logger } from "@platform/utils";
 
 const validEnv = {
@@ -86,6 +86,19 @@ describe("api entrypoint", () => {
       KETO_READ_URL: "https://keto.lumo.local",
     });
     await expect(startApi(prodConfig, core)).rejects.toThrow(/MfaProviderResolver/);
+  });
+
+  it("FAILS CLOSED outside local without a production PaymentProvider (V-1) — same shape as the MFA guard, checked independently of it", () => {
+    expect(() => assertProductionPaymentProviderConfigured("production")).toThrow(
+      /PaymentProvider/,
+    );
+    expect(() => assertProductionPaymentProviderConfigured("production")).toThrow(
+      /payments\/webhook/,
+    );
+  });
+
+  it("stays permissive in local (matches the MFA guard's dev-mode behavior)", () => {
+    expect(() => assertProductionPaymentProviderConfigured("local")).not.toThrow();
   });
 });
 

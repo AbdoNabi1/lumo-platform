@@ -8,6 +8,33 @@ import {
 } from "./composition";
 
 /**
+ * V-1: services/payments wires PaymentProvider unconditionally to the in-memory stub
+ * (services/payments/src/infrastructure/in-memory-port-adapters.ts) in every environment — its
+ * verifyWebhook() always returns true, so the public POST /payments/webhook route (mounted via
+ * createAdminHttpApi, see apps/admin/src/http/payments-webhook-routes.ts) would accept any
+ * payload with no real signature check. No real PSP adapter is wired anywhere in this codebase
+ * yet (building one is out of scope here). Fail closed outside `local`, mirroring the MFA guard
+ * below (C2-4); `local` gets a warning so the gap stays visible during development. Extracted
+ * (rather than inlined like the MFA check) only so it can be exercised directly in tests without
+ * also needing a satisfied MFA guard.
+ */
+export function assertProductionPaymentProviderConfigured(appEnv: RuntimeConfig["APP_ENV"]): void {
+  if (appEnv === "local") {
+    logger.warn(
+      "Payments webhook verification is permissive: no production PaymentProvider configured, " +
+        "APP_ENV=local",
+    );
+  } else {
+    throw new Error(
+      "api: no production PaymentProvider is configured. The in-memory stub provider " +
+        "(verifyWebhook always returns true) must never accept POST /payments/webhook outside " +
+        "APP_ENV=local (V-1). Wire a real PSP adapter into services/payments's wirePayments " +
+        "before removing this guard.",
+    );
+  }
+}
+
+/**
  * API entrypoint (Sprint 2.9): the admin surface behind the full production pipeline —
  * JwtVerifier authentication, Keto-backed authorization (fail-closed outside local), Redis rate
  * limiting + idempotency, tenant-first resolution, health/ready/metrics/OpenAPI. gRPC binding
@@ -43,6 +70,8 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
         "(C2-4). Pass mfaProviders in createAdminHttpApi's deps once a real provider exists.",
     );
   }
+
+  assertProductionPaymentProviderConfigured(config.APP_ENV);
 
   const app = await createAdminHttpApi({
     serializer: runtime.serializer,
