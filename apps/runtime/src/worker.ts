@@ -8,6 +8,7 @@ import {
   type RuntimeCore,
 } from "./composition";
 import { startHealthServer } from "./health-server";
+import { wireSecurityProvisioning } from "./security/wire-security-provisioning";
 import { startRuntimeTelemetry } from "./telemetry";
 
 /**
@@ -38,6 +39,16 @@ export async function startWorker(
   // seeded first; `buildTrackingIngestRuntime` returns null when it is off.
   const trackingIngest = await buildTrackingIngestRuntime(runtime);
   if (trackingIngest !== null) supervisor.register(trackingIngest);
+
+  // H-04: bootstrapSecurity + the three principal-provisioning consumers (security-provisioning.
+  // consumers.ts) had zero callers — the Security principal/role store was never populated from
+  // Identity events. Config-gated (`SECURITY_PRINCIPAL_PROVISIONING`, default off); returns null when
+  // it is off, same convention as buildTrackingIngestRuntime above.
+  const securityProvisioning = await wireSecurityProvisioning(runtime, runtime.metrics);
+  if (securityProvisioning !== null) {
+    for (const consumerRuntime of securityProvisioning.runtimes)
+      supervisor.register(consumerRuntime);
+  }
 
   runtime.health.register(supervisor.healthCheck());
 
