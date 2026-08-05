@@ -44,12 +44,13 @@ jobs:
       - name: Architecture (dependency rules)
         run: pnpm arch
 
-      # Non-blocking until the known dev-tooling advisories (vitest/vite/esbuild/postcss/OTel,
-      # gap register G-6b) are cleared by a dependency-upgrade sprint; then drop continue-on-error
-      # to make this a hard gate.
-      - name: Dependency audit (visibility)
+      # H-09: production-facing High advisories (@fastify/static, find-my-way, next, sharp) are
+      # fixed (pnpm-workspace.yaml overrides); postcss fixed too. The remaining High/Critical
+      # advisories are dev-tooling-only and explicitly allowlisted by GHSA ID in
+      # pnpm-workspace.yaml's auditConfig.ignoreGhsas (with the reasoning per advisory) rather than
+      # disabled wholesale — this is now a hard gate.
+      - name: Dependency audit
         run: pnpm audit --audit-level high
-        continue-on-error: true
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

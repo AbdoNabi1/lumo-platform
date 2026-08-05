@@ -3,6 +3,18 @@ packages:
   - "packages/*"
   - "services/*"
 
+# H-09: force patched versions of transitive dependencies carrying High-severity advisories
+# (FINAL_PRODUCTION_READINESS_AUDIT_v2.md H2-8) that no direct dependency bump reaches —
+# next@15.5.x's own optionalDependencies still request sharp ^0.34.3 (checked against the
+# installed next package.json), and @fastify/swagger-ui@5.x still requests @fastify/static ^9.x.
+# Bumping @fastify/swagger-ui to its 6.x major (which pulls a patched @fastify/static) or pinning
+# an unreleased-for-next sharp major are both larger changes than this finding's fix shape.
+overrides:
+  sharp: ">=0.35.0"
+  find-my-way: ">=9.6.1"
+  "@fastify/static": ">=10.1.2"
+  postcss: ">=8.5.23"
+
 # Approve build scripts for these trusted dependencies. pnpm sandboxes dependency
 # build scripts by default; these are required to run (Prisma query engine, esbuild
 # binary for Vitest/tsx, sharp native, protobufjs).
@@ -15,3 +27,28 @@ allowBuilds:
   prisma: true
   protobufjs: true
   sharp: true
+
+# H-09: the remaining High/Critical advisories after the overrides above, allowlisted by GHSA ID
+# per the audit's own recommendation ("allowlist them explicitly by advisory ID rather than
+# disabling the gate wholesale") now that ci.yml's `pnpm audit` is a hard gate again
+# (continue-on-error removed). Every one of these sits entirely in devDependencies-only tool
+# chains that never ship a reachable code path in the built runtime/collector/storefront images —
+# re-verify this classification (`pnpm why <package>`) before adding to this list, and prefer
+# fixing/overriding (see `overrides` above) over ignoring wherever the fix is safe and cheap.
+#   - GHSA-5xrq-8626-4rwp / GHSA-fx2h-pf6j-xcff — vitest/vite (test runner only)
+#   - GHSA-3jxr-9vmj-r5cp / GHSA-mh99-v99m-4gvg / GHSA-rgw5-rvv9-x895 — brace-expansion, via
+#     eslint's and typescript-eslint's own minimatch (two different major-version populations
+#     already coexisting; a blanket override risks breaking whichever consumer expects the other
+#     major — lint-time only regardless)
+#   - GHSA-v2hh-gcrm-f6hx / GHSA-7p8r-x3mc-p8w7 / GHSA-4c8g-83qw-93j6 — fast-uri, via ajv used by
+#     commitlint and dependency-cruiser (commit-time/lint-time schema validation only)
+auditConfig:
+  ignoreGhsas:
+    - GHSA-5xrq-8626-4rwp
+    - GHSA-fx2h-pf6j-xcff
+    - GHSA-3jxr-9vmj-r5cp
+    - GHSA-v2hh-gcrm-f6hx
+    - GHSA-mh99-v99m-4gvg
+    - GHSA-7p8r-x3mc-p8w7
+    - GHSA-rgw5-rvv9-x895
+    - GHSA-4c8g-83qw-93j6
