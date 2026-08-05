@@ -56,3 +56,22 @@ spec:
     - name: http
       port: 3080
       targetPort: http
+---
+# H-07: the collector Ingress backend and the in-cluster metrics/health endpoint.
+apiVersion: v1
+kind: Service
+metadata:
+  name: collector
+  namespace: lumo-runtime
+  labels:
+    app.kubernetes.io/part-of: lumo
+    app.kubernetes.io/name: collector
+    app.kubernetes.io/component: collector
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: collector
+  ports:
+    - name: http
+      port: 3200
+      targetPort: http

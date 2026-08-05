@@ -10,6 +10,8 @@ resources:
   - 20-deployment-api.yaml
   - 21-deployment-worker.yaml
   - 22-deployment-scheduler.yaml
+  - 25-collector-config.yaml # H-07
+  - 26-deployment-collector.yaml # H-07
   - 30-services.yaml
   - 40-autoscaling.yaml
   - 50-networkpolicy.yaml

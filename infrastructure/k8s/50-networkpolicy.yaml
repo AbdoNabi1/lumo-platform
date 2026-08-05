@@ -91,3 +91,32 @@ spec:
       ports:
         - port: 3080
           protocol: TCP
+---
+# H-07: public/business traffic to the collector only, from the ingress controller, on its own port
+# (3200 — distinct from the runtime's 3080, so this is scoped by pod selector, not folded into the
+# blanket `allow-metrics-ingress`/`allow-api-ingress` rules above).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-collector-ingress
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: collector
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - port: 3200
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - port: 3200
+          protocol: TCP

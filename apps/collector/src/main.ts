@@ -65,6 +65,16 @@ async function main(): Promise<void> {
   await publisher.connect();
 
   const health = new HealthRegistry();
+  // H-07: without this, `/readyz` reported healthy unconditionally — a collector whose Kafka
+  // producer had died still advertised readiness and accepted beacons it could not publish.
+  health.register({
+    name: "kafka-producer",
+    probe: async () => {
+      if (!publisher.isConnected) {
+        throw new Error("kafka producer is not connected");
+      }
+    },
+  });
 
   const endpoint = new CollectorEndpoint({
     writeKeys,

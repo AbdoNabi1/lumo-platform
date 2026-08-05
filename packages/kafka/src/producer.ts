@@ -38,6 +38,18 @@ export class KafkaMessageProducer implements EventPublisher {
         maxRetryTime: options.deliveryTimeoutMs ?? 30_000,
       },
     });
+    // H-07: tracks real broker connectivity (not just "connect() was called once") — kafkajs fires
+    // this when the underlying socket drops (e.g. broker restart), which is what a health probe needs
+    // to detect. See `isConnected` and apps/collector/src/main.ts's use of it.
+    this.producer.on(this.producer.events.DISCONNECT, () => {
+      this.connected = false;
+    });
+  }
+
+  /** Best-effort liveness signal for health probes: true once `connect()` has resolved and neither
+   * `disconnect()` nor a broker-side drop has happened since. */
+  get isConnected(): boolean {
+    return this.connected;
   }
 
   async connect(): Promise<void> {

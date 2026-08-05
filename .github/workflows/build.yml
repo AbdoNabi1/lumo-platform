@@ -17,6 +17,12 @@ on:
       digest:
         description: Immutable image digest (sha256).
         value: ${{ jobs.image.outputs.digest }}
+      collector_image:
+        description: Collector image ref (tag) that was built (H-07).
+        value: ${{ jobs.collector-image.outputs.image }}
+      collector_digest:
+        description: Collector immutable image digest (sha256) (H-07).
+        value: ${{ jobs.collector-image.outputs.digest }}
 
 permissions:
   contents: read
@@ -72,3 +78,47 @@ jobs:
           cache-to: type=gha,mode=max
           provenance: true # build provenance attestation
           sbom: true # SBOM attestation (buildx-native, when the registry supports it)
+
+  collector-image:
+    name: collector image
+    # H-07: the collector had no Dockerfile and no image build — build.yml built exactly the runtime
+    # image. Mirrors the `image` job above exactly (same auth, same attestations); a separate job
+    # rather than a matrix so each keeps its own simple, readable `outputs`.
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.tags }}
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        if: ${{ inputs.push }}
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image metadata (immutable tags + labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/collector
+          tags: |
+            type=semver,pattern={{version}}
+            type=sha,format=long
+            type=ref,event=branch
+            type=ref,event=pr
+      - name: Build (and optionally push) collector image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infrastructure/docker/collector.Dockerfile
+          push: ${{ inputs.push }}
+          load: ${{ !inputs.push }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: true
+          sbom: true
