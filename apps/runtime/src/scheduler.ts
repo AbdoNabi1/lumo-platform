@@ -2,6 +2,7 @@ import { logger, type Logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
 import { buildRuntimeCore, type RuntimeCore } from "./composition";
 import { startHealthServer } from "./health-server";
+import { startRuntimeTelemetry } from "./telemetry";
 
 export interface ScheduledJob {
   readonly name: string;
@@ -83,6 +84,8 @@ export function startJobLoop(
 
 export async function startScheduler(config: RuntimeConfig, core?: RuntimeCore): Promise<void> {
   const runtime = core ?? buildRuntimeCore(config);
+  // H-03: see api.ts — same activation, this process's role suffix.
+  const telemetry = startRuntimeTelemetry(config, "scheduler");
   const timers = startJobLoop(buildJobs(runtime), runtime.logger, runtime.distributedLock);
 
   // F5/F3: same reason as the worker — 22-deployment-scheduler.yaml probes /healthz + /readyz and
@@ -97,6 +100,7 @@ export async function startScheduler(config: RuntimeConfig, core?: RuntimeCore):
     for (const timer of timers) clearInterval(timer);
     await runtime.redis.disconnect();
     await runtime.prisma.$disconnect();
+    await telemetry.shutdown();
   };
   process.once("SIGINT", () => void shutdown());
   process.once("SIGTERM", () => void shutdown());

@@ -8,6 +8,7 @@ import {
   type RuntimeCore,
 } from "./composition";
 import { startHealthServer } from "./health-server";
+import { startRuntimeTelemetry } from "./telemetry";
 
 /**
  * Worker entrypoint (Sprint 2.9): the Kafka consumer fleet under the `ConsumerSupervisor`
@@ -26,6 +27,8 @@ export async function startWorker(
   core?: RuntimeCore,
 ): Promise<ConsumerSupervisor> {
   const runtime = core ?? buildRuntimeCore(config);
+  // H-03: see api.ts — same activation, this process's role suffix.
+  const telemetry = startRuntimeTelemetry(config, "worker");
   const supervisor = new ConsumerSupervisor(runtime.kafka, runtime.logger);
   supervisor.register(buildPaymentCapturedRuntime(runtime));
 
@@ -54,6 +57,7 @@ export async function startWorker(
     await supervisor.stopAll();
     await runtime.redis.disconnect();
     await runtime.prisma.$disconnect();
+    await telemetry.shutdown();
   };
   process.once("SIGINT", () => void shutdown());
   process.once("SIGTERM", () => void shutdown());

@@ -7,6 +7,7 @@ import {
   PrismaPaymentVerificationAdapter,
   type RuntimeCore,
 } from "./composition";
+import { startRuntimeTelemetry } from "./telemetry";
 
 /**
  * V-1: services/payments wires PaymentProvider unconditionally to the in-memory stub
@@ -74,6 +75,12 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
 
   assertProductionPaymentProviderConfigured(config.APP_ENV);
 
+  // H-03: the shipped config enables OTEL_TRACES_ENABLED/OTEL_METRICS_ENABLED, but no entrypoint ever
+  // called startRuntimeTelemetry — no trace or metric ever left the process. createTelemetry() is a
+  // no-op when both flags are false (local/tests), so this is side-effect-free off the production path.
+  // Started after the fail-closed guards above so a boot-time rejection never spins up telemetry.
+  const telemetry = startRuntimeTelemetry(config, "api");
+
   const app = await createAdminHttpApi({
     serializer: runtime.serializer,
     idGenerator: runtime.idGenerator,
@@ -105,6 +112,7 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
     await app.close();
     await runtime.redis.disconnect();
     await runtime.prisma.$disconnect();
+    await telemetry.shutdown();
   };
   process.once("SIGINT", () => void shutdown());
   process.once("SIGTERM", () => void shutdown());
