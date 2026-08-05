@@ -30,6 +30,16 @@ describe("runtime configuration (the ONLY process.env reader)", () => {
       /DATABASE_URL/,
     );
   });
+
+  it("REJECTS SECURITY_ZERO_TRUST_ENFORCEMENT=on — buildSecurityHttpGuard is not mounted in any entrypoint (H-01)", () => {
+    expect(() =>
+      loadRuntimeConfig({
+        ...validEnv,
+        SECURITY_ZERO_TRUST_ENFORCEMENT: "on",
+        SECURITY_PRINCIPAL_PROVISIONING: "on",
+      }),
+    ).toThrow(/SECURITY_ZERO_TRUST_ENFORCEMENT=on is not supported yet/);
+  });
 });
 
 describe("composition root (lazy clients — graph builds without any Docker runtime)", () => {

@@ -180,6 +180,22 @@ const schema = z
           "SECURITY_ZERO_TRUST_ENFORCEMENT requires SECURITY_PRINCIPAL_PROVISIONING=on (enforcement fails closed against an unprovisioned store).",
       });
     }
+    // H-01: `buildSecurityHttpGuard` (apps/runtime/src/security/wire-security-runtime.ts) is not called
+    // by any entrypoint — api.ts still authorizes every request through AdminGuard + Keto. Accepting this
+    // flag would tell an operator that zero-trust enforcement ("authn → threat → risk → device → policy →
+    // RBAC/ABAC → step-up → WORM audit") is active when nothing has changed. Refuse it until the guard is
+    // actually mounted in an entrypoint, converting silent no-op into an explicit boot error. Remove this
+    // clause in the sprint that mounts the guard.
+    if (cfg.SECURITY_ZERO_TRUST_ENFORCEMENT) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["SECURITY_ZERO_TRUST_ENFORCEMENT"],
+        message:
+          "SECURITY_ZERO_TRUST_ENFORCEMENT=on is not supported yet: buildSecurityHttpGuard is not " +
+          "mounted in any entrypoint (apps/runtime/src/{api,worker,scheduler}.ts). Enabling it has no " +
+          "effect on request authorization today; AdminGuard + Keto remains the enforcement point.",
+      });
+    }
     // H-3 (G-SEC-2): the selected cloud KMS / HSM / threat providers must be fully configured — a
     // half-configured provider fails closed at startup rather than silently degrading cryptography.
     const requireKeys = (keys: readonly (keyof typeof cfg)[], why: string): void => {
