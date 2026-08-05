@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import type { EachMessagePayload, Kafka } from "kafkajs";
+import { describe, expect, it, vi } from "vitest";
+import type { Consumer, EachMessagePayload, Kafka } from "kafkajs";
 import type { Clock } from "@platform/contracts";
 import type { EventSerializer } from "@platform/domain-events";
 import { InMemoryEventSerializer } from "@platform/domain-events/testing";
@@ -188,5 +188,82 @@ describe("KafkaConsumerRuntime — opt-in atomic path (Sprint A0)", () => {
     expect(handleAtomicCalls).toBe(1);
     expect(unitOfWork.runCount).toBe(1);
     expect(deadLetters.snapshot()).toHaveLength(0);
+  });
+});
+
+/** A minimal fake kafkajs `Consumer` — enough surface for `start()`/`stop()`, records every call. */
+function fakeConsumer(): Consumer & {
+  readonly subscribeCalls: { topics: readonly string[] }[];
+  readonly runCalls: number;
+  readonly disconnectCalls: number;
+} {
+  const subscribeCalls: { topics: readonly string[] }[] = [];
+  let runCalls = 0;
+  let disconnectCalls = 0;
+  return {
+    connect: async () => {},
+    subscribe: async (opts: { topics: readonly string[] }) => {
+      subscribeCalls.push({ topics: opts.topics });
+    },
+    run: async () => {
+      runCalls += 1;
+    },
+    disconnect: async () => {
+      disconnectCalls += 1;
+    },
+    get subscribeCalls() {
+      return subscribeCalls;
+    },
+    get runCalls() {
+      return runCalls;
+    },
+    get disconnectCalls() {
+      return disconnectCalls;
+    },
+  } as unknown as Consumer & {
+    readonly subscribeCalls: { topics: readonly string[] }[];
+    readonly runCalls: number;
+    readonly disconnectCalls: number;
+  };
+}
+
+describe("KafkaConsumerRuntime — H-05 retry topic runs on its own consumer", () => {
+  it("subscribes the main topic and the retry topic on two DIFFERENT consumers (own groupId each), never together", async () => {
+    const consumers: { groupId: string; consumer: ReturnType<typeof fakeConsumer> }[] = [];
+    const kafka = {
+      consumer: vi.fn((opts: { groupId: string }) => {
+        const consumer = fakeConsumer();
+        consumers.push({ groupId: opts.groupId, consumer });
+        return consumer;
+      }),
+    } as unknown as Kafka;
+
+    const handler: EventHandler<OrderPayload> = {
+      eventType: "orders.order.placed",
+      eventVersion: 1,
+      handle: async () => {},
+    };
+    const runtime = new KafkaConsumerRuntime({
+      ...baseDeps({ kafka }),
+      handler,
+      processedEvents: new InMemoryProcessedEventStore(),
+    });
+
+    await runtime.start();
+
+    expect(consumers).toHaveLength(2);
+    const [main, retry] = consumers;
+    expect(main?.groupId).toBe("orders.test");
+    expect(retry?.groupId).toBe("orders.test.retry");
+    // each consumer subscribes to exactly its own topic — never both together on one consumer, which
+    // is what let a retry's in-process sleep head-of-line block the main topic (H-05).
+    expect(main?.consumer.subscribeCalls).toEqual([{ topics: ["orders.order.placed.v1"] }]);
+    expect(retry?.consumer.subscribeCalls).toEqual([{ topics: ["orders.order.placed.v1.retry"] }]);
+    expect(main?.consumer.runCalls).toBe(1);
+    expect(retry?.consumer.runCalls).toBe(1);
+
+    await runtime.stop();
+    expect(main?.consumer.disconnectCalls).toBe(1);
+    expect(retry?.consumer.disconnectCalls).toBe(1);
   });
 });

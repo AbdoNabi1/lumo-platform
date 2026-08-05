@@ -67,6 +67,8 @@ export class KafkaConsumerRuntime<TPayload, TContext = unknown> {
   private readonly schedule: RetrySchedule;
   private readonly sleep: (ms: number) => Promise<void>;
   private consumer: Consumer | null = null;
+  /** H-05: the retry topic's own consumer — see `start()`. */
+  private retryConsumer: Consumer | null = null;
 
   constructor(deps: KafkaConsumerRuntimeDeps<TPayload, TContext>) {
     this.deps = deps;
@@ -95,17 +97,42 @@ export class KafkaConsumerRuntime<TPayload, TContext = unknown> {
       allowAutoTopicCreation: false,
     });
     await consumer.connect();
-    await consumer.subscribe({ topics: [this.topic, `${this.topic}.retry`], fromBeginning: false });
+    await consumer.subscribe({ topics: [this.topic], fromBeginning: false });
     await consumer.run({
       eachMessage: (payload) => this.handleMessage(payload),
     });
     this.consumer = consumer;
+
+    // H-05: the retry topic runs on its OWN consumer — own kafkajs `Consumer`, own `groupId`, own
+    // `run()` loop. Previously both topics shared one consumer (`subscribe({ topics: [topic,
+    // `${topic}.retry`] })`), and `handleMessage`'s `await this.sleep(wait)` for a due retry ran
+    // inside that SAME consumer's `eachMessage` — with kafkajs's default `partitionsConsumedConcurrently`
+    // of 1, an in-process sleep of up to `DEFAULT_RETRY_SCHEDULE`'s final delay (1h) blocked every
+    // message on the main topic behind it, for this same consumer, exactly the head-of-line blocking
+    // this class's own doc comment says must never happen. A distinct `groupId` (rather than a second
+    // member of the same group) avoids the group-coordinator ambiguity of two members subscribing to
+    // different topic sets within one Kafka consumer group; `processedEvents`/dead-letter scoping is
+    // unaffected — both still key on `this.deps.consumerGroup`, unchanged.
+    const retryConsumer = this.deps.kafka.consumer({
+      groupId: `${this.deps.consumerGroup}.retry`,
+      allowAutoTopicCreation: false,
+    });
+    await retryConsumer.connect();
+    await retryConsumer.subscribe({ topics: [`${this.topic}.retry`], fromBeginning: false });
+    await retryConsumer.run({
+      eachMessage: (payload) => this.handleMessage(payload),
+    });
+    this.retryConsumer = retryConsumer;
   }
 
   async stop(): Promise<void> {
     if (this.consumer !== null) {
       await this.consumer.disconnect();
       this.consumer = null;
+    }
+    if (this.retryConsumer !== null) {
+      await this.retryConsumer.disconnect();
+      this.retryConsumer = null;
     }
   }
 
