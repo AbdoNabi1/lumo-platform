@@ -32,9 +32,9 @@ export class PrismaExperimentRepository implements ExperimentRepository {
       await client.experiment.create({
         data: {
           ...row,
-          variants: row.variants as unknown as Prisma.InputJsonValue,
-          audienceSegmentRefs: row.audienceSegmentRefs as unknown as Prisma.InputJsonValue,
-          results: row.results as unknown as Prisma.InputJsonValue,
+          variants: row.variants as Prisma.InputJsonValue,
+          audienceSegmentRefs: row.audienceSegmentRefs as Prisma.InputJsonValue,
+          results: row.results as Prisma.InputJsonValue,
         },
       });
     } else {
@@ -42,7 +42,7 @@ export class PrismaExperimentRepository implements ExperimentRepository {
         where: { id, tenantId, version: experiment.version },
         data: {
           status: row.status,
-          results: row.results as unknown as Prisma.InputJsonValue,
+          results: row.results as Prisma.InputJsonValue,
           winnerVariantKey: row.winnerVariantKey,
           version: { increment: 1 },
         },

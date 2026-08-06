@@ -35,6 +35,6 @@ export class InMemorySessionHistoryStore implements SessionHistoryStore {
 
   async latestFor(sessionId: string): Promise<SessionSnapshot | null> {
     const rows = await this.listFor(sessionId);
-    return rows.length === 0 ? null : rows[rows.length - 1]!;
+    return rows.at(-1) ?? null;
   }
 }

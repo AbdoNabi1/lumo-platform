@@ -146,13 +146,13 @@ export class PrismaSitemapRepository implements SitemapRepository {
     const row = SitemapMapper.toRow(sitemap, tenantId);
     if (sitemap.version === 0) {
       await client.sitemap.create({
-        data: { ...row, urls: row.urls as unknown as Prisma.InputJsonValue },
+        data: { ...row, urls: row.urls as Prisma.InputJsonValue },
       });
     } else {
       const updated = await client.sitemap.updateMany({
         where: { id, tenantId, version: sitemap.version },
         data: {
-          urls: row.urls as unknown as Prisma.InputJsonValue,
+          urls: row.urls as Prisma.InputJsonValue,
           lastGeneratedAt: row.lastGeneratedAt,
           version: { increment: 1 },
         },
@@ -167,14 +167,14 @@ export class PrismaSitemapRepository implements SitemapRepository {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.sitemap.findFirst({ where: { id, tenantId: this.deps.tenantId } });
     if (row === null) return null;
-    return SitemapMapper.toDomain(row as unknown as SitemapRow);
+    return SitemapMapper.toDomain(row as SitemapRow);
   }
 
   async findByName(name: string, tx?: unknown): Promise<Sitemap | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.sitemap.findFirst({ where: { name, tenantId: this.deps.tenantId } });
     if (row === null) return null;
-    return SitemapMapper.toDomain(row as unknown as SitemapRow);
+    return SitemapMapper.toDomain(row as SitemapRow);
   }
 
   private requireTx(tx: unknown): TransactionClient {
@@ -196,6 +196,8 @@ export class PrismaRobotsPolicyRepository implements RobotsPolicyRepository {
     const id = policy.id.toString();
     const row = RobotsPolicyMapper.toRow(policy, tenantId);
     if (policy.version === 0) {
+      // `rules` is `readonly RobotsRule[]` — a closed element shape without an index signature, so
+      // it has no structural overlap with `InputJsonValue`'s `InputJsonObject` (comparability fails).
       await client.robotsPolicy.create({
         data: { ...row, rules: row.rules as unknown as Prisma.InputJsonValue },
       });
@@ -216,6 +218,8 @@ export class PrismaRobotsPolicyRepository implements RobotsPolicyRepository {
       where: { id, tenantId: this.deps.tenantId },
     });
     if (row === null) return null;
+    // `rules: JsonValue` on the Prisma row has no structural overlap with `RobotsPolicyRow`'s
+    // `readonly RobotsRule[]` (comparability fails, not just assignability).
     return RobotsPolicyMapper.toDomain(row as unknown as RobotsPolicyRow);
   }
 
@@ -225,6 +229,8 @@ export class PrismaRobotsPolicyRepository implements RobotsPolicyRepository {
       where: { userAgent, tenantId: this.deps.tenantId },
     });
     if (row === null) return null;
+    // `rules: JsonValue` on the Prisma row has no structural overlap with `RobotsPolicyRow`'s
+    // `readonly RobotsRule[]` (comparability fails, not just assignability).
     return RobotsPolicyMapper.toDomain(row as unknown as RobotsPolicyRow);
   }
 

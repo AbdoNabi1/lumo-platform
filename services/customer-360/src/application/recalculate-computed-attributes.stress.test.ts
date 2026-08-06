@@ -35,7 +35,7 @@ function fakeEvaluateGraph(): EvaluateAttributeGraph {
     input: EvaluateAttributeGraphInput,
   ): Promise<Result<EvaluateAttributeGraphOutput, DomainError>> =>
     ok({ results: [], applied: input.definitions.map((d) => d.id) });
-  return { execute: handler } as unknown as EvaluateAttributeGraph;
+  return { execute: handler } as EvaluateAttributeGraph;
 }
 
 describe("RecalculateComputedAttributes — incremental-vs-full stress (Task 2)", () => {

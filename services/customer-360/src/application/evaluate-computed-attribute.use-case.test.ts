@@ -29,13 +29,13 @@ function fakeGetCustomerProfile(
     input: GetCustomerProfileInput,
   ) => Promise<Result<GetCustomerProfileOutput, DomainError>>,
 ): GetCustomerProfile {
-  return { execute: handler } as unknown as GetCustomerProfile;
+  return { execute: handler } as GetCustomerProfile;
 }
 
 function fakeGetJourneyState(
   handler: (input: GetJourneyStateInput) => Promise<Result<GetJourneyStateOutput, DomainError>>,
 ): GetJourneyState {
-  return { execute: handler } as unknown as GetJourneyState;
+  return { execute: handler } as GetJourneyState;
 }
 
 function attributeStoreWith(

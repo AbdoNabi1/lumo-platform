@@ -21,10 +21,12 @@ function fakeCore(prisma: {
     config: { OUTBOX_RETENTION_DAYS: 7 } as RuntimeCore["config"],
     clock,
     logger: silentLogger,
+    // Deliberately partial fixture (only the fields this suite exercises) — needs the `unknown`
+    // hop since it has no structural overlap with the full `RuntimeCore["prisma"]` (Database) type.
     prisma: {
       outboxEntry: { count: prisma.count, deleteMany: prisma.deleteMany },
     } as unknown as RuntimeCore["prisma"],
-  } as unknown as RuntimeCore;
+  } as RuntimeCore;
 }
 
 describe("outbox-prune job (C2-3)", () => {
@@ -48,6 +50,7 @@ describe("outbox-prune job (C2-3)", () => {
     const deleteMany = vi.fn().mockResolvedValue({ count: 5 });
     const core = fakeCore({ count, deleteMany });
     const warn = vi.fn();
+    // `Logger`'s methods don't structurally overlap with a bare mock-fn shape (comparability fails).
     (core.logger as unknown as { warn: typeof warn }).warn = warn;
 
     await buildJobs(core)[0]!.run();
@@ -65,6 +68,7 @@ describe("outbox-prune job (C2-3)", () => {
     const deleteMany = vi.fn().mockResolvedValue({ count: 0 });
     const core = fakeCore({ count, deleteMany });
     const warn = vi.fn();
+    // `Logger`'s methods don't structurally overlap with a bare mock-fn shape (comparability fails).
     (core.logger as unknown as { warn: typeof warn }).warn = warn;
 
     await buildJobs(core)[0]!.run();

@@ -65,7 +65,7 @@ function fakeGetCustomerProfile(): GetCustomerProfile {
       freshness: null,
       sources: null,
     });
-  return { execute: handler } as unknown as GetCustomerProfile;
+  return { execute: handler } as GetCustomerProfile;
 }
 
 function fakeGetJourneyState(): GetJourneyState {
@@ -73,7 +73,7 @@ function fakeGetJourneyState(): GetJourneyState {
     _input: GetJourneyStateInput,
   ): Promise<Result<GetJourneyStateOutput, DomainError>> =>
     ok({ state: { visitorId: "v1", sessionCount: 0, identified: false } });
-  return { execute: handler } as unknown as GetJourneyState;
+  return { execute: handler } as GetJourneyState;
 }
 
 function tierDefinition(version: number, outcome: AttributeValue): ComputedAttributeDefinition {

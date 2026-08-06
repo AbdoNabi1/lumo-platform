@@ -90,6 +90,8 @@ describe("ProfileProjectionWorker", () => {
     }).profile;
 
     const { profiles } = wire([a]);
+    // `RebuildProfileProjection` is a class with private fields, so a plain `{ execute }` object
+    // has no structural overlap with it (comparability fails) — needs the `unknown` hop.
     const failingRebuild: RebuildProfileProjection = {
       execute: async () => {
         throw new Error("boom");

@@ -26,6 +26,9 @@ describe("Experiment", () => {
     expect(e.status.value).toBe("draft");
   });
 
+  // `DomainEvent.data` is generic per-event-type; these assertions only read a known `action`
+  // field, which needs the `unknown` hop since the narrow view has no structural overlap with
+  // `DomainEvent`.
   it("starting raises action 'started', resuming from paused raises 'resumed'", () => {
     const e = experiment();
     e.start("evt-1", new Date(0));

@@ -103,8 +103,8 @@ export class PrismaOrderRepository implements OrderRepository {
     return OrderMapper.toDomain(
       {
         ...row,
-        billingAddress: row.billingAddress as unknown as OrderRowBillingAddress | null,
-        totals: row.totals as unknown as OrderRowTotals | null,
+        billingAddress: row.billingAddress as OrderRowBillingAddress | null,
+        totals: row.totals as OrderRowTotals | null,
       },
       row.items,
       row.events,

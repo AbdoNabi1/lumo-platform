@@ -31,10 +31,12 @@ export class PrismaComponentDefinitionRepository implements ComponentDefinitionR
       await client.componentDefinition.create({
         data: {
           ...row,
+          // `ComponentProperty[]` has no index signature, so it has no structural overlap with
+          // `InputJsonValue`'s `InputJsonObject` (comparability fails, not just assignability).
           properties: row.properties as unknown as Prisma.InputJsonValue,
-          defaults: row.defaults as unknown as Prisma.InputJsonValue,
-          slots: row.slots as unknown as Prisma.InputJsonValue,
-          events: row.events as unknown as Prisma.InputJsonValue,
+          defaults: row.defaults as Prisma.InputJsonValue,
+          slots: row.slots as Prisma.InputJsonValue,
+          events: row.events as Prisma.InputJsonValue,
         },
       });
     } else {

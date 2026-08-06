@@ -32,7 +32,7 @@ function fakeGetCustomerProfile(
     input: GetCustomerProfileInput,
   ) => Promise<Result<GetCustomerProfileOutput, DomainError>>,
 ): GetCustomerProfile {
-  return { execute: handler } as unknown as GetCustomerProfile;
+  return { execute: handler } as GetCustomerProfile;
 }
 
 function fakeGetJourneyState(
@@ -41,7 +41,7 @@ function fakeGetJourneyState(
   ) => Promise<Result<GetJourneyStateOutput, DomainError>> = async () =>
     ok({ state: { visitorId: "v1", sessionCount: 0, identified: false } }),
 ): GetJourneyState {
-  return { execute: handler } as unknown as GetJourneyState;
+  return { execute: handler } as GetJourneyState;
 }
 
 function fakeGetComputedAttributes(
@@ -50,7 +50,7 @@ function fakeGetComputedAttributes(
   ) => Promise<Result<GetComputedAttributesOutput, DomainError>> = async () =>
     ok({ attribute: null, mergedFrom: [] }),
 ): GetComputedAttributes {
-  return { execute: handler } as unknown as GetComputedAttributes;
+  return { execute: handler } as GetComputedAttributes;
 }
 
 function highValueDefinition(): SegmentDefinition {

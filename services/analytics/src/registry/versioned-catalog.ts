@@ -43,6 +43,8 @@ export class VersionedCatalog<T extends Identified> {
 
   /** Latest version of every registered id. */
   list(): readonly T[] {
+    // Every array stored in `versions` is non-empty: `register` only ever creates one via
+    // `[...history, entry]`, never `[]` — so the last element always exists.
     return [...this.versions.values()].map((history) => history[history.length - 1]!);
   }
 }

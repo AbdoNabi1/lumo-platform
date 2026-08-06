@@ -71,7 +71,7 @@ function payload(total: number, messageId: string): EachMessagePayload {
     },
     heartbeat: async () => {},
     pause: () => () => {},
-  } as unknown as EachMessagePayload;
+  } as EachMessagePayload;
 }
 
 function baseDeps(overrides: Record<string, unknown> = {}) {
@@ -220,6 +220,8 @@ function fakeConsumer(): Consumer & {
     get disconnectCalls() {
       return disconnectCalls;
     },
+    // Deliberately partial fake (only the methods `start`/`stop` need) — needs the `unknown` hop
+    // since it has no structural overlap with the full kafkajs `Consumer` interface.
   } as unknown as Consumer & {
     readonly subscribeCalls: { topics: readonly string[] }[];
     readonly runCalls: number;
@@ -236,6 +238,8 @@ describe("KafkaConsumerRuntime — H-05 retry topic runs on its own consumer", (
         consumers.push({ groupId: opts.groupId, consumer });
         return consumer;
       }),
+      // Deliberately partial fake (only `consumer()`) — needs the `unknown` hop since it has no
+      // structural overlap with the full kafkajs `Kafka` interface.
     } as unknown as Kafka;
 
     const handler: EventHandler<OrderPayload> = {

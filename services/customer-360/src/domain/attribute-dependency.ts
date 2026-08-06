@@ -46,9 +46,25 @@ export function topologicalOrder(
   const dependents = new Map<string, string[]>();
   const inDegree = new Map<string, number>();
 
+  // getOrCreate, not get-then-assert: returns the (possibly freshly created) list itself, so
+  // callers never need a non-null assertion on a lookup they just guaranteed will succeed.
+  const getRequires = (name: string): string[] => {
+    const existing = requires.get(name);
+    if (existing !== undefined) return existing;
+    const created: string[] = [];
+    requires.set(name, created);
+    return created;
+  };
+  const getDependents = (name: string): string[] => {
+    const existing = dependents.get(name);
+    if (existing !== undefined) return existing;
+    const created: string[] = [];
+    dependents.set(name, created);
+    return created;
+  };
   const ensure = (name: string): void => {
-    if (!requires.has(name)) requires.set(name, []);
-    if (!dependents.has(name)) dependents.set(name, []);
+    getRequires(name);
+    getDependents(name);
     if (!inDegree.has(name)) inDegree.set(name, 0);
   };
 
@@ -56,8 +72,8 @@ export function topologicalOrder(
   for (const edge of dependencies) {
     ensure(edge.attribute);
     ensure(edge.dependsOn);
-    requires.get(edge.attribute)!.push(edge.dependsOn);
-    dependents.get(edge.dependsOn)!.push(edge.attribute);
+    getRequires(edge.attribute).push(edge.dependsOn);
+    getDependents(edge.dependsOn).push(edge.attribute);
     inDegree.set(edge.attribute, (inDegree.get(edge.attribute) ?? 0) + 1);
   }
 
@@ -66,10 +82,10 @@ export function topologicalOrder(
   const queue = allNames.filter((name) => remaining.get(name) === 0);
   const order: string[] = [];
 
-  let cursor = 0;
-  while (cursor < queue.length) {
-    const name = queue[cursor]!;
-    cursor += 1;
+  // `queue` grows during iteration (BFS frontier) — a `for...of` over an array picks up elements
+  // pushed after iteration starts (its default iterator re-reads `length` on every step), so this
+  // needs no index/cursor and therefore no non-null assertion on a bounds-checked index.
+  for (const name of queue) {
     order.push(name);
     for (const dependent of dependents.get(name) ?? []) {
       const next = (remaining.get(dependent) ?? 0) - 1;
@@ -154,10 +170,8 @@ export function dependentsOf(
 
   const closure = new Set<string>(changed);
   const queue = [...changed];
-  let cursor = 0;
-  while (cursor < queue.length) {
-    const name = queue[cursor]!;
-    cursor += 1;
+  // Same growing-array `for...of` as `topologicalOrder` — no cursor, no non-null assertion.
+  for (const name of queue) {
     for (const dependent of dependents.get(name) ?? []) {
       if (!closure.has(dependent)) {
         closure.add(dependent);

@@ -37,6 +37,6 @@ export class InMemoryAttributeHistoryStore implements AttributeHistoryStore {
 
   async latestFor(identifier: IdentifierRef): Promise<AttributeSnapshot | null> {
     const rows = await this.listFor(identifier);
-    return rows.length === 0 ? null : rows[rows.length - 1]!;
+    return rows.at(-1) ?? null;
   }
 }

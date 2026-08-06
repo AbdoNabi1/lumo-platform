@@ -18,6 +18,8 @@ function fakeMeter(): { meter: Meter; records: { instrument: string; value: numb
     add: (value: number) => records.push({ instrument, value }),
     record: (value: number) => records.push({ instrument, value }),
   });
+  // Deliberately partial mock (only the 3 instrument factories this suite uses) — needs the
+  // `unknown` hop since it has no structural overlap with the full OTel `Meter` interface.
   const meter = {
     createCounter: (n: string) => make(n),
     createHistogram: (n: string) => make(n),
@@ -33,6 +35,8 @@ function fakeTracer(): {
 } {
   const attributes: Record<string, unknown> = {};
   const exceptions: unknown[] = [];
+  // Deliberately partial mock (only the span methods this suite uses) — needs the `unknown` hop
+  // since it has no structural overlap with the full OTel `Span` interface.
   const span = {
     setAttribute: (k: string, v: unknown) => {
       attributes[k] = v;
@@ -44,7 +48,7 @@ function fakeTracer(): {
   } as unknown as Span;
   const tracer = {
     startActiveSpan: (_name: string, fn: (s: Span) => unknown) => fn(span),
-  } as unknown as Tracer;
+  } as Tracer;
   return { tracer, attributes, exceptions };
 }
 

@@ -59,6 +59,8 @@ export class PrismaPlanRepository implements PlanRepository {
     const tenantId = this.deps.tenantId;
     const id = plan.id.toString();
     const row = PlanMapper.toRow(plan, tenantId);
+    // `PlanVersionRow[]` has no index signature, so it has no structural overlap with
+    // `InputJsonValue`'s `InputJsonObject` (comparability fails, not just assignability).
     const versions = row.versions as unknown as Prisma.InputJsonValue;
     if (plan.version === 0) {
       await client.plan.create({ data: { ...row, versions } });
@@ -80,12 +82,16 @@ export class PrismaPlanRepository implements PlanRepository {
   async findById(id: string, tx?: unknown): Promise<Plan | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.plan.findFirst({ where: { id, tenantId: this.deps.tenantId } });
+    // Prisma row's `versions: JsonValue` has no structural overlap with `PlanRow`'s
+    // `readonly PlanVersionRow[]` (comparability fails).
     return row === null ? null : PlanMapper.toDomain(row as unknown as PlanRow);
   }
 
   async findByKey(key: string, tx?: unknown): Promise<Plan | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.plan.findFirst({ where: { key, tenantId: this.deps.tenantId } });
+    // Prisma row's `versions: JsonValue` has no structural overlap with `PlanRow`'s
+    // `readonly PlanVersionRow[]` (comparability fails).
     return row === null ? null : PlanMapper.toDomain(row as unknown as PlanRow);
   }
 }
@@ -102,6 +108,8 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
     const tenantId = this.deps.tenantId;
     const id = subscription.id.toString();
     const row = SubscriptionMapper.toRow(subscription, tenantId);
+    // `RenewalSchedule`/`RetryPolicy` have no index signature, so they have no structural overlap
+    // with `InputJsonValue`'s `InputJsonObject` (comparability fails, not just assignability).
     const renewalSchedule = row.renewalSchedule as unknown as Prisma.InputJsonValue;
     const retryPolicy = row.retryPolicy as unknown as Prisma.InputJsonValue;
     if (subscription.version === 0) {
@@ -131,7 +139,7 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
     const row = await client.subscription.findFirst({
       where: { id, tenantId: this.deps.tenantId },
     });
-    return row === null ? null : SubscriptionMapper.toDomain(row as unknown as SubscriptionRow);
+    return row === null ? null : SubscriptionMapper.toDomain(row as SubscriptionRow);
   }
 
   async findByTenantRef(tenantRef: string, tx?: unknown): Promise<Subscription | null> {
@@ -139,7 +147,7 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
     const row = await client.subscription.findFirst({
       where: { tenantRef, tenantId: this.deps.tenantId },
     });
-    return row === null ? null : SubscriptionMapper.toDomain(row as unknown as SubscriptionRow);
+    return row === null ? null : SubscriptionMapper.toDomain(row as SubscriptionRow);
   }
 }
 
@@ -180,7 +188,7 @@ export class PrismaMerchantFeatureOverrideRepository implements MerchantFeatureO
     });
     return row === null
       ? null
-      : MerchantFeatureOverrideMapper.toDomain(row as unknown as MerchantFeatureOverrideRow);
+      : MerchantFeatureOverrideMapper.toDomain(row as MerchantFeatureOverrideRow);
   }
 
   async findByTenantRefAndFeatureKey(
@@ -194,7 +202,7 @@ export class PrismaMerchantFeatureOverrideRepository implements MerchantFeatureO
     });
     return row === null
       ? null
-      : MerchantFeatureOverrideMapper.toDomain(row as unknown as MerchantFeatureOverrideRow);
+      : MerchantFeatureOverrideMapper.toDomain(row as MerchantFeatureOverrideRow);
   }
 }
 
@@ -210,6 +218,8 @@ export class PrismaMerchantCapabilitiesRepository implements MerchantCapabilitie
     const tenantId = this.deps.tenantId;
     const id = capabilities.id.toString();
     const row = MerchantCapabilitiesMapper.toRow(capabilities, tenantId);
+    // `CapabilityGrant[]`/`CapabilityAuditEntry[]` have no index signature, so they have no
+    // structural overlap with `InputJsonValue`'s `InputJsonObject` (comparability fails).
     const grants = row.grants as unknown as Prisma.InputJsonValue;
     const auditHistory = row.auditHistory as unknown as Prisma.InputJsonValue;
     if (capabilities.version === 0) {
@@ -231,6 +241,8 @@ export class PrismaMerchantCapabilitiesRepository implements MerchantCapabilitie
       where: { id, tenantId: this.deps.tenantId },
     });
     if (row === null) return null;
+    // Prisma row's `grants`/`auditHistory: JsonValue` have no structural overlap with
+    // `MerchantCapabilitiesRow`'s typed array fields (comparability fails).
     return MerchantCapabilitiesMapper.toDomain(row as unknown as MerchantCapabilitiesRow);
   }
 
@@ -240,6 +252,8 @@ export class PrismaMerchantCapabilitiesRepository implements MerchantCapabilitie
       where: { tenantRef, tenantId: this.deps.tenantId },
     });
     if (row === null) return null;
+    // Prisma row's `grants`/`auditHistory: JsonValue` have no structural overlap with
+    // `MerchantCapabilitiesRow`'s typed array fields (comparability fails).
     return MerchantCapabilitiesMapper.toDomain(row as unknown as MerchantCapabilitiesRow);
   }
 }
@@ -279,7 +293,7 @@ export class PrismaUsageCounterRepository implements UsageCounterRepository {
     const row = await client.usageCounter.findFirst({
       where: { id, tenantId: this.deps.tenantId },
     });
-    return row === null ? null : UsageCounterMapper.toDomain(row as unknown as UsageCounterRow);
+    return row === null ? null : UsageCounterMapper.toDomain(row as UsageCounterRow);
   }
 
   async findByTenantRefAndResource(
@@ -291,7 +305,7 @@ export class PrismaUsageCounterRepository implements UsageCounterRepository {
     const row = await client.usageCounter.findFirst({
       where: { tenantRef, resource, tenantId: this.deps.tenantId },
     });
-    return row === null ? null : UsageCounterMapper.toDomain(row as unknown as UsageCounterRow);
+    return row === null ? null : UsageCounterMapper.toDomain(row as UsageCounterRow);
   }
 }
 
@@ -322,7 +336,7 @@ export class PrismaCreditRepository implements CreditRepository {
   async findById(id: string, tx?: unknown): Promise<Credit | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.credit.findFirst({ where: { id, tenantId: this.deps.tenantId } });
-    return row === null ? null : CreditMapper.toDomain(row as unknown as CreditRow);
+    return row === null ? null : CreditMapper.toDomain(row as CreditRow);
   }
 }
 
@@ -338,6 +352,8 @@ export class PrismaInvoiceRepository implements InvoiceRepository {
     const tenantId = this.deps.tenantId;
     const id = invoice.id.toString();
     const row = InvoiceMapper.toRow(invoice, tenantId);
+    // `InvoiceLineItem[]` has no index signature, so it has no structural overlap with
+    // `InputJsonValue`'s `InputJsonObject` (comparability fails, not just assignability).
     const lineItems = row.lineItems as unknown as Prisma.InputJsonValue;
     if (invoice.version === 0) {
       await client.invoice.create({ data: { ...row, lineItems } });
@@ -359,6 +375,8 @@ export class PrismaInvoiceRepository implements InvoiceRepository {
   async findById(id: string, tx?: unknown): Promise<Invoice | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.invoice.findFirst({ where: { id, tenantId: this.deps.tenantId } });
+    // Prisma row's `lineItems: JsonValue` has no structural overlap with `InvoiceRow`'s
+    // `readonly InvoiceLineItem[]` (comparability fails).
     return row === null ? null : InvoiceMapper.toDomain(row as unknown as InvoiceRow);
   }
 }

@@ -31,6 +31,8 @@ export class PrismaRecommendationModelRepository implements RecommendationModelR
     const modelId = model.id.toString();
     const row = RecommendationModelMapper.toRow(model, tenantId);
 
+    // `sets` is an array of closed object shapes without an index signature, so it has no
+    // structural overlap with `InputJsonValue`'s `InputJsonObject` (comparability fails).
     if (model.version === 0) {
       await client.recommendationModel.create({
         data: { ...row, sets: row.sets as unknown as Prisma.InputJsonValue },

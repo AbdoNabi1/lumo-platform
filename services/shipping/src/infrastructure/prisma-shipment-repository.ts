@@ -83,19 +83,21 @@ export class PrismaShipmentRepository implements ShipmentRepository {
     return ShipmentMapper.toDomain(
       {
         ...row,
+        // Array-of-objects JSON columns need the `unknown` hop: Prisma's `JsonValue` union has no
+        // structural overlap with a concrete element shape (comparability fails, not just assignability).
         packages: row.packages as unknown as {
           reference: string;
           itemRefs: readonly string[];
           weightGrams: number;
         }[],
-        label: row.label as unknown as { labelId: string; trackingNumber: string },
-        trackingEvents: row.trackingEvents as unknown as {
+        label: row.label as { labelId: string; trackingNumber: string },
+        trackingEvents: row.trackingEvents as {
           id: string;
           description: string;
           location: string | null;
           occurredAt: string;
         }[],
-        deliveryEstimate: row.deliveryEstimate as unknown as {
+        deliveryEstimate: row.deliveryEstimate as {
           windowStart: string;
           windowEnd: string;
         },
@@ -115,19 +117,21 @@ export class PrismaShipmentRepository implements ShipmentRepository {
     return ShipmentMapper.toDomain(
       {
         ...row,
+        // Array-of-objects JSON columns need the `unknown` hop: Prisma's `JsonValue` union has no
+        // structural overlap with a concrete element shape (comparability fails, not just assignability).
         packages: row.packages as unknown as {
           reference: string;
           itemRefs: readonly string[];
           weightGrams: number;
         }[],
-        label: row.label as unknown as { labelId: string; trackingNumber: string },
-        trackingEvents: row.trackingEvents as unknown as {
+        label: row.label as { labelId: string; trackingNumber: string },
+        trackingEvents: row.trackingEvents as {
           id: string;
           description: string;
           location: string | null;
           occurredAt: string;
         }[],
-        deliveryEstimate: row.deliveryEstimate as unknown as {
+        deliveryEstimate: row.deliveryEstimate as {
           windowStart: string;
           windowEnd: string;
         },

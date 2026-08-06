@@ -94,8 +94,10 @@ export class PrismaProductRepository implements ProductRepository {
     return row === null
       ? null
       : ProductMapper.toDomain(
+          // Prisma row's `options: JsonValue` has no structural overlap with `ProductRow`'s
+          // `readonly { name: string; values: readonly string[] }[]` (comparability fails).
           row as unknown as ProductRow,
-          row.variants as unknown as VariantRow[],
+          row.variants as VariantRow[],
         );
   }
 
@@ -108,8 +110,10 @@ export class PrismaProductRepository implements ProductRepository {
     return row === null
       ? null
       : ProductMapper.toDomain(
+          // Prisma row's `options: JsonValue` has no structural overlap with `ProductRow`'s
+          // `readonly { name: string; values: readonly string[] }[]` (comparability fails).
           row as unknown as ProductRow,
-          row.variants as unknown as VariantRow[],
+          row.variants as VariantRow[],
         );
   }
 
@@ -122,8 +126,10 @@ export class PrismaProductRepository implements ProductRepository {
     return row === null
       ? null
       : ProductMapper.toDomain(
+          // Prisma row's `options: JsonValue` has no structural overlap with `ProductRow`'s
+          // `readonly { name: string; values: readonly string[] }[]` (comparability fails).
           row as unknown as ProductRow,
-          row.variants as unknown as VariantRow[],
+          row.variants as VariantRow[],
         );
   }
 
@@ -168,8 +174,10 @@ export class PrismaProductRepository implements ProductRepository {
       orderBy: { id: "asc" },
       take: limit + 1,
     });
+    // Prisma row's `options: JsonValue` has no structural overlap with `ProductRow`'s
+    // `readonly { name: string; values: readonly string[] }[]` (comparability fails).
     const products = rows.map((row) =>
-      ProductMapper.toDomain(row as unknown as ProductRow, row.variants as unknown as VariantRow[]),
+      ProductMapper.toDomain(row as unknown as ProductRow, row.variants as VariantRow[]),
     );
     return buildPaginatedPage(products, limit, (p) => p.id.toString());
   }

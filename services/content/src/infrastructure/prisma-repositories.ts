@@ -29,7 +29,7 @@ export class PrismaContentBlockRepository implements ContentBlockRepository {
 
     if (block.version === 0) {
       await client.contentBlock.create({
-        data: { ...row, versions: row.versions as unknown as Prisma.InputJsonValue },
+        data: { ...row, versions: row.versions as Prisma.InputJsonValue },
       });
     } else {
       const updated = await client.contentBlock.updateMany({
@@ -38,7 +38,7 @@ export class PrismaContentBlockRepository implements ContentBlockRepository {
           content: row.content,
           status: row.status,
           scheduledAt: row.scheduledAt,
-          versions: row.versions as unknown as Prisma.InputJsonValue,
+          versions: row.versions as Prisma.InputJsonValue,
           version: { increment: 1 },
         },
       });

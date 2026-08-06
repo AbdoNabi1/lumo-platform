@@ -31,6 +31,8 @@ export class PrismaExperienceRepository implements ExperienceRepository {
       await client.experience.create({
         data: {
           ...row,
+          // `Section[]`/version-history entries have no index signature, so they have no structural
+          // overlap with `InputJsonValue`'s `InputJsonObject` (comparability fails).
           sections: row.sections as unknown as Prisma.InputJsonValue,
           versions: row.versions as unknown as Prisma.InputJsonValue,
         },
@@ -39,6 +41,8 @@ export class PrismaExperienceRepository implements ExperienceRepository {
       const updated = await client.experience.updateMany({
         where: { id, tenantId, version: experience.version },
         data: {
+          // `Section[]`/version-history entries have no index signature, so they have no structural
+          // overlap with `InputJsonValue`'s `InputJsonObject` (comparability fails).
           sections: row.sections as unknown as Prisma.InputJsonValue,
           status: row.status,
           versions: row.versions as unknown as Prisma.InputJsonValue,

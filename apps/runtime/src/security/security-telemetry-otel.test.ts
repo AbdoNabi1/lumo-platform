@@ -18,6 +18,8 @@ function fakeMeter(): {
     record: (value: number, attrs?: Readonly<Record<string, unknown>>) =>
       records.push({ instrument, value, attrs }),
   });
+  // Deliberately partial mock (only the 3 instrument factories this suite uses) — needs the
+  // `unknown` hop since it has no structural overlap with the full OTel `Meter` interface.
   const meter = {
     createCounter: (name: string) => make(name),
     createHistogram: (name: string) => make(name),

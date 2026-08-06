@@ -79,10 +79,12 @@ export class PrismaReturnRequestRepository implements ReturnRequestRepository {
     return ReturnRequestMapper.toDomain(
       {
         ...row,
+        // `items`/`inspections` are arrays of closed object shapes without index signatures, so they
+        // don't structurally overlap with the Prisma `JsonValue` union (comparability fails).
         items: row.items as unknown as ReturnRequestRow["items"],
-        approval: row.approval as unknown as ReturnRequestRow["approval"],
+        approval: row.approval as ReturnRequestRow["approval"],
         inspections: row.inspections as unknown as ReturnRequestRow["inspections"],
-        refundDecision: row.refundDecision as unknown as ReturnRequestRow["refundDecision"],
+        refundDecision: row.refundDecision as ReturnRequestRow["refundDecision"],
       },
       row.attempts,
     );

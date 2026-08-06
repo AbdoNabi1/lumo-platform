@@ -15,7 +15,7 @@ import type { SecurityInstrumentation } from "./security-instrumentation";
 
 const stubInstrumentation = {
   authorization: (_ctx: unknown, fn: (span: unknown) => Promise<unknown>) => fn(undefined),
-} as unknown as SecurityInstrumentation;
+} as SecurityInstrumentation;
 const silent = {
   debug: () => undefined,
   info: () => undefined,
@@ -23,6 +23,8 @@ const silent = {
   error: () => undefined,
   child: () => silent,
 } as never;
+// `PrincipalKind` is a branded/opaque type — a plain `"user"` literal has no structural overlap
+// with it (comparability fails), so the `unknown` hop is needed to build this test fixture.
 const principal: Principal = { id: "p-1", kind: "user", roles: [] } as unknown as Principal;
 
 function evaluatorReturning(

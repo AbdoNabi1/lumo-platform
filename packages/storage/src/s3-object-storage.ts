@@ -90,7 +90,7 @@ export class S3ObjectStorage implements ObjectStorage, SignedUrlProvider, Multip
       if (body === undefined) return null;
       // In the Node runtime the SDK body is a Readable, which is AsyncIterable<Uint8Array> —
       // exactly the ByteStream contract (localized sound cast at the SDK type-erasure boundary).
-      return body as unknown as ByteStream;
+      return body as ByteStream;
     } catch (error) {
       if (isNotFound(error)) return null;
       throw error;

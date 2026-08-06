@@ -79,11 +79,13 @@ export class PrismaFulfillmentOrderRepository implements FulfillmentOrderReposit
     return FulfillmentOrderMapper.toDomain(
       {
         ...row,
-        items: row.items as unknown as { productRef: string; quantity: number }[],
-        carrierReference: row.carrierReference as unknown as {
+        items: row.items as { productRef: string; quantity: number }[],
+        carrierReference: row.carrierReference as {
           carrier: string;
           carrierShipmentId: string;
         },
+        // Array-of-objects JSON columns need the `unknown` hop: Prisma's `JsonValue` union has no
+        // structural overlap with a concrete element shape (comparability fails, not just assignability).
         packages: row.packages as unknown as {
           reference: string;
           itemRefs: readonly string[];

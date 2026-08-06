@@ -88,6 +88,8 @@ describe("SegmentProjectionWorker", () => {
 
   it("isolates one pair's failure — the rest of the batch still rebuilds", async () => {
     const { segments } = wire([membership("cust-a", "high_value")]);
+    // `RebuildSegmentMembership` is a class with private fields, so a plain `{ execute }` object
+    // has no structural overlap with it (comparability fails) — needs the `unknown` hop.
     const failingRebuild: RebuildSegmentMembership = {
       execute: async () => {
         throw new Error("boom");

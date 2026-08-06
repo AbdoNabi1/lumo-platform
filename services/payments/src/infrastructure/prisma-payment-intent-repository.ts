@@ -82,7 +82,7 @@ export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
     });
     if (row === null) return null;
     return PaymentIntentMapper.toDomain(
-      { ...row, paymentMethod: row.paymentMethod as unknown as { token: string; brand?: string } },
+      { ...row, paymentMethod: row.paymentMethod as { token: string; brand?: string } },
       row.charges,
       row.refunds,
       row.attempts,
@@ -102,7 +102,7 @@ export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
     });
     if (row === null) return null;
     return PaymentIntentMapper.toDomain(
-      { ...row, paymentMethod: row.paymentMethod as unknown as { token: string; brand?: string } },
+      { ...row, paymentMethod: row.paymentMethod as { token: string; brand?: string } },
       row.charges,
       row.refunds,
       row.attempts,

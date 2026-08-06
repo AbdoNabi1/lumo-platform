@@ -71,7 +71,7 @@ function fakeEvaluateAll(): {
     calls.push(input);
     return ok({ results: [], applied: [] });
   };
-  return { evaluateAll: { execute: handler } as unknown as EvaluateAllSegments, calls };
+  return { evaluateAll: { execute: handler } as EvaluateAllSegments, calls };
 }
 
 describe("SegmentMembershipWorker", () => {
@@ -98,6 +98,8 @@ describe("SegmentMembershipWorker", () => {
       { identifierValue: "cust-b", segmentId: "high_value" },
     ]);
     let calls = 0;
+    // `EvaluateAllSegments` is a class with private fields, so a plain `{ execute }` object has
+    // no structural overlap with it (comparability fails) — needs the `unknown` hop.
     const evaluateAll: EvaluateAllSegments = {
       execute: async () => {
         calls += 1;

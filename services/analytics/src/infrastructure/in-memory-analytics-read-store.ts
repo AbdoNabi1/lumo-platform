@@ -13,9 +13,12 @@ export class InMemoryAnalyticsReadStore implements AnalyticsReadStore {
     params: AnalyticsReadStoreFetchParams,
   ): Promise<readonly Record<string, unknown>[]> {
     const rows = this.tables.get(readModelId) ?? [];
-    const matching = params.filters
+    // Narrowed into a local `const` first: a property access (`params.filters`) doesn't stay
+    // narrowed inside a closure, but a `const` binding does, since it can never be reassigned.
+    const { filters } = params;
+    const matching = filters
       ? rows.filter((row) =>
-          Object.entries(params.filters!).every(([field, value]) => String(row[field]) === value),
+          Object.entries(filters).every(([field, value]) => String(row[field]) === value),
         )
       : rows;
     return matching.map((row) => project(row, params.fields));

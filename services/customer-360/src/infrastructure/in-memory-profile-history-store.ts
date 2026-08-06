@@ -34,6 +34,6 @@ export class InMemoryProfileHistoryStore implements ProfileHistoryStore {
 
   async latestFor(identifier: IdentifierRef): Promise<ProfileSnapshot | null> {
     const rows = await this.listFor(identifier);
-    return rows.length === 0 ? null : rows[rows.length - 1]!;
+    return rows.at(-1) ?? null;
   }
 }

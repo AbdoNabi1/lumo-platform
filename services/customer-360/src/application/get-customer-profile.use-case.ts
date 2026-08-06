@@ -100,8 +100,8 @@ export class GetCustomerProfile implements UseCase<
     }
 
     const merged =
-      memberProfiles.length === 1
-        ? memberProfiles[0]!
+      memberProfiles.length === 1 && memberProfiles[0] !== undefined
+        ? memberProfiles[0]
         : mergeProfiles(memberProfiles, input.identifier.type, input.identifier.value, input.now);
 
     return ok({

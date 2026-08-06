@@ -100,6 +100,8 @@ export class EvaluateAttributeGraph implements UseCase<
     const applied: string[] = [];
 
     for (const id of ordered.order) {
+      // `ordered.order` is a permutation of `names` (`topologicalOrder`'s contract), and `names`
+      // is exactly `[...byId.keys()]`, so every `id` here is guaranteed present in `byId`.
       const definition = byId.get(id)!;
 
       const evaluated = await this.deps.evaluate.execute({

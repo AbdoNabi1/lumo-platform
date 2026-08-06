@@ -46,6 +46,6 @@ export class InMemorySegmentHistoryStore implements SegmentHistoryStore {
     segmentId: string,
   ): Promise<SegmentHistoryEntry | null> {
     const rows = await this.listFor(identifier, segmentId);
-    return rows.length === 0 ? null : rows[rows.length - 1]!;
+    return rows.at(-1) ?? null;
   }
 }

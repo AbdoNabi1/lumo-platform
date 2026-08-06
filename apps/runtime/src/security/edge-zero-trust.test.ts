@@ -16,7 +16,7 @@ import type { SecurityInstrumentation } from "./security-instrumentation";
 /** A stub instrumentation that just runs the operation (span/metrics are covered in their own tests). */
 const stubInstrumentation = {
   authorization: (_ctx: unknown, fn: (span: unknown) => Promise<unknown>) => fn(undefined),
-} as unknown as SecurityInstrumentation;
+} as SecurityInstrumentation;
 const silent = {
   debug: () => undefined,
   info: () => undefined,

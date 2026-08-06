@@ -325,6 +325,8 @@ export class Product extends AggregateRoot<ProductProps> {
     if (current.length !== requested.length || !current.every((id, i) => id === requested[i])) {
       throw new BusinessRuleError("reorderMedia must be an exact permutation of attached media");
     }
+    // The guard above already proved `assetIds` is an exact permutation of `this.props.media`'s
+    // own asset ids, so every `find` here is guaranteed to succeed.
     this.props.media = assetIds.map((assetId) =>
       this.props.media.find((m) => m.assetId === assetId)!,
     );

@@ -45,9 +45,9 @@ export class PrismaReportDefinitionRepository implements ReportDefinitionReposit
       await client.reportDefinition.create({
         data: {
           ...row,
-          metrics: row.metrics as unknown as Prisma.InputJsonValue,
-          dimensions: row.dimensions as unknown as Prisma.InputJsonValue,
-          filters: row.filters as unknown as Prisma.InputJsonValue,
+          metrics: row.metrics as Prisma.InputJsonValue,
+          dimensions: row.dimensions as Prisma.InputJsonValue,
+          filters: row.filters as Prisma.InputJsonValue,
         },
       });
     } else {
@@ -129,7 +129,7 @@ export class PrismaDashboardRepository implements DashboardRepository {
 
     if (dashboard.version === 0) {
       await client.dashboard.create({
-        data: { ...row, tileRefs: row.tileRefs as unknown as Prisma.InputJsonValue },
+        data: { ...row, tileRefs: row.tileRefs as Prisma.InputJsonValue },
       });
     } else {
       const updated = await client.dashboard.updateMany({

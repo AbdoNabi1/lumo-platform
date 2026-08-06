@@ -86,13 +86,13 @@ export class PrismaTranslationSetRepository implements TranslationSetRepository 
 
     if (set.version === 0) {
       await client.translationSet.create({
-        data: { ...row, translations: row.translations as unknown as Prisma.InputJsonValue },
+        data: { ...row, translations: row.translations as Prisma.InputJsonValue },
       });
     } else {
       const updated = await client.translationSet.updateMany({
         where: { id, tenantId, version: set.version },
         data: {
-          translations: row.translations as unknown as Prisma.InputJsonValue,
+          translations: row.translations as Prisma.InputJsonValue,
           version: { increment: 1 },
         },
       });

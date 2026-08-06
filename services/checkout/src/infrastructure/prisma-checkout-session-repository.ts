@@ -69,12 +69,14 @@ export class PrismaCheckoutSessionRepository implements CheckoutSessionRepositor
       ? null
       : CheckoutSessionMapper.toDomain({
           ...row,
+          // `CheckoutSessionRowItems` is an array of closed object shapes without an index
+          // signature, so it has no structural overlap with Prisma's `JsonValue` union.
           items: row.items as unknown as CheckoutSessionRowItems,
-          billingAddress: row.billingAddress as unknown as Record<string, never>,
-          shippingAddress: row.shippingAddress as unknown as Record<string, never>,
-          shippingSelection: row.shippingSelection as unknown as Record<string, never>,
-          paymentSelection: row.paymentSelection as unknown as Record<string, never>,
-          totals: row.totals as unknown as Record<string, never>,
+          billingAddress: row.billingAddress as Record<string, never>,
+          shippingAddress: row.shippingAddress as Record<string, never>,
+          shippingSelection: row.shippingSelection as Record<string, never>,
+          paymentSelection: row.paymentSelection as Record<string, never>,
+          totals: row.totals as Record<string, never>,
         });
   }
 

@@ -32,9 +32,9 @@ export class PrismaFeatureFlagRepository implements FeatureFlagRepository {
       await client.featureFlag.create({
         data: {
           ...row,
-          environments: row.environments as unknown as Prisma.InputJsonValue,
-          rules: row.rules as unknown as Prisma.InputJsonValue,
-          changes: row.changes as unknown as Prisma.InputJsonValue,
+          environments: row.environments as Prisma.InputJsonValue,
+          rules: row.rules as Prisma.InputJsonValue,
+          changes: row.changes as Prisma.InputJsonValue,
         },
       });
     } else {
@@ -42,10 +42,10 @@ export class PrismaFeatureFlagRepository implements FeatureFlagRepository {
         where: { id, tenantId, version: flag.version },
         data: {
           status: row.status,
-          environments: row.environments as unknown as Prisma.InputJsonValue,
-          rules: row.rules as unknown as Prisma.InputJsonValue,
+          environments: row.environments as Prisma.InputJsonValue,
+          rules: row.rules as Prisma.InputJsonValue,
           rolloutPercentage: row.rolloutPercentage,
-          changes: row.changes as unknown as Prisma.InputJsonValue,
+          changes: row.changes as Prisma.InputJsonValue,
           version: { increment: 1 },
         },
       });

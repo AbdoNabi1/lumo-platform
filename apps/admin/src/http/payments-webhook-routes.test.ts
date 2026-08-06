@@ -21,6 +21,8 @@ function fakeAdmin(
   verifyWebhook: ReturnType<typeof vi.fn>,
   recordWebhook: ReturnType<typeof vi.fn>,
 ): WiredAdmin {
+  // Deliberately partial fixture (only `paymentsWebhook`) — needs the `unknown` hop since it has
+  // no structural overlap with the full `WiredAdmin` composition root type.
   return { paymentsWebhook: { verifyWebhook, recordWebhook } } as unknown as WiredAdmin;
 }
 

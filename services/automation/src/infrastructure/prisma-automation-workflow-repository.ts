@@ -32,8 +32,8 @@ export class PrismaAutomationWorkflowRepository implements AutomationWorkflowRep
       await client.automationWorkflow.create({
         data: {
           ...row,
-          actions: row.actions as unknown as Prisma.InputJsonValue,
-          executions: row.executions as unknown as Prisma.InputJsonValue,
+          actions: row.actions as Prisma.InputJsonValue,
+          executions: row.executions as Prisma.InputJsonValue,
         },
       });
     } else {
@@ -41,7 +41,7 @@ export class PrismaAutomationWorkflowRepository implements AutomationWorkflowRep
         where: { id, tenantId, version: workflow.version },
         data: {
           status: row.status,
-          executions: row.executions as unknown as Prisma.InputJsonValue,
+          executions: row.executions as Prisma.InputJsonValue,
           version: { increment: 1 },
         },
       });

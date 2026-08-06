@@ -32,10 +32,12 @@ export class PrismaSearchIndexRepository implements SearchIndexRepository {
       await client.searchIndex.create({
         data: {
           ...row,
+          // `SynonymEntry[]` has no index signature, so it doesn't structurally overlap with
+          // `InputJsonValue`'s `InputJsonObject` (comparability fails, not just assignability).
           synonyms: row.synonyms as unknown as Prisma.InputJsonValue,
-          facetFields: row.facetFields as unknown as Prisma.InputJsonValue,
-          sortableFields: row.sortableFields as unknown as Prisma.InputJsonValue,
-          suggestions: row.suggestions as unknown as Prisma.InputJsonValue,
+          facetFields: row.facetFields as Prisma.InputJsonValue,
+          sortableFields: row.sortableFields as Prisma.InputJsonValue,
+          suggestions: row.suggestions as Prisma.InputJsonValue,
         },
       });
     } else {
@@ -43,8 +45,10 @@ export class PrismaSearchIndexRepository implements SearchIndexRepository {
         where: { id: indexId, tenantId, version: index.version },
         data: {
           status: row.status,
+          // `SynonymEntry[]` has no index signature, so it doesn't structurally overlap with
+          // `InputJsonValue`'s `InputJsonObject` (comparability fails, not just assignability).
           synonyms: row.synonyms as unknown as Prisma.InputJsonValue,
-          suggestions: row.suggestions as unknown as Prisma.InputJsonValue,
+          suggestions: row.suggestions as Prisma.InputJsonValue,
           documentCount: row.documentCount,
           version: { increment: 1 },
         },

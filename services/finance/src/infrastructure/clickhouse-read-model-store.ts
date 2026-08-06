@@ -84,7 +84,8 @@ export class ClickHouseReadModelStore implements ReadModelStore {
       format: "JSONEachRow",
     });
     const rows = await result.json<{ value: string }>();
-    return rows.length === 0 ? null : JSON.parse(rows[0]!.value);
+    const first = rows.at(0);
+    return first === undefined ? null : JSON.parse(first.value);
   }
 
   async list(model: string): Promise<readonly unknown[]> {
@@ -140,7 +141,8 @@ export class ClickHouseReadModelStore implements ReadModelStore {
     });
     const rows = await result.json<ReadModelRow>();
     const items = rows.map((row) => JSON.parse(row.value));
-    const total = rows.length > 0 ? Number(rows[0]!.total) : 0;
+    const firstRow = rows.at(0);
+    const total = firstRow === undefined ? 0 : Number(firstRow.total);
     const last = rows[rows.length - 1];
     const hasMore = rows.length === limit && total > limit;
 

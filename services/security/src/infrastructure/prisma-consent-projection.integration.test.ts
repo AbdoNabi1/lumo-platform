@@ -22,7 +22,7 @@ describe.runIf(Boolean(databaseUrl))("PrismaConsentProjectionStore (integration)
   function store() {
     const prisma = createPrismaClient({ url: databaseUrl, logQueries: false } as Parameters<
       typeof createPrismaClient
-    >[0]) as unknown as Database;
+    >[0]) as Database;
     return new PrismaConsentProjectionStore({ prisma, tenantId, idGenerator: ids });
   }
 

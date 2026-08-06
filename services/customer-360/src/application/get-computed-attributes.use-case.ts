@@ -83,8 +83,8 @@ export class GetComputedAttributes implements UseCase<
     }
 
     const merged =
-      memberAttributes.length === 1
-        ? memberAttributes[0]!
+      memberAttributes.length === 1 && memberAttributes[0] !== undefined
+        ? memberAttributes[0]
         : mergeComputedAttributes(
             memberAttributes,
             input.identifier.type,

@@ -22,7 +22,7 @@ describe.runIf(Boolean(databaseUrl))("PrismaIdentityProjectionStore (integration
   function store() {
     const prisma = createPrismaClient({ url: databaseUrl, logQueries: false } as Parameters<
       typeof createPrismaClient
-    >[0]) as unknown as Database;
+    >[0]) as Database;
     return new PrismaIdentityProjectionStore({ prisma, tenantId, idGenerator: ids });
   }
 

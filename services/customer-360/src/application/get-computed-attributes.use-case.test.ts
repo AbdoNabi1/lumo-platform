@@ -20,7 +20,7 @@ const customer = { type: "customer_id" as const, value: "cust-1" };
 function fakeResolveIdentity(
   handler: (input: ResolveIdentityInput) => Promise<Result<ResolveIdentityOutput, DomainError>>,
 ): ResolveIdentity {
-  return { execute: handler } as unknown as ResolveIdentity;
+  return { execute: handler } as ResolveIdentity;
 }
 
 function storeWith(...attributes: readonly ComputedAttribute[]): AttributeStore {

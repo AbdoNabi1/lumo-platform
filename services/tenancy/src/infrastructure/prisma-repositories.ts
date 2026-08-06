@@ -28,7 +28,7 @@ export class PrismaTenantRepository implements TenantRepository {
     const row = TenantMapper.toRow(tenant, tenantId);
     if (tenant.version === 0) {
       await client.tenant.create({
-        data: { ...row, branding: row.branding as unknown as Prisma.InputJsonValue },
+        data: { ...row, branding: row.branding as Prisma.InputJsonValue },
       });
     } else {
       const updated = await client.tenant.updateMany({
@@ -37,7 +37,7 @@ export class PrismaTenantRepository implements TenantRepository {
           name: row.name,
           status: row.status,
           isolationTier: row.isolationTier,
-          branding: row.branding as unknown as Prisma.InputJsonValue,
+          branding: row.branding as Prisma.InputJsonValue,
           subscriptionRef: row.subscriptionRef,
           version: { increment: 1 },
         },
@@ -50,13 +50,13 @@ export class PrismaTenantRepository implements TenantRepository {
   async findById(id: string, tx?: unknown): Promise<Tenant | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.tenant.findFirst({ where: { id, tenantId: this.deps.tenantId } });
-    return row === null ? null : TenantMapper.toDomain(row as unknown as TenantRow);
+    return row === null ? null : TenantMapper.toDomain(row as TenantRow);
   }
 
   async findBySlug(slug: string, tx?: unknown): Promise<Tenant | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.tenant.findFirst({ where: { slug, tenantId: this.deps.tenantId } });
-    return row === null ? null : TenantMapper.toDomain(row as unknown as TenantRow);
+    return row === null ? null : TenantMapper.toDomain(row as TenantRow);
   }
 
   private requireTx(tx: unknown): TransactionClient {
@@ -79,7 +79,7 @@ export class PrismaWorkspaceRepository implements WorkspaceRepository {
     const row = WorkspaceMapper.toRow(workspace, tenantId);
     if (workspace.version === 0) {
       await client.workspace.create({
-        data: { ...row, config: row.config as unknown as Prisma.InputJsonValue },
+        data: { ...row, config: row.config as Prisma.InputJsonValue },
       });
     } else {
       const updated = await client.workspace.updateMany({
@@ -87,7 +87,7 @@ export class PrismaWorkspaceRepository implements WorkspaceRepository {
         data: {
           name: row.name,
           status: row.status,
-          config: row.config as unknown as Prisma.InputJsonValue,
+          config: row.config as Prisma.InputJsonValue,
           version: { increment: 1 },
         },
       });
@@ -100,7 +100,7 @@ export class PrismaWorkspaceRepository implements WorkspaceRepository {
   async findById(id: string, tx?: unknown): Promise<Workspace | null> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.workspace.findFirst({ where: { id, tenantId: this.deps.tenantId } });
-    return row === null ? null : WorkspaceMapper.toDomain(row as unknown as WorkspaceRow);
+    return row === null ? null : WorkspaceMapper.toDomain(row as WorkspaceRow);
   }
 
   async findByTenantRefAndName(
@@ -112,7 +112,7 @@ export class PrismaWorkspaceRepository implements WorkspaceRepository {
     const row = await client.workspace.findFirst({
       where: { tenantRef, name, tenantId: this.deps.tenantId },
     });
-    return row === null ? null : WorkspaceMapper.toDomain(row as unknown as WorkspaceRow);
+    return row === null ? null : WorkspaceMapper.toDomain(row as WorkspaceRow);
   }
 
   private requireTx(tx: unknown): TransactionClient {

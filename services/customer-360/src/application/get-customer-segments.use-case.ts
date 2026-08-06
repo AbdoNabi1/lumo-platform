@@ -80,8 +80,8 @@ export class GetCustomerSegments implements UseCase<
     }
 
     const merged =
-      memberSegments.length === 1
-        ? memberSegments[0]!
+      memberSegments.length === 1 && memberSegments[0] !== undefined
+        ? memberSegments[0]
         : mergeCustomerSegments(memberSegments, input.identifier.type, input.identifier.value);
 
     return ok({ segment: merged, mergedFrom: contributedBy });

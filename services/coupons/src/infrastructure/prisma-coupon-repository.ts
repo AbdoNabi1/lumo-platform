@@ -73,6 +73,8 @@ export class PrismaCouponRepository implements CouponRepository {
       select: { redemptions: true },
     });
     if (row === null) return false;
+    // Prisma's `JsonValue` union has no structural overlap with a concrete element shape
+    // (comparability fails, not just assignability).
     const redemptions = row.redemptions as unknown as ReadonlyArray<{ idempotencyKey: string }>;
     return redemptions.some((r) => r.idempotencyKey === idempotencyKey);
   }

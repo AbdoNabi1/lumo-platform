@@ -31,21 +31,21 @@ export class PrismaThemeRepository implements ThemeRepository {
       await client.theme.create({
         data: {
           ...row,
-          colors: row.colors as unknown as Prisma.InputJsonValue,
-          typography: row.typography as unknown as Prisma.InputJsonValue,
-          spacing: row.spacing as unknown as Prisma.InputJsonValue,
-          versions: row.versions as unknown as Prisma.InputJsonValue,
+          colors: row.colors as Prisma.InputJsonValue,
+          typography: row.typography as Prisma.InputJsonValue,
+          spacing: row.spacing as Prisma.InputJsonValue,
+          versions: row.versions as Prisma.InputJsonValue,
         },
       });
     } else {
       const updated = await client.theme.updateMany({
         where: { id, tenantId, version: theme.version },
         data: {
-          colors: row.colors as unknown as Prisma.InputJsonValue,
-          typography: row.typography as unknown as Prisma.InputJsonValue,
-          spacing: row.spacing as unknown as Prisma.InputJsonValue,
+          colors: row.colors as Prisma.InputJsonValue,
+          typography: row.typography as Prisma.InputJsonValue,
+          spacing: row.spacing as Prisma.InputJsonValue,
           status: row.status,
-          versions: row.versions as unknown as Prisma.InputJsonValue,
+          versions: row.versions as Prisma.InputJsonValue,
           version: { increment: 1 },
         },
       });

@@ -84,6 +84,8 @@ describe("ComputedAttributeProjectionWorker", () => {
 
   it("isolates one identifier's failure — the rest of the batch still rebuilds", async () => {
     const { attributes } = wire([attr("cust-a")]);
+    // `RebuildComputedAttributes` is a class with private fields, so a plain `{ execute }` object
+    // has no structural overlap with it (comparability fails) — needs the `unknown` hop.
     const failingRebuild: RebuildComputedAttributes = {
       execute: async () => {
         throw new Error("boom");

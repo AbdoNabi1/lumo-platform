@@ -202,6 +202,8 @@ describe("PrismaPaymentVerificationAdapter (M2-7 — now also wired into the con
           return row ?? null;
         },
       },
+      // Deliberately partial fixture (only `paymentIntent.findFirst`) — needs the `unknown` hop
+      // since it has no structural overlap with the full `Database` (PrismaClient) type.
     } as unknown as Database;
   }
 

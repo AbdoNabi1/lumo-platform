@@ -39,7 +39,7 @@ function fakeEvaluateGraph(): {
     calls.push(input);
     return ok({ results: [], applied: input.definitions.map((d) => d.id) });
   };
-  return { graph: { execute: handler } as unknown as EvaluateAttributeGraph, calls };
+  return { graph: { execute: handler } as EvaluateAttributeGraph, calls };
 }
 
 describe("RecalculateComputedAttributes", () => {

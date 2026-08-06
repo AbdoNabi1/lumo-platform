@@ -36,7 +36,9 @@ export class CanonicalId extends ValueObject<CanonicalIdProps> {
 
   /** The leading segment — conventionally the owning context (e.g. `finance`). */
   get namespace(): string {
-    return this.props.value.split(".")[0]!;
+    // `String.split` always returns at least one element, so this index is never actually
+    // `undefined` — the fallback exists only to satisfy that without a non-null assertion.
+    return this.props.value.split(".")[0] ?? this.props.value;
   }
 
   override toString(): string {

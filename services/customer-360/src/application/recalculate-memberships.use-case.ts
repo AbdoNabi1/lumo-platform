@@ -81,6 +81,8 @@ export class RecalculateMemberships implements UseCase<
     // only the segments the closure actually reached, never a fact path masquerading as one.
     const recomputed = changedClosure === null ? ids : ids.filter((id) => changedClosure.has(id));
 
+    // `recomputed` is always `ids` or a filtered subset of it, and `ids`/`byId` are built from the
+    // same `all` list, so every id here is guaranteed present in `byId`.
     const scopedDefinitions = recomputed.map((id) => byId.get(id)!);
 
     const evaluated = await this.deps.evaluateAll.execute({

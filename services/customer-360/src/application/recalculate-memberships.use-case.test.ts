@@ -59,7 +59,7 @@ function fakeEvaluateAll(): {
     calls.push(input);
     return ok({ results: [], applied: input.definitions.map((d) => d.id) });
   };
-  return { evaluateAll: { execute: handler } as unknown as EvaluateAllSegments, calls };
+  return { evaluateAll: { execute: handler } as EvaluateAllSegments, calls };
 }
 
 describe("RecalculateMemberships", () => {

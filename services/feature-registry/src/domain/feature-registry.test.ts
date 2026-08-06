@@ -116,6 +116,8 @@ describe("FeatureDefinition (Feature Registry domain, ADR-0027)", () => {
     const f = register();
     f.publish("e1", now);
     const events = f.pullDomainEvents();
+    // `DomainEvent.data` is generic per-event-type; this test only reads a known `event` field —
+    // needs the `unknown` hop since the narrow view has no structural overlap with `DomainEvent`.
     const names = events.map((e) => (e as unknown as { data: { event: string } }).data.event);
     expect(names).toContain("feature_registry.feature.registered");
     expect(names).toContain("feature_registry.feature.version_published");

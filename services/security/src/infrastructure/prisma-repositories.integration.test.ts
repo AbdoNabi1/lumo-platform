@@ -32,7 +32,7 @@ describe.runIf(Boolean(databaseUrl))("Prisma security repositories (integration)
   function wire() {
     const prisma = createPrismaClient({ url: databaseUrl, logQueries: false } as Parameters<
       typeof createPrismaClient
-    >[0]) as unknown as Database;
+    >[0]) as Database;
     const outbox = new OutboxWriter<TransactionClient>({
       store: new PrismaOutboxStore(prisma),
       translator: new SecurityEventTranslator(),
@@ -141,7 +141,7 @@ describe.runIf(Boolean(databaseUrl))("Prisma security repositories (integration)
       recordId = r.id;
       await audit.append(r, tx);
     });
-    const raw = prisma as unknown as {
+    const raw = prisma as {
       $executeRawUnsafe(query: string, ...values: unknown[]): Promise<number>;
     };
     await expect(

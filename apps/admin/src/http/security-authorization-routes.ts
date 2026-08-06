@@ -223,7 +223,7 @@ export function securityAuthorizationRoutes(admin: WiredAdmin): readonly RouteDe
       handle: ({ params, body, context }) =>
         admin.securityAuthorization.publishPolicyVersion(context.principal, {
           key: params.policyKey,
-          rules: body.rules as unknown as readonly PolicyRule[],
+          rules: body.rules as readonly PolicyRule[],
           ...(body.defaultEffect !== undefined ? { defaultEffect: body.defaultEffect } : {}),
         }),
     }),

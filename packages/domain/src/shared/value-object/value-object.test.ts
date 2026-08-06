@@ -45,6 +45,8 @@ describe("ValueObject", () => {
 
   it("freezes props (immutability)", () => {
     const money = Money.of(5, "USD");
+    // `props` is `protected` on `ValueObject` — the `unknown` hop is needed to reach it from a
+    // test (a plain `{ props }` view can't be structurally compatible with a protected member).
     expect(Object.isFrozen((money as unknown as { props: MoneyProps }).props)).toBe(true);
   });
 
