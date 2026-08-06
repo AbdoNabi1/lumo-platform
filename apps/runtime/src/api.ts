@@ -1,5 +1,6 @@
 import { createAdminHttpApi } from "@platform/admin";
 import { PrismaAuditTrail } from "@platform/db";
+import { InMemoryObjectStorage, type ObjectStoragePort } from "@platform/media";
 import { logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
 import {
@@ -66,6 +67,35 @@ export function assertProductionLicensingBillingConfigured(appEnv: RuntimeConfig
 }
 
 /**
+ * M2-2: services/media wires `ObjectStoragePort` to `InMemoryObjectStorage` whenever no real
+ * adapter is injected (services/media/src/infrastructure/object-storage-adapters.ts) — `exists()`
+ * always returns `true` and `getDownloadUrl()` returns a URL template that has never pointed at
+ * real storage, so every media asset's existence check and download link resolve through a stub
+ * once Media's already-durable Postgres asset rows are browsed. `buildRuntimeCore` now resolves a
+ * real `StorageServiceObjectStorage` whenever `S3_ENDPOINT`/`S3_ACCESS_KEY_ID`/
+ * `S3_SECRET_ACCESS_KEY` are configured; this guard fails closed outside `local` if the resolved
+ * adapter is still the in-memory stub, mirroring the MFA (C2-4) / PaymentProvider (V-1) /
+ * Licensing (M2-3) guards above. Takes the already-resolved adapter (not just `appEnv`) because,
+ * unlike those three, a real code path exists here — the guard must tell "configured" from "not".
+ */
+export function assertProductionObjectStorageConfigured(
+  appEnv: RuntimeConfig["APP_ENV"],
+  objectStorage: ObjectStoragePort,
+): void {
+  if (!(objectStorage instanceof InMemoryObjectStorage)) return;
+  if (appEnv === "local") {
+    logger.warn("Media object storage is permissive: no production S3 config, APP_ENV=local");
+  } else {
+    throw new Error(
+      "api: no production object-storage adapter is configured for Media (M2-2). The in-memory " +
+        "stub (exists() always true, getDownloadUrl() a URL template that never points at real " +
+        "storage) must never back Media outside APP_ENV=local. Set S3_ENDPOINT, S3_ACCESS_KEY_ID, " +
+        "and S3_SECRET_ACCESS_KEY to configure the real MinIO/S3 adapter.",
+    );
+  }
+}
+
+/**
  * API entrypoint (Sprint 2.9): the admin surface behind the full production pipeline —
  * JwtVerifier authentication, Keto-backed authorization (fail-closed outside local), Redis rate
  * limiting + idempotency, tenant-first resolution, health/ready/metrics/OpenAPI. gRPC binding
@@ -104,6 +134,7 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
 
   assertProductionPaymentProviderConfigured(config.APP_ENV);
   assertProductionLicensingBillingConfigured(config.APP_ENV);
+  assertProductionObjectStorageConfigured(config.APP_ENV, runtime.objectStorage);
 
   // H-03: the shipped config enables OTEL_TRACES_ENABLED/OTEL_METRICS_ENABLED, but no entrypoint ever
   // called startRuntimeTelemetry — no trace or metric ever left the process. createTelemetry() is a
@@ -128,6 +159,7 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
       runtime.prisma,
       runtime.config.TENANT_DEFAULT_ID,
     ),
+    objectStorage: runtime.objectStorage,
     // H-02: every authorization decision on every admin action was recorded to a process-local,
     // never-pruned in-memory array (destroyed on restart, unbounded growth against the container
     // memory limit). The durable adapter, the `platform.audit_events` table, and the 7-year-retention

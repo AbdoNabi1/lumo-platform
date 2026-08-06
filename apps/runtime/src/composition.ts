@@ -19,6 +19,11 @@ import {
   KafkaMessageProducer,
   type Kafka,
 } from "@platform/kafka";
+import {
+  InMemoryObjectStorage,
+  StorageServiceObjectStorage,
+  type ObjectStoragePort,
+} from "@platform/media";
 import { OutboxWriter, rootEventContext } from "@platform/messaging";
 import {
   MarkOrderPaid,
@@ -37,6 +42,7 @@ import {
 } from "@platform/redis";
 import { CachedAccessControl, JwtVerifier, KetoAccessControl } from "@platform/auth";
 import { createSecretProvider } from "@platform/secrets";
+import { createS3Client, S3StorageService } from "@platform/storage";
 import { logger, type Logger } from "@platform/utils";
 import type { RuntimeConfig } from "./config";
 import { RuntimeMetrics } from "./metrics";
@@ -80,6 +86,14 @@ export interface RuntimeCore {
    * than constructed per-entrypoint so a single `/metrics` exposition covers the whole process.
    */
   readonly metrics: RuntimeMetrics;
+  /**
+   * Media's outbound object-storage seam (M2-2). Real `StorageServiceObjectStorage` (wrapping
+   * `@platform/storage`'s S3-compatible client, scoped to `S3_BUCKET_MEDIA`) when `S3_ENDPOINT` +
+   * credentials are configured; `InMemoryObjectStorage` otherwise, unchanged from before this field
+   * existed. `apps/runtime/src/api.ts` refuses to boot outside `local` while this is still the
+   * in-memory stub.
+   */
+  readonly objectStorage: ObjectStoragePort;
 }
 
 export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
@@ -156,6 +170,27 @@ export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
   });
   health.register(redis.healthCheck());
 
+  // M2-2: real adapter only once endpoint + credentials are configured — mirrors every other
+  // `deps.X ?? default`-style optional provider in this composition root; local/tests build the
+  // graph unchanged (side-effect-free, no Docker required) via the InMemoryObjectStorage fallback.
+  const objectStorage: ObjectStoragePort =
+    config.S3_ENDPOINT !== undefined &&
+    config.S3_ACCESS_KEY_ID !== undefined &&
+    config.S3_SECRET_ACCESS_KEY !== undefined
+      ? new StorageServiceObjectStorage(
+          new S3StorageService(
+            createS3Client({
+              endpoint: config.S3_ENDPOINT,
+              region: config.S3_REGION,
+              forcePathStyle: config.S3_FORCE_PATH_STYLE,
+              accessKeyId: config.S3_ACCESS_KEY_ID,
+              secretAccessKey: config.S3_SECRET_ACCESS_KEY,
+            }),
+            config.S3_BUCKET_MEDIA,
+          ),
+        )
+      : new InMemoryObjectStorage();
+
   return {
     config,
     logger,
@@ -172,6 +207,7 @@ export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
     distributedLock: new RedisDistributedLock(redis.client),
     health,
     metrics: new RuntimeMetrics(),
+    objectStorage,
   };
 }
 

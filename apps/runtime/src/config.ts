@@ -37,6 +37,20 @@ const schema = z
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
     OUTBOX_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
 
+    // ── Object storage (S3-compatible / MinIO) — M2-2. Same field names as
+    // @platform/config/server's serverEnvSchema. Absent ⇒ Media's InMemoryObjectStorage; present ⇒
+    // the real StorageServiceObjectStorage. Optional (unlike @platform/config/server, where these
+    // are required) because this graph must stay buildable without Docker/MinIO in `local`/tests.
+    S3_ENDPOINT: z.string().url().optional(),
+    S3_REGION: z.string().default("us-east-1"),
+    S3_ACCESS_KEY_ID: z.string().optional(),
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
+    S3_FORCE_PATH_STYLE: z
+      .string()
+      .default("true")
+      .transform((v) => v.toLowerCase() === "true"),
+    S3_BUCKET_MEDIA: z.string().default("media"),
+
     // ── Tracking ingest (P1.3 / C-07) ──
     /**
      * Mounts the `tracking.event.captured.v1` consumer in the worker. Default `off`: the collector

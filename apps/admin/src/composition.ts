@@ -28,7 +28,7 @@ import { wireInventory, type InventoryController } from "@platform/inventory";
 import { wireLicensing, type FinanceLedgerPort, type PaymentsPort } from "@platform/licensing";
 import { wireLocalization } from "@platform/localization";
 import { wireLoyalty } from "@platform/loyalty";
-import { wireMediaLibrary } from "@platform/media";
+import { wireMediaLibrary, type ObjectStoragePort } from "@platform/media";
 import { wireNotifications } from "@platform/notifications";
 import { wireOrders, type PaymentVerificationPort } from "@platform/orders";
 import { wirePages } from "@platform/pages";
@@ -163,6 +163,14 @@ export interface AdminWiringDeps {
    * `payments` above.
    */
   readonly financeLedger?: FinanceLedgerPort;
+  /**
+   * Production object-storage adapter for the Media Library (M2-2). Passed straight through to
+   * `wireMediaLibrary(deps)` below; absent ⇒ Media's own `InMemoryObjectStorage` (`exists()` always
+   * `true`, `getDownloadUrl()` a URL template that never points at real storage), same as before
+   * this field existed. `apps/runtime/src/api.ts` refuses to boot outside `local` while the
+   * resolved adapter is still that in-memory stub.
+   */
+  readonly objectStorage?: ObjectStoragePort;
 }
 
 export interface WiredAdmin {

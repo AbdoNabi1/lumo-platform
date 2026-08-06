@@ -19,6 +19,10 @@ export { MediaAsset } from "./domain/media-asset";
 export type { FolderRepository, MediaAssetRepository } from "./domain/library-repositories";
 export type { ObjectStoragePort } from "./application/object-storage.port";
 export {
+  InMemoryObjectStorage,
+  StorageServiceObjectStorage,
+} from "./infrastructure/object-storage-adapters";
+export {
   PrismaFolderRepository,
   PrismaMediaAssetRepository,
   type PrismaLibraryRepositoriesDeps,

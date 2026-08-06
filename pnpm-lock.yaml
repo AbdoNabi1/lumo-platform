@@ -334,6 +334,9 @@ importers:
       '@platform/licensing':
         specifier: workspace:*
         version: link:../../services/licensing
+      '@platform/media':
+        specifier: workspace:*
+        version: link:../../services/media
       '@platform/messaging':
         specifier: workspace:*
         version: link:../../packages/messaging
@@ -361,6 +364,9 @@ importers:
       '@platform/security':
         specifier: workspace:*
         version: link:../../services/security
+      '@platform/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@platform/tracking':
         specifier: workspace:*
         version: link:../../packages/tracking
@@ -2452,6 +2458,9 @@ importers:
       '@platform/repository':
         specifier: workspace:*
         version: link:../../packages/repository
+      '@platform/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@platform/types':
         specifier: workspace:*
         version: link:../../packages/types

@@ -4,9 +4,11 @@ import { buildPaymentCapturedRuntime, buildRuntimeCore } from "./composition";
 import { buildJobs, startJobLoop } from "./scheduler";
 import {
   assertProductionLicensingBillingConfigured,
+  assertProductionObjectStorageConfigured,
   assertProductionPaymentProviderConfigured,
   startApi,
 } from "./api";
+import { InMemoryObjectStorage, StorageServiceObjectStorage } from "@platform/media";
 import type { Logger } from "@platform/utils";
 
 const validEnv = {
@@ -89,6 +91,23 @@ describe("composition root (lazy clients — graph builds without any Docker run
     );
     expect(report.status).toBe("unhealthy"); // honest: nothing is running on this machine
   });
+
+  it("resolves InMemoryObjectStorage when no S3 config is present (M2-2) — unchanged prior behavior", () => {
+    const core = buildRuntimeCore(loadRuntimeConfig(validEnv));
+    expect(core.objectStorage).toBeInstanceOf(InMemoryObjectStorage);
+  });
+
+  it("resolves the real StorageServiceObjectStorage once S3 endpoint + credentials are configured (M2-2)", () => {
+    const core = buildRuntimeCore(
+      loadRuntimeConfig({
+        ...validEnv,
+        S3_ENDPOINT: "http://localhost:9000",
+        S3_ACCESS_KEY_ID: "minioadmin",
+        S3_SECRET_ACCESS_KEY: "minioadmin",
+      }),
+    );
+    expect(core.objectStorage).toBeInstanceOf(StorageServiceObjectStorage);
+  });
 });
 
 describe("api entrypoint", () => {
@@ -124,6 +143,35 @@ describe("api entrypoint", () => {
 
   it("stays permissive in local (matches the PaymentProvider guard's dev-mode behavior)", () => {
     expect(() => assertProductionLicensingBillingConfigured("local")).not.toThrow();
+  });
+
+  it("FAILS CLOSED outside local while the resolved object-storage adapter is still the in-memory stub (M2-2)", () => {
+    expect(() =>
+      assertProductionObjectStorageConfigured("production", new InMemoryObjectStorage()),
+    ).toThrow(/object-storage/);
+    expect(() =>
+      assertProductionObjectStorageConfigured("production", new InMemoryObjectStorage()),
+    ).toThrow(/S3_ENDPOINT/);
+  });
+
+  it("stays permissive in local while still the in-memory stub (matches the other guards' dev-mode behavior)", () => {
+    expect(() =>
+      assertProductionObjectStorageConfigured("local", new InMemoryObjectStorage()),
+    ).not.toThrow();
+  });
+
+  it("does NOT throw outside local once a real adapter is resolved — the guard is adapter-identity-based, not appEnv-only", () => {
+    const core = buildRuntimeCore(
+      loadRuntimeConfig({
+        ...validEnv,
+        S3_ENDPOINT: "http://localhost:9000",
+        S3_ACCESS_KEY_ID: "minioadmin",
+        S3_SECRET_ACCESS_KEY: "minioadmin",
+      }),
+    );
+    expect(() =>
+      assertProductionObjectStorageConfigured("production", core.objectStorage),
+    ).not.toThrow();
   });
 });
 
