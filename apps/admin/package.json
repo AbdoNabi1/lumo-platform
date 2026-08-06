@@ -65,6 +65,7 @@
   },
   "devDependencies": {
     "@platform/eslint-config": "workspace:*",
+    "@platform/psp-stripe": "workspace:*",
     "@platform/tsconfig": "workspace:*",
     "eslint": "^9.13.0",
     "typescript": "^5.6.3",

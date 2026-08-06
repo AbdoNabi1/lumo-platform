@@ -51,6 +51,15 @@ const schema = z
       .transform((v) => v.toLowerCase() === "true"),
     S3_BUCKET_MEDIA: z.string().default("media"),
 
+    // ── Stripe PSP adapter (C2-2) — same present/absent-optionality convention as S3 above. Absent
+    // ⇒ Payments' InMemoryPaymentProvider; present (both keys) ⇒ the real StripePaymentProvider.
+    /** Stripe secret key (`sk_test_...` / `sk_live_...`). */
+    STRIPE_SECRET_KEY: z.string().optional(),
+    /** Webhook signing secret (`whsec_...`) for this endpoint, from the Stripe Dashboard/CLI. */
+    STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    /** Override for sandbox/testing; defaults to Stripe's production API. */
+    STRIPE_API_BASE: z.string().url().default("https://api.stripe.com"),
+
     // ── Tracking ingest (P1.3 / C-07) ──
     /**
      * Mounts the `tracking.event.captured.v1` consumer in the worker. Default `off`: the collector

@@ -24,6 +24,7 @@ import {
 } from "./application/payment-lifecycle.use-cases";
 import { RecordWebhook } from "./application/record-webhook.use-case";
 import { RefundPayment } from "./application/refund-payment.use-case";
+import type { ProcessedWebhookStore } from "./application/ports";
 import type { PaymentIntentRepository } from "./domain/payment-intent-repository";
 import { InMemoryPaymentIntentRepository } from "./infrastructure/in-memory-payment-intent-repository";
 import {
@@ -39,6 +40,7 @@ import {
   PaymentEventTranslator,
 } from "./infrastructure/payment-event-translator";
 import { PrismaPaymentIntentRepository } from "./infrastructure/prisma-payment-intent-repository";
+import { PrismaProcessedWebhookStore } from "./infrastructure/prisma-processed-webhook-store";
 import { PaymentController } from "./interfaces/payment.controller";
 
 export interface PaymentsWiringDeps {
@@ -47,14 +49,21 @@ export interface PaymentsWiringDeps {
   readonly clock: Clock;
   /**
    * Production persistence (G-39/C-01). Present ⇒ `PrismaPaymentIntentRepository` +
-   * `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/
-   * `wireFinance`); absent ⇒ in-memory, unchanged. `paymentProvider`/`ordersPort`/`financePort`/
-   * `notifications` stay in-memory in both branches — reference-only outbound ports, not
-   * persistence, out of scope for C-01.
+   * `PrismaUnitOfWork` + `PrismaProcessedWebhookStore` (same `prisma?`/`tenantId?`-presence
+   * convention as `wireOrders`/`wireFinance`); absent ⇒ in-memory, unchanged. `ordersPort`/
+   * `financePort`/`notifications` stay in-memory in both branches — reference-only outbound ports,
+   * not persistence, out of scope for C-01.
    */
   readonly prisma?: Database;
   /** Required alongside `prisma` (ADR-0008) — every Payments table is tenant-scoped. */
   readonly tenantId?: string;
+  /**
+   * Production PSP adapter (C2-2). Absent ⇒ `InMemoryPaymentProvider` — the offline stub whose
+   * `verifyWebhook()` always returns `true` and whose money operations no-op. Same `deps.X ?? default`
+   * convention as `payments`/`financeLedger` in Licensing's composition root; `apps/runtime` refuses
+   * to boot outside `local` without a real one injected here.
+   */
+  readonly paymentProvider?: PaymentProvider;
 }
 
 export interface WiredPayments {
@@ -63,8 +72,8 @@ export interface WiredPayments {
    * The PSP port (C2-2/C2-6). Exposed so the webhook HTTP ingress (`payments-webhook-routes.ts`) can
    * call `verifyWebhook` itself — a webhook has no admin Bearer token to check via `AdminGuard`, its
    * verification IS the PSP signature check, so it cannot go through the guarded `PaymentController`
-   * facade the same way `payments:capture` etc. do. Same offline `InMemoryPaymentProvider` stub in
-   * both composition branches (constructing a real PSP adapter is separate, larger work, C2-2).
+   * facade the same way `payments:capture` etc. do. `deps.paymentProvider` when injected (production:
+   * `StripePaymentProvider`, `@platform/psp-stripe`), else the offline `InMemoryPaymentProvider` stub.
    */
   readonly paymentProvider: PaymentProvider;
   readonly drainOutbox: () => Promise<number>;
@@ -75,13 +84,13 @@ export interface WiredPayments {
 function buildController(
   intents: PaymentIntentRepository,
   unitOfWork: TransactionalUnitOfWork<unknown>,
+  processedWebhooks: ProcessedWebhookStore,
   deps: PaymentsWiringDeps,
 ): { readonly controller: PaymentController; readonly paymentProvider: PaymentProvider } {
-  const paymentProvider = new InMemoryPaymentProvider();
+  const paymentProvider = deps.paymentProvider ?? new InMemoryPaymentProvider();
   const ordersPort = new InMemoryOrdersAdapter();
   const financePort = new InMemoryFinanceAdapter();
   const notifications = new InMemoryNotificationAdapter();
-  const processedWebhooks = new InMemoryProcessedWebhookStore();
 
   const lifecycleDeps = {
     intents,
@@ -137,9 +146,10 @@ function buildController(
 
 /**
  * Composition root for the Payments context. Prisma slice (`PrismaPaymentIntentRepository` +
- * `PrismaUnitOfWork`) when `prisma` is present; else in-memory, including an offline
- * `PaymentProvider` stub and the 3 reference-only outbound ports (production swaps these for the
- * real per-tenant PSP adapters + context adapters — untouched by this composition change).
+ * `PrismaUnitOfWork` + `PrismaProcessedWebhookStore`) when `prisma` is present; else in-memory. The
+ * PSP (`deps.paymentProvider`) is independent of persistence — present in either branch when
+ * injected (C2-2), else the offline `InMemoryPaymentProvider` stub. `ordersPort`/`financePort`/
+ * `notifications` stay in-memory in both branches — reference-only outbound ports, out of scope here.
  */
 export function wirePayments(deps: PaymentsWiringDeps): WiredPayments {
   if (deps.prisma !== undefined) {
@@ -162,7 +172,8 @@ export function wirePayments(deps: PaymentsWiringDeps): WiredPayments {
       context,
     });
     const unitOfWork = new PrismaUnitOfWork(deps.prisma);
-    const built = buildController(intents, unitOfWork, deps);
+    const processedWebhooks = new PrismaProcessedWebhookStore(deps.prisma, tenantId);
+    const built = buildController(intents, unitOfWork, processedWebhooks, deps);
 
     return {
       payments: built.controller,
@@ -184,7 +195,8 @@ export function wirePayments(deps: PaymentsWiringDeps): WiredPayments {
 
   const intents = new InMemoryPaymentIntentRepository({ outbox: outboxWriter, context });
   const unitOfWork = new InMemoryUnitOfWork();
-  const built = buildController(intents, unitOfWork, deps);
+  const processedWebhooks = new InMemoryProcessedWebhookStore();
+  const built = buildController(intents, unitOfWork, processedWebhooks, deps);
 
   const bus = new InMemoryEventBus();
   const delivered: string[] = [];

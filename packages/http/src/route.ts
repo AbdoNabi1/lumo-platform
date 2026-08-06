@@ -7,6 +7,22 @@ export interface RequestContext {
   readonly principal: Principal;
   readonly requestId: string;
   readonly correlationId: string;
+  /**
+   * The exact bytes received on the wire, before zod parsing (C2-2). A third-party webhook signs
+   * these bytes verbatim — re-serializing the already-parsed `body` can never reproduce them
+   * byte-for-byte (key order, whitespace, numeric formatting all vary), so a route verifying a
+   * signature MUST use this instead of `JSON.stringify(body)`. Always populated for a JSON request
+   * body (`createHttpServer`'s content-type parser captures it before parsing); `undefined` for a
+   * request with no body.
+   */
+  readonly rawBody?: Uint8Array;
+  /**
+   * The raw request headers (C2-2) — needed by any route whose authenticity check is a header a
+   * third party sets itself (e.g. `Stripe-Signature`), which by definition cannot be a zod-parsed
+   * body field. Fastify's own header value shape (a single value is usually a `string`; a
+   * repeated header becomes `string[]`).
+   */
+  readonly headers?: Readonly<Record<string, string | string[] | undefined>>;
 }
 
 export interface TransportResponse {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Database } from "@platform/db";
 import { loadRuntimeConfig } from "./config";
 import {
@@ -14,6 +14,7 @@ import {
   startApi,
 } from "./api";
 import { InMemoryObjectStorage, StorageServiceObjectStorage } from "@platform/media";
+import { StripePaymentProvider } from "@platform/psp-stripe";
 import type { Logger } from "@platform/utils";
 
 const validEnv = {
@@ -113,6 +114,22 @@ describe("composition root (lazy clients — graph builds without any Docker run
     );
     expect(core.objectStorage).toBeInstanceOf(StorageServiceObjectStorage);
   });
+
+  it("resolves paymentProvider=undefined when no Stripe config is present (C2-2) — unchanged prior behavior", () => {
+    const core = buildRuntimeCore(loadRuntimeConfig(validEnv));
+    expect(core.paymentProvider).toBeUndefined();
+  });
+
+  it("resolves the real StripePaymentProvider once STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET are configured (C2-2)", () => {
+    const core = buildRuntimeCore(
+      loadRuntimeConfig({
+        ...validEnv,
+        STRIPE_SECRET_KEY: "sk_test_123",
+        STRIPE_WEBHOOK_SECRET: "whsec_test_123",
+      }),
+    );
+    expect(core.paymentProvider).toBeInstanceOf(StripePaymentProvider);
+  });
 });
 
 describe("api entrypoint", () => {
@@ -127,16 +144,25 @@ describe("api entrypoint", () => {
   });
 
   it("FAILS CLOSED outside local without a production PaymentProvider (V-1) — same shape as the MFA guard, checked independently of it", () => {
-    expect(() => assertProductionPaymentProviderConfigured("production")).toThrow(
+    expect(() => assertProductionPaymentProviderConfigured("production", undefined)).toThrow(
       /PaymentProvider/,
     );
-    expect(() => assertProductionPaymentProviderConfigured("production")).toThrow(
+    expect(() => assertProductionPaymentProviderConfigured("production", undefined)).toThrow(
       /payments\/webhook/,
     );
   });
 
   it("stays permissive in local (matches the MFA guard's dev-mode behavior)", () => {
-    expect(() => assertProductionPaymentProviderConfigured("local")).not.toThrow();
+    expect(() => assertProductionPaymentProviderConfigured("local", undefined)).not.toThrow();
+  });
+
+  it("stays permissive outside local once a real PaymentProvider is resolved (C2-2)", () => {
+    const fakeProvider = { createIntent: vi.fn() } as unknown as Parameters<
+      typeof assertProductionPaymentProviderConfigured
+    >[1];
+    expect(() =>
+      assertProductionPaymentProviderConfigured("production", fakeProvider),
+    ).not.toThrow();
   });
 
   it("FAILS CLOSED outside local without a production Licensing billing adapter (M2-3) — same shape as the PaymentProvider guard, checked independently of it", () => {

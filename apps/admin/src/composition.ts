@@ -171,6 +171,13 @@ export interface AdminWiringDeps {
    * resolved adapter is still that in-memory stub.
    */
   readonly objectStorage?: ObjectStoragePort;
+  /**
+   * Production PSP adapter for Payments (C2-2). Passed straight through to `wirePayments(deps)`
+   * below; absent ⇒ Payments' own `InMemoryPaymentProvider` (`verifyWebhook()` always `true`, every
+   * money operation a no-op), same as before this field existed. `apps/runtime/src/api.ts` refuses
+   * to boot outside `local` without a real one.
+   */
+  readonly paymentProvider?: PaymentProvider;
 }
 
 export interface WiredAdmin {

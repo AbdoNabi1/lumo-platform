@@ -21,7 +21,7 @@ import {
   type Logger,
 } from "@platform/utils";
 import { mapError } from "./error-mapping";
-import type { RouteDefinition, TransportResponse } from "./route";
+import type { RequestContext, RouteDefinition, TransportResponse } from "./route";
 import { resolveTenant, type TenantResolver } from "./tenant-resolution";
 
 /**
@@ -102,6 +102,8 @@ declare module "fastify" {
     correlationId: string;
     principal: Principal | null;
     tenantId: string | null;
+    /** Raw JSON body bytes, captured before parsing (C2-2) — see `RequestContext.rawBody`. */
+    rawBody?: Buffer;
   }
 }
 
@@ -123,6 +125,30 @@ export function createHttpServer(deps: HttpServerDeps): FastifyInstance {
   app.decorateRequest("correlationId", "");
   app.decorateRequest("principal", null);
   app.decorateRequest("tenantId", null);
+  app.decorateRequest("rawBody", undefined);
+
+  // C2-2: captures the exact wire bytes before JSON-parsing them — a webhook signature (e.g.
+  // Stripe's `Stripe-Signature`) is computed over these bytes verbatim, and re-serializing the
+  // already-parsed body can never reproduce them byte-for-byte. Behaviourally identical to
+  // Fastify's built-in JSON parser for every existing route (same `JSON.parse`, same error
+  // shape via `normalizeFastifyError`'s 400 mapping below); the only addition is stashing the
+  // buffer first.
+  app.addContentTypeParser(
+    "application/json",
+    { parseAs: "buffer" },
+    (request, body: Buffer, done) => {
+      request.rawBody = body;
+      if (body.length === 0) {
+        done(null, undefined);
+        return;
+      }
+      try {
+        done(null, JSON.parse(body.toString("utf8")) as unknown);
+      } catch (error) {
+        done(error as Error, undefined);
+      }
+    },
+  );
 
   app.addHook("onRequest", async (request, reply) => {
     request.requestId = String(request.id);
@@ -311,11 +337,13 @@ async function executeRoute(
   const params = parseWith(route.schema.params, request.params, "params");
   const query = parseWith(route.schema.querystring, request.query, "querystring");
 
-  const context = {
+  const context: RequestContext = {
     tenantId,
     principal,
     requestId: request.requestId,
     correlationId: request.correlationId,
+    ...(request.rawBody !== undefined ? { rawBody: new Uint8Array(request.rawBody) } : {}),
+    headers: request.headers as Record<string, string | string[] | undefined>,
   };
 
   // 6. Idempotency for unsafe methods (claim → execute → snapshot; duplicates replay).

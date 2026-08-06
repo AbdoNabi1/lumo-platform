@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type {
@@ -7,21 +8,62 @@ import type {
   IdGenerator,
   IdempotencyClaim,
   IdempotencyKeyStore,
+  PaymentProvider,
   Principal,
   RateLimiter,
 } from "@platform/contracts";
 import { InMemoryEventSerializer } from "@platform/domain-events/testing";
+import { verifyStripeSignature } from "@platform/psp-stripe";
 import { createAdminHttpApi } from "./server";
 
 /**
  * C2-2/C2-6, end to end: proves `POST /api/v1/payments/webhook` is reachable through the REAL
  * server, without the Authorization header every other Payments route requires — a PSP has no
- * admin Bearer token to present — and that it drives the EXISTING `RecordWebhook` use case for
- * real (a payment intent created through the normal authenticated flow actually transitions).
+ * admin Bearer token to present — and that a GENUINELY signed Stripe-shaped webhook (real HMAC over
+ * the real raw request bytes, verified via the same `verifyStripeSignature` the production
+ * `StripePaymentProvider` uses) drives the EXISTING `RecordWebhook` use case for real. Also proves
+ * the failure modes Task 8 requires at the transport layer: wrong signature, tampered body, and
+ * stale timestamp (replay protection) are all rejected with 401 before `recordWebhook` ever runs.
  */
 
 const staff: Principal = { id: "staff-1", kind: "staff", roles: ["admin"] };
 const clock: Clock = { now: () => new Date("2026-08-05T00:00:00.000Z") };
+const WEBHOOK_SECRET = "whsec_e2e_test_secret";
+
+/**
+ * A real signature verifier (the production code path) paired with the SAME offline no-op money
+ * operations `InMemoryPaymentProvider` uses — `POST /payment-intents` (`PaymentController.
+ * createIntent`) drives `CreatePaymentIntentLifecycle`, which calls `paymentProvider.createIntent`
+ * as part of the normal (non-webhook) admin flow this test also exercises, so those methods must
+ * behave, not throw. Only `verifyWebhook` needs to be genuinely real for this suite's purpose.
+ */
+let intentCounter = 0;
+const testPaymentProvider: PaymentProvider = {
+  createIntent: async (request) => {
+    intentCounter += 1;
+    return { providerIntentId: `psp-intent-${request.orderRef}-${intentCounter}` };
+  },
+  capture: async () => undefined,
+  cancel: async () => undefined,
+  refund: async () => undefined,
+  // `now` is pinned to the fixed test `clock` (not real wall-clock) — the signed timestamps below
+  // are computed against that same fixed instant, so the tolerance check is deterministic
+  // regardless of when this suite actually runs.
+  verifyWebhook: async (payload, signature) =>
+    verifyStripeSignature({
+      payload,
+      signatureHeader: signature,
+      secret: WEBHOOK_SECRET,
+      now: () => clock.now().getTime(),
+    }),
+};
+
+function stripeSignatureHeader(rawBody: string, timestampSeconds: number): string {
+  const sig = createHmac("sha256", WEBHOOK_SECRET)
+    .update(`${timestampSeconds}.${rawBody}`)
+    .digest("hex");
+  return `t=${timestampSeconds},v1=${sig}`;
+}
 
 function fakes() {
   const cacheStore = new Map<string, unknown>();
@@ -63,6 +105,7 @@ describe("PSP webhook ingress, end to end (C2-2/C2-6)", () => {
       rateLimiter: f.rateLimiter,
       idempotencyKeys: f.idempotencyKeys,
       responseCache: f.cache,
+      paymentProvider: testPaymentProvider,
     });
   });
 
@@ -70,7 +113,7 @@ describe("PSP webhook ingress, end to end (C2-2/C2-6)", () => {
     await app.close();
   });
 
-  it("records a webhook with NO Authorization header — unlike every other Payments route", async () => {
+  it("records a genuinely signature-verified webhook with NO Authorization header — unlike every other Payments route", async () => {
     // Create the intent the normal (authenticated, staff-guarded) way first.
     const created = await app.inject({
       method: "POST",
@@ -94,21 +137,26 @@ describe("PSP webhook ingress, end to end (C2-2/C2-6)", () => {
     expect(unauthorizedCapture.statusCode).toBe(401);
 
     // The webhook route: NO Authorization header, only a tenant (public routes still resolve one).
-    // `kind: "cancelled"` — a fresh intent's status is "created" (Sprint 4.8 full lifecycle,
-    // PaymentIntent.createIntent), whose transition table only allows created -> processing/
+    // `payment_intent.canceled` maps to kind "cancelled" — a fresh intent's status is "created"
+    // (Sprint 4.8 full lifecycle), whose transition table only allows created -> processing/
     // cancelled; a PSP cancellation webhook is exactly this case and needs no other admin action
     // first (authorize/capture go through a separate lifecycle this route does not touch).
+    const rawBody = JSON.stringify({
+      id: "evt-1",
+      type: "payment_intent.canceled",
+      data: { object: { id: paymentIntentId } },
+    });
+    const now = Math.floor(clock.now().getTime() / 1000);
+
     const webhook = await app.inject({
       method: "POST",
       url: "/api/v1/payments/webhook",
-      headers: { "x-tenant-id": "t-1", "content-type": "application/json" },
-      payload: {
-        paymentIntentId,
-        provider: "stripe",
-        eventId: "evt-1",
-        kind: "cancelled",
-        signature: "sig-anything", // the offline stub verifies unconditionally — disclosed (C2-2)
+      headers: {
+        "x-tenant-id": "t-1",
+        "content-type": "application/json",
+        "stripe-signature": stripeSignatureHeader(rawBody, now),
       },
+      payload: rawBody,
     });
     expect(webhook.statusCode).toBe(200);
     expect(webhook.json()).toMatchObject({
@@ -117,44 +165,134 @@ describe("PSP webhook ingress, end to end (C2-2/C2-6)", () => {
       duplicate: false,
     });
 
-    // Replay is idempotent (ProcessedWebhookStore, existing RecordWebhook behavior — unchanged).
+    // Replay is idempotent (ProcessedWebhookStore, existing RecordWebhook behavior — unchanged) —
+    // the SAME signed request, resent verbatim (a genuine PSP-retry scenario, Task 8).
     const replay = await app.inject({
       method: "POST",
       url: "/api/v1/payments/webhook",
-      headers: { "x-tenant-id": "t-1", "content-type": "application/json" },
-      payload: {
-        paymentIntentId,
-        provider: "stripe",
-        eventId: "evt-1",
-        kind: "cancelled",
-        signature: "sig-anything",
+      headers: {
+        "x-tenant-id": "t-1",
+        "content-type": "application/json",
+        "stripe-signature": stripeSignatureHeader(rawBody, now),
       },
+      payload: rawBody,
     });
     expect(replay.statusCode).toBe(200);
     expect(replay.json().duplicate).toBe(true);
   });
 
-  it("still requires a tenant — public does not mean unscoped", async () => {
+  it("rejects an invalid signature with 401 (Task 8: invalid signature)", async () => {
+    const rawBody = JSON.stringify({
+      id: "evt-invalid-sig",
+      type: "payment_intent.canceled",
+      data: { object: { id: "pi-x" } },
+    });
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/payments/webhook",
-      headers: { "content-type": "application/json" },
-      payload: {
-        paymentIntentId: "pi-x",
-        provider: "stripe",
-        eventId: "evt-x",
-        kind: "captured",
-        signature: "sig",
+      headers: {
+        "x-tenant-id": "t-1",
+        "content-type": "application/json",
+        "stripe-signature": `t=${Math.floor(clock.now().getTime() / 1000)},v1=0000not-a-real-signature`,
       },
+      payload: rawBody,
     });
-    expect(res.statusCode).toBe(403);
+    expect(res.statusCode).toBe(401);
   });
 
-  it("rejects a malformed body at the boundary (zod) — no signature, no paymentIntentId", async () => {
+  it("rejects a tampered body against a signature computed for different bytes with 401 (Task 8: integrity)", async () => {
+    const signedBody = JSON.stringify({
+      id: "evt-tampered",
+      type: "payment_intent.canceled",
+      data: { object: { id: "pi-x" } },
+    });
+    const now = Math.floor(clock.now().getTime() / 1000);
+    const signature = stripeSignatureHeader(signedBody, now);
+
+    const tamperedBody = JSON.stringify({
+      id: "evt-tampered",
+      type: "payment_intent.canceled",
+      data: { object: { id: "pi-DIFFERENT" } },
+    });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/v1/payments/webhook",
+      headers: {
+        "x-tenant-id": "t-1",
+        "content-type": "application/json",
+        "stripe-signature": signature,
+      },
+      payload: tamperedBody,
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("rejects a stale timestamp with 401 (Task 8: replay protection)", async () => {
+    const rawBody = JSON.stringify({
+      id: "evt-stale",
+      type: "payment_intent.canceled",
+      data: { object: { id: "pi-x" } },
+    });
+    const staleTimestamp = Math.floor(clock.now().getTime() / 1000) - 10_000; // far outside the 300s tolerance
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/v1/payments/webhook",
+      headers: {
+        "x-tenant-id": "t-1",
+        "content-type": "application/json",
+        "stripe-signature": stripeSignatureHeader(rawBody, staleTimestamp),
+      },
+      payload: rawBody,
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("rejects a request with no Stripe-Signature header at all with 401", async () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/payments/webhook",
       headers: { "x-tenant-id": "t-1", "content-type": "application/json" },
+      payload: JSON.stringify({
+        id: "evt-no-sig",
+        type: "payment_intent.canceled",
+        data: { object: { id: "pi-x" } },
+      }),
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("still requires a tenant — public does not mean unscoped", async () => {
+    const rawBody = JSON.stringify({
+      id: "evt-x",
+      type: "payment_intent.canceled",
+      data: { object: { id: "pi-x" } },
+    });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/v1/payments/webhook",
+      headers: {
+        "content-type": "application/json",
+        "stripe-signature": stripeSignatureHeader(
+          rawBody,
+          Math.floor(clock.now().getTime() / 1000),
+        ),
+      },
+      payload: rawBody,
+    });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it("rejects a malformed body at the boundary (zod) — no id, no type, no data.object.id", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/v1/payments/webhook",
+      headers: {
+        "x-tenant-id": "t-1",
+        "content-type": "application/json",
+        "stripe-signature": stripeSignatureHeader("{}", Math.floor(clock.now().getTime() / 1000)),
+      },
       payload: {},
     });
     expect(res.statusCode).toBe(422);

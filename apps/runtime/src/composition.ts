@@ -1,4 +1,10 @@
-import type { AccessControl, Authenticator, Clock, IdGenerator } from "@platform/contracts";
+import type {
+  AccessControl,
+  Authenticator,
+  Clock,
+  IdGenerator,
+  PaymentProvider,
+} from "@platform/contracts";
 import { SystemClock } from "@platform/clock";
 import {
   createPrismaClient,
@@ -33,6 +39,7 @@ import {
   type PaymentCapturedPayload,
   type PaymentVerificationPort,
 } from "@platform/orders";
+import { StripePaymentProvider } from "@platform/psp-stripe";
 import {
   createRedis,
   RedisDistributedLock,
@@ -94,6 +101,13 @@ export interface RuntimeCore {
    * in-memory stub.
    */
   readonly objectStorage: ObjectStoragePort;
+  /**
+   * Production PSP adapter (C2-2). Present ⇒ `StripePaymentProvider` (real Stripe REST calls),
+   * built whenever `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET` are both configured; `undefined` ⇒
+   * `wirePayments` falls back to its own `InMemoryPaymentProvider` default, unchanged from before
+   * this field existed. `apps/runtime/src/api.ts` refuses to boot outside `local` while absent.
+   */
+  readonly paymentProvider: PaymentProvider | undefined;
 }
 
 export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
@@ -191,6 +205,19 @@ export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
         )
       : new InMemoryObjectStorage();
 
+  // C2-2: same present/absent convention as `objectStorage` above — `undefined` here is the exact
+  // signal `assertProductionPaymentProviderConfigured` (`api.ts`) fails closed on outside `local`.
+  const paymentProvider: PaymentProvider | undefined =
+    config.STRIPE_SECRET_KEY !== undefined && config.STRIPE_WEBHOOK_SECRET !== undefined
+      ? new StripePaymentProvider({
+          secretKey: config.STRIPE_SECRET_KEY,
+          webhookSecret: config.STRIPE_WEBHOOK_SECRET,
+          apiBase: config.STRIPE_API_BASE,
+          fetch: async (url, init) => fetch(url, init),
+          logger,
+        })
+      : undefined;
+
   return {
     config,
     logger,
@@ -208,6 +235,7 @@ export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
     health,
     metrics: new RuntimeMetrics(),
     objectStorage,
+    paymentProvider,
   };
 }
 

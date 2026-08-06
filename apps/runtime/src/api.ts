@@ -11,17 +11,22 @@ import {
 import { startRuntimeTelemetry } from "./telemetry";
 
 /**
- * V-1: services/payments wires PaymentProvider unconditionally to the in-memory stub
- * (services/payments/src/infrastructure/in-memory-port-adapters.ts) in every environment — its
- * verifyWebhook() always returns true, so the public POST /payments/webhook route (mounted via
- * createAdminHttpApi, see apps/admin/src/http/payments-webhook-routes.ts) would accept any
- * payload with no real signature check. No real PSP adapter is wired anywhere in this codebase
- * yet (building one is out of scope here). Fail closed outside `local`, mirroring the MFA guard
- * below (C2-4); `local` gets a warning so the gap stays visible during development. Extracted
- * (rather than inlined like the MFA check) only so it can be exercised directly in tests without
- * also needing a satisfied MFA guard.
+ * V-1 (closed by C2-2): services/payments previously wired `PaymentProvider` unconditionally to
+ * the in-memory stub (`verifyWebhook()` always `true`), so the public `POST /payments/webhook`
+ * route would have accepted any payload with no real signature check. `buildRuntimeCore` now
+ * resolves a real `StripePaymentProvider` (`@platform/psp-stripe`) whenever `STRIPE_SECRET_KEY`/
+ * `STRIPE_WEBHOOK_SECRET` are configured; this guard takes the already-resolved value (mirroring
+ * `assertProductionObjectStorageConfigured`'s shape — a real code path now exists, so "configured"
+ * vs "not" must be told apart, not just asserted always-missing) and fails closed outside `local`
+ * while it is still absent. `local` gets a warning so the gap stays visible during development.
+ * Extracted (rather than inlined like the MFA check) only so it can be exercised directly in tests
+ * without also needing a satisfied MFA guard.
  */
-export function assertProductionPaymentProviderConfigured(appEnv: RuntimeConfig["APP_ENV"]): void {
+export function assertProductionPaymentProviderConfigured(
+  appEnv: RuntimeConfig["APP_ENV"],
+  paymentProvider: RuntimeCore["paymentProvider"],
+): void {
+  if (paymentProvider !== undefined) return;
   if (appEnv === "local") {
     logger.warn(
       "Payments webhook verification is permissive: no production PaymentProvider configured, " +
@@ -31,8 +36,8 @@ export function assertProductionPaymentProviderConfigured(appEnv: RuntimeConfig[
     throw new Error(
       "api: no production PaymentProvider is configured. The in-memory stub provider " +
         "(verifyWebhook always returns true) must never accept POST /payments/webhook outside " +
-        "APP_ENV=local (V-1). Wire a real PSP adapter into services/payments's wirePayments " +
-        "before removing this guard.",
+        "APP_ENV=local (V-1). Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET to configure the " +
+        "real StripePaymentProvider (C2-2).",
     );
   }
 }
@@ -132,7 +137,7 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
     );
   }
 
-  assertProductionPaymentProviderConfigured(config.APP_ENV);
+  assertProductionPaymentProviderConfigured(config.APP_ENV, runtime.paymentProvider);
   assertProductionLicensingBillingConfigured(config.APP_ENV);
   assertProductionObjectStorageConfigured(config.APP_ENV, runtime.objectStorage);
 
@@ -160,6 +165,7 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
       runtime.config.TENANT_DEFAULT_ID,
     ),
     objectStorage: runtime.objectStorage,
+    paymentProvider: runtime.paymentProvider,
     // H-02: every authorization decision on every admin action was recorded to a process-local,
     // never-pruned in-memory array (destroyed on restart, unbounded growth against the container
     // memory limit). The durable adapter, the `platform.audit_events` table, and the 7-year-retention
