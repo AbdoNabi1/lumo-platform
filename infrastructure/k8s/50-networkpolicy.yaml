@@ -155,3 +155,71 @@ spec:
       ports:
         - port: 8083
           protocol: TCP
+---
+# M2-6: public/business traffic to the storefront only, from the ingress controller, on its own
+# port (3000). Same shape as allow-api-ingress/allow-collector-ingress above.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-storefront-ingress
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: storefront
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - port: 3000
+          protocol: TCP
+---
+# M2-6: the storefront's server components call the Runtime API in-cluster (runtime-api.ts's
+# RUNTIME_API_URL, wired to the runtime-api Service by 27-storefront-config.yaml) rather than
+# through the public Ingress. `allow-infra-egress` above is port-scoped for external stateful
+# stores, not the runtime-api pod's own port (3080), so without this pair of rules the storefront
+# could never reach it under this namespace's default-deny-all — every product/category/collection/
+# price/inventory fetch would fail closed (degrading to the page's "Connect the Runtime API" fallback,
+# never a hard error, but never real data either). Pod-selector-scoped, not just port-scoped, so this
+# stays least-privilege (only the storefront may reach the API pod-to-pod; ingress-nginx and
+# monitoring keep their own separate allows above).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-storefront-egress-to-api
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: storefront
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: runtime-api
+      ports:
+        - port: 3080
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-storefront-to-api-ingress
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: runtime-api
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: storefront
+      ports:
+        - port: 3080
+          protocol: TCP

@@ -75,3 +75,23 @@ spec:
     - name: http
       port: 3200
       targetPort: http
+---
+# M2-6: the storefront Ingress backend and in-cluster endpoint (runtime-api reaches it never; this
+# is a leaf — only the Ingress and, if ever added, a browser call it).
+apiVersion: v1
+kind: Service
+metadata:
+  name: storefront
+  namespace: lumo-runtime
+  labels:
+    app.kubernetes.io/part-of: lumo
+    app.kubernetes.io/name: storefront
+    app.kubernetes.io/component: storefront
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: storefront
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

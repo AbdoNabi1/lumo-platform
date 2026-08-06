@@ -12,6 +12,8 @@ resources:
   - 22-deployment-scheduler.yaml
   - 25-collector-config.yaml # H-07
   - 26-deployment-collector.yaml # H-07
+  - 27-storefront-config.yaml # M2-6
+  - 28-deployment-storefront.yaml # M2-6
   - 30-services.yaml
   - 40-autoscaling.yaml
   - 50-networkpolicy.yaml
