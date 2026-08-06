@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { Database } from "@platform/db";
 import { loadRuntimeConfig } from "./config";
-import { buildPaymentCapturedRuntime, buildRuntimeCore } from "./composition";
+import {
+  buildPaymentCapturedRuntime,
+  buildRuntimeCore,
+  PrismaPaymentVerificationAdapter,
+} from "./composition";
 import { buildJobs, startJobLoop } from "./scheduler";
 import {
   assertProductionLicensingBillingConfigured,
@@ -172,6 +177,74 @@ describe("api entrypoint", () => {
     expect(() =>
       assertProductionObjectStorageConfigured("production", core.objectStorage),
     ).not.toThrow();
+  });
+});
+
+describe("PrismaPaymentVerificationAdapter (M2-7 — now also wired into the consumer path's MarkOrderPaid, not just the admin path)", () => {
+  interface FakeRow {
+    readonly id: string;
+    readonly orderRef: string;
+    readonly tenantId: string;
+    readonly status: string;
+  }
+
+  function fakePrisma(rows: readonly FakeRow[]): Database {
+    return {
+      paymentIntent: {
+        findFirst: async ({ where }: { where: FakeRow }) => {
+          const row = rows.find(
+            (r) =>
+              r.id === where.id &&
+              r.orderRef === where.orderRef &&
+              r.tenantId === where.tenantId &&
+              r.status === where.status,
+          );
+          return row ?? null;
+        },
+      },
+    } as unknown as Database;
+  }
+
+  it("accepts a captured payment matching both the order and the tenant", async () => {
+    const prisma = fakePrisma([
+      { id: "pay-1", orderRef: "order-1", tenantId: "tenant-local", status: "captured" },
+    ]);
+    const adapter = new PrismaPaymentVerificationAdapter(prisma, "tenant-local");
+
+    expect(await adapter.hasCapturedPayment("order-1", "pay-1")).toBe(true);
+  });
+
+  it("rejects when no matching captured payment exists — the invalid case", async () => {
+    const adapter = new PrismaPaymentVerificationAdapter(fakePrisma([]), "tenant-local");
+
+    expect(await adapter.hasCapturedPayment("order-1", "pay-1")).toBe(false);
+  });
+
+  it("rejects a payment id captured for a different order (replayed/mismatched event guard)", async () => {
+    const prisma = fakePrisma([
+      { id: "pay-1", orderRef: "order-2", tenantId: "tenant-local", status: "captured" },
+    ]);
+    const adapter = new PrismaPaymentVerificationAdapter(prisma, "tenant-local");
+
+    expect(await adapter.hasCapturedPayment("order-1", "pay-1")).toBe(false);
+  });
+
+  it("rejects a payment scoped to a different tenant (tenant-isolation guard)", async () => {
+    const prisma = fakePrisma([
+      { id: "pay-1", orderRef: "order-1", tenantId: "other-tenant", status: "captured" },
+    ]);
+    const adapter = new PrismaPaymentVerificationAdapter(prisma, "tenant-local");
+
+    expect(await adapter.hasCapturedPayment("order-1", "pay-1")).toBe(false);
+  });
+
+  it("rejects a matching row that is not yet captured (e.g. still requires_payment)", async () => {
+    const prisma = fakePrisma([
+      { id: "pay-1", orderRef: "order-1", tenantId: "tenant-local", status: "requires_payment" },
+    ]);
+    const adapter = new PrismaPaymentVerificationAdapter(prisma, "tenant-local");
+
+    expect(await adapter.hasCapturedPayment("order-1", "pay-1")).toBe(false);
   });
 });
 

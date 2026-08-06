@@ -264,6 +264,13 @@ export function buildPaymentCapturedRuntime(
     unitOfWork: new PrismaUnitOfWork(core.prisma),
     idGenerator: core.idGenerator,
     clock: core.clock,
+    // M2-7: this consumer path omitted the same verification gate the admin path (`api.ts`) already
+    // wires — reuses the identical `PrismaPaymentVerificationAdapter`, no new class, no contract
+    // change (the field is already optional on `MarkOrderPaidDeps`).
+    paymentVerification: new PrismaPaymentVerificationAdapter(
+      core.prisma,
+      core.config.TENANT_DEFAULT_ID,
+    ),
   });
   const producer = new KafkaMessageProducer(core.kafka);
   return new KafkaConsumerRuntime({
