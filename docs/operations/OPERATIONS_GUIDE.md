@@ -46,6 +46,18 @@ up on pod restart; roll the deployment after updating the Secret.
 - Metrics: Grafana _Lumo_ folder (Overview / Messaging / Security).
 - Traces: Tempo (Grafana Explore); logs: Loki. Trace↔log↔metric correlation is provisioned.
 
+## Known non-durable state
+
+**Platform Console KPIs and the Analytics semantic registry reset on every restart/rollout.** Both
+`wirePlatformConsole()` (`services/platform-console`) and `wireAnalytics()` (`services/analytics`) are
+intentionally dependency-free, in-process read-models with no backing aggregate and nothing to persist —
+`PlatformKpisProjection` and `SemanticRegistry` are rebuilt from scratch on every process start. A pod
+restart, rollout, or HPA scale-event **is not a data-loss incident** for either surface; it is expected
+behavior. Platform Console repopulates as live events are re-ingested; the Analytics registry
+re-registers each context's canonical semantics (today: Finance) at boot. Do not page or open an
+incident for an empty/zeroed Platform Console dashboard or Analytics catalog immediately after a
+deploy — check deploy history first.
+
 ## Error-budget policy
 
 Governed by [SLO_SLI](SLO_SLI.md). Policy (not tooling):
