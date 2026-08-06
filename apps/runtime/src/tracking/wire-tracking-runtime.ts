@@ -166,7 +166,7 @@ export function wireTrackingRuntime(input: TrackingRuntimeInput): TrackingRuntim
     resolve: (transport) => (transport === "http_json" ? httpAdapter : null),
   };
 
-  const store = new PrismaEventRecordStore(input.db as never, input.idGenerator);
+  const store = new PrismaEventRecordStore(input.db, input.idGenerator);
   const retryPolicy = new RetryPolicy({
     maxAttempts: 5,
     baseDelayMs: 250,

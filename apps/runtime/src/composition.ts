@@ -321,7 +321,7 @@ export async function buildTrackingIngestRuntime(
   if (!core.config.TRACKING_INGEST_ENABLED) return null;
 
   const tenantId = core.config.TENANT_DEFAULT_ID;
-  const registryStore = new PrismaTrackingRegistryStore(core.prisma as never, core.idGenerator);
+  const registryStore = new PrismaTrackingRegistryStore(core.prisma, core.idGenerator);
 
   // Loaded once at boot, then hot-reloaded by the watcher. `loadTrackingRegistry` throws on an empty
   // registry rather than starting: a runtime that captured events and forwarded them nowhere is the
