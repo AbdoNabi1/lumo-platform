@@ -1,17 +1,17 @@
 import type { UseCase } from "@platform/application";
-import type { CursorPage, Paginated } from "@platform/types";
+import type { Paginated } from "@platform/types";
 import { ok, type Result } from "@platform/types";
 import type { DomainError } from "@platform/utils";
 import type { Order } from "../domain/order";
-import type { OrderRepository } from "../domain/order-repository";
+import type { OrderListQuery, OrderRepository } from "../domain/order-repository";
 
-export type ListOrdersInput = CursorPage;
+export type ListOrdersInput = OrderListQuery;
 
 export interface ListOrdersDeps {
   readonly orders: OrderRepository;
 }
 
-/** Cursor-paginated order listing, most recently placed first — delegates straight to the repository (no search/filter, matching what the current Dashboard consumer needs). */
+/** Cursor-paginated order listing, most recently placed first, with optional status/search filters — delegates straight to the repository. */
 export class ListOrders implements UseCase<ListOrdersInput, Paginated<Order>, DomainError> {
   private readonly deps: ListOrdersDeps;
 

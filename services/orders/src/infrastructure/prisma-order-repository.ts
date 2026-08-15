@@ -1,12 +1,24 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
 import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
-import type { CursorPage, Paginated } from "@platform/types";
+import type { Paginated } from "@platform/types";
 import { ConcurrencyError, UnexpectedError } from "@platform/utils";
 import { Prisma } from "@prisma/client";
 import type { Order } from "../domain/order";
-import type { OrderRepository } from "../domain/order-repository";
+import type { OrderListQuery, OrderRepository } from "../domain/order-repository";
 import { OrderMapper } from "./order.mapper";
+
+/**
+ * Hard cap on rows scanned per `list()` call when a `status` filter is active (Phase 2
+ * admin-web productization). Status is derived from `order_events`, never a stored column
+ * (see the class doc), so filtering by it can't be pushed into a single indexed WHERE — this
+ * repository instead walks the same `id desc` pages `list()` already fetches, hydrating each
+ * row (which reconstructs `history` anyway) and filtering in application code. The cap bounds
+ * worst-case latency on a tenant with many non-matching orders; `fetchStatusFilteredPage`
+ * documents how pagination stays correct (no skipped/duplicated rows) when the cap is hit
+ * before a full page of matches is found.
+ */
+const STATUS_FILTER_SCAN_CAP = 500;
 
 export interface PrismaOrderRepositoryDeps {
   readonly prisma: Database;
@@ -123,20 +135,116 @@ export class PrismaOrderRepository implements OrderRepository {
    * order shipping address lookup instead of N+1, since `findById` fetches it separately) — this
    * mirrors Product's `list()`, which also rehydrates full aggregates rather than a shortcut shape.
    */
-  async list(page: CursorPage, tx?: unknown): Promise<Paginated<Order>> {
+  async list(query: OrderListQuery, tx?: unknown): Promise<Paginated<Order>> {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const tenantId = this.deps.tenantId;
-    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
-    const limit = normalizePageSize(page.first);
+    const limit = normalizePageSize(query.first);
+    const after = query.after !== undefined ? decodeCursor(query.after) : undefined;
 
+    if (query.status !== undefined) {
+      return this.fetchStatusFilteredPage(
+        client,
+        tenantId,
+        after,
+        limit,
+        query.status,
+        query.search,
+      );
+    }
+
+    const orders = await this.fetchOrders(client, tenantId, after, limit + 1, query.search);
+    return buildPaginatedPage(orders, limit, (order) => order.id.toString());
+  }
+
+  /**
+   * Scans `id desc` pages (each already hydrated by `fetchOrders`, `history` included) until
+   * `limit + 1` orders match `status`, the table is exhausted, or `STATUS_FILTER_SCAN_CAP` rows
+   * have been examined. Pagination stays correct even when the cap is hit mid-scan: `endCursor`
+   * is the last row EXAMINED (not the last match), so a follow-up call with that cursor resumes
+   * scanning exactly where this one stopped — no order is ever skipped or double-counted, even
+   * though a single "page" may come back with fewer than `limit` items while more matches exist
+   * further back.
+   */
+  private async fetchStatusFilteredPage(
+    client: Database | TransactionClient,
+    tenantId: string,
+    after: string | undefined,
+    limit: number,
+    status: string,
+    search: string | undefined,
+  ): Promise<Paginated<Order>> {
+    const batchSize = Math.max(limit * 4, 50);
+    const matches: Order[] = [];
+    let cursor = after;
+    let scanned = 0;
+    let exhausted = false;
+
+    while (matches.length <= limit && scanned < STATUS_FILTER_SCAN_CAP) {
+      const batch = await this.fetchOrders(client, tenantId, cursor, batchSize, search);
+      if (batch.length === 0) {
+        exhausted = true;
+        break;
+      }
+      for (const order of batch) {
+        if (order.status === status && matches.length <= limit) {
+          matches.push(order);
+        }
+      }
+      scanned += batch.length;
+      cursor = batch[batch.length - 1]?.id.toString();
+      if (batch.length < batchSize) {
+        exhausted = true;
+        break;
+      }
+    }
+
+    if (matches.length > limit) {
+      const items = matches.slice(0, limit);
+      return {
+        items,
+        pageInfo: { hasNextPage: true, endCursor: items[items.length - 1]?.id.toString() ?? null },
+      };
+    }
+    return {
+      items: matches,
+      pageInfo: {
+        hasNextPage: !exhausted,
+        endCursor: exhausted
+          ? (matches[matches.length - 1]?.id.toString() ?? null)
+          : (cursor ?? null),
+      },
+    };
+  }
+
+  /** Fetches `take` orders (fully hydrated) ordered `id desc`, optionally filtered by `search` (order number or customer ref, case-insensitive substring). Shared by the unfiltered and status-filtered paths. */
+  private async fetchOrders(
+    client: Database | TransactionClient,
+    tenantId: string,
+    after: string | undefined,
+    take: number,
+    search: string | undefined,
+  ): Promise<Order[]> {
+    const searchFilter =
+      search !== undefined && search.trim().length > 0
+        ? {
+            OR: [
+              { orderNumber: { contains: search.trim(), mode: "insensitive" as const } },
+              { customerRef: { contains: search.trim(), mode: "insensitive" as const } },
+            ],
+          }
+        : {};
     const rows = await client.order.findMany({
-      where: { tenantId, ...(after !== undefined ? { id: { lt: after } } : {}) },
+      where: {
+        tenantId,
+        ...(after !== undefined ? { id: { lt: after } } : {}),
+        ...searchFilter,
+      },
       include: { items: true, events: { orderBy: { occurredAt: "asc" } } },
       orderBy: { id: "desc" },
-      take: limit + 1,
+      take,
     });
     if (rows.length === 0) {
-      return { items: [], pageInfo: { hasNextPage: false, endCursor: null } };
+      return [];
     }
 
     const addresses = await client.orderShippingAddress.findMany({
@@ -144,7 +252,7 @@ export class PrismaOrderRepository implements OrderRepository {
     });
     const addressByOrderId = new Map(addresses.map((address) => [address.orderId, address]));
 
-    const orders = rows.map((row) => {
+    return rows.map((row) => {
       const address = addressByOrderId.get(row.id);
       if (address === undefined) {
         throw new UnexpectedError(
@@ -162,8 +270,6 @@ export class PrismaOrderRepository implements OrderRepository {
         address,
       );
     });
-
-    return buildPaginatedPage(orders, limit, (order) => order.id.toString());
   }
 
   private requireTx(tx: unknown): TransactionClient {

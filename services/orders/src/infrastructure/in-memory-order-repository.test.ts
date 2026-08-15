@@ -36,14 +36,17 @@ describe("InMemoryOrderRepository.list", () => {
     return { repository, nextId };
   }
 
-  function placeOrder(nextId: () => string): Order {
+  function placeOrder(
+    nextId: () => string,
+    overrides: { readonly customerRef?: string; readonly orderNumber?: string } = {},
+  ): Order {
     const unitPrice = unwrap(Money.create(1999, "USD"));
     const snapshot = unwrap(ProductSnapshot.create(nextId(), "Toy Wagon", unitPrice));
     const item = OrderItem.create(UniqueEntityId.from(nextId()), snapshot, 1);
     return Order.place(
       UniqueEntityId.from(nextId()),
-      unwrap(OrderNumber.create(`ORD-${nextId()}`)),
-      "customer-1",
+      unwrap(OrderNumber.create(overrides.orderNumber ?? `ORD-${nextId()}`)),
+      overrides.customerRef ?? "customer-1",
       "USD",
       [item],
       unwrap(AddressSnapshot.create("1 Main St", "Town", "12345", "US")),
@@ -77,5 +80,37 @@ describe("InMemoryOrderRepository.list", () => {
     const page2 = await repository.list({ first: 2, after: page1.pageInfo.endCursor ?? undefined });
     expect(page2.items.map((o) => o.id.toString())).toEqual([first.id.toString()]);
     expect(page2.pageInfo.hasNextPage).toBe(false);
+  });
+
+  it("filters by status", async () => {
+    const { repository, nextId } = wire();
+    const placed = placeOrder(nextId);
+    await repository.save(placed);
+    const paidOrder = placeOrder(nextId);
+    paidOrder.markPaid("payment-ref", nextId(), new Date(1));
+    await repository.save(paidOrder);
+
+    const page = await repository.list({ status: "paid" });
+    expect(page.items.map((o) => o.id.toString())).toEqual([paidOrder.id.toString()]);
+  });
+
+  it("filters by search, matching order number or customer ref (case-insensitive)", async () => {
+    const { repository, nextId } = wire();
+    const target = placeOrder(nextId, {
+      customerRef: "customer-target",
+      orderNumber: "ORD-FINDME",
+    });
+    await repository.save(target);
+    const other = placeOrder(nextId, { customerRef: "customer-other", orderNumber: "ORD-OTHER" });
+    await repository.save(other);
+
+    const byOrderNumber = await repository.list({ search: "findme" });
+    expect(byOrderNumber.items.map((o) => o.id.toString())).toEqual([target.id.toString()]);
+
+    const byCustomerRef = await repository.list({ search: "TARGET" });
+    expect(byCustomerRef.items.map((o) => o.id.toString())).toEqual([target.id.toString()]);
+
+    const noMatch = await repository.list({ search: "nonexistent" });
+    expect(noMatch.items).toEqual([]);
   });
 });

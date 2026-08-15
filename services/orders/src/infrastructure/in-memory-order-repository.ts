@@ -1,8 +1,8 @@
 import type { EventContext, OutboxWriter } from "@platform/messaging";
 import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
-import type { CursorPage, Paginated } from "@platform/types";
+import type { Paginated } from "@platform/types";
 import type { Order } from "../domain/order";
-import type { OrderRepository } from "../domain/order-repository";
+import type { OrderListQuery, OrderRepository } from "../domain/order-repository";
 
 export interface InMemoryOrderRepositoryDeps {
   readonly outbox: OutboxWriter;
@@ -30,14 +30,29 @@ export class InMemoryOrderRepository implements OrderRepository {
   }
 
   /** Most-recently-placed-first cursor page, mirroring `PrismaOrderRepository.list`'s `id desc` ordering. */
-  async list(page: CursorPage): Promise<Paginated<Order>> {
-    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
-    const limit = normalizePageSize(page.first);
+  async list(query: OrderListQuery): Promise<Paginated<Order>> {
+    const after = query.after !== undefined ? decodeCursor(query.after) : undefined;
+    const limit = normalizePageSize(query.first);
     const sorted = [...this.store.values()].sort((a, b) =>
       a.id.toString() < b.id.toString() ? 1 : -1,
     );
+    const filtered = sorted.filter((order) => matchesQuery(order, query));
     const remaining =
-      after !== undefined ? sorted.filter((order) => order.id.toString() < after) : sorted;
+      after !== undefined ? filtered.filter((order) => order.id.toString() < after) : filtered;
     return buildPaginatedPage(remaining.slice(0, limit + 1), limit, (order) => order.id.toString());
   }
+}
+
+function matchesQuery(order: Order, query: OrderListQuery): boolean {
+  if (query.status !== undefined && order.status !== query.status) {
+    return false;
+  }
+  if (query.search !== undefined) {
+    const needle = query.search.trim().toLowerCase();
+    const haystack = `${order.orderNumber.value} ${order.customerRef}`.toLowerCase();
+    if (!haystack.includes(needle)) {
+      return false;
+    }
+  }
+  return true;
 }
