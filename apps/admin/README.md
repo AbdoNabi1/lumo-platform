@@ -2,21 +2,21 @@
 
 ## Purpose
 
-The **admin application wiring** (Phase 1, Sprint 1.6). It binds the **frozen** admin screens to
+The **admin application wiring** (Phase 1, Sprint 1.6). It binds the admin screens to
 their owning bounded contexts through framework-agnostic **facade controllers** — the operator-facing
 application surface. It changes **no** business behaviour: every method delegates to an existing
 context controller, which keeps its own domain logic, persistence, and outbox.
 
-> The admin **UI is frozen** (`docs/ui/`, `apps/admin/prototype/admin-dashboard.frozen.html`). This
-> package wires functionality _behind_ the existing controls per
-> [`docs/admin/01-ADMIN_DASHBOARD_SPEC.md`](../../docs/admin/01-ADMIN_DASHBOARD_SPEC.md) — no screen,
-> nav, layout, or wording is added or changed.
+> This package is **backend only** — it contains no React and renders nothing. The admin's visual
+> surface is `apps/admin-web`, built on the Lumo Design System
+> ([`docs/ui/LUMO_DESIGN_SYSTEM.md`](../../docs/ui/LUMO_DESIGN_SYSTEM.md)). Screen behaviour is
+> specified in [`docs/admin/01-ADMIN_DASHBOARD_SPEC.md`](../../docs/admin/01-ADMIN_DASHBOARD_SPEC.md).
 
 ## Screen → context mapping (Phase-1 scope)
 
-Per the roadmap, Phase-1 admin covers six frozen screens:
+Per the roadmap, Phase-1 admin covers six screens:
 
-| Frozen screen(s)    | Facade                     | Owning context        |
+| Screen(s)           | Facade                     | Owning context        |
 | ------------------- | -------------------------- | --------------------- |
 | Products            | `ProductsAdminController`  | `@platform/catalog`   |
 | Inventory           | `InventoryAdminController` | `@platform/inventory` |
@@ -42,7 +42,7 @@ segmentation, dedicated coupon/discount-rule codes — are **deferred**, not stu
 
 ## Deferred
 
-An HTTP/RPC transport adapter that lets the frozen UI call these facades (no HTTP server in Phase 1);
+An HTTP/RPC transport adapter that lets `apps/admin-web` call these facades (no HTTP server in Phase 1);
 tracking/audit-on-mutation, RBAC/ReBAC per screen, feature-flag gating, and bulk-action jobs (admin
 cross-cutting baseline — `docs/admin/01` §2/§4); Prisma-backed contexts; the remaining 19 admin
 screens (Analytics, Marketing, Experimentation, Settings, …) belonging to later phases.

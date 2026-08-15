@@ -30,16 +30,20 @@ function order(): Order {
   );
 }
 
+const notListed = async () => {
+  throw new Error("list() not used by GetOrder");
+};
+
 describe("GetOrder", () => {
   it("returns the order when found", async () => {
-    const repo = { findById: async () => order(), save: async () => {} };
+    const repo = { findById: async () => order(), save: async () => {}, list: notListed };
     const useCase = new GetOrder({ orders: repo });
     const result = await useCase.execute({ orderId: "order-1" });
     expect(result.ok).toBe(true);
   });
 
   it("returns 404 when not found", async () => {
-    const repo = { findById: async () => null, save: async () => {} };
+    const repo = { findById: async () => null, save: async () => {}, list: notListed };
     const useCase = new GetOrder({ orders: repo });
     const result = await useCase.execute({ orderId: "missing" });
     expect(result.ok).toBe(false);

@@ -12,11 +12,43 @@ const schema = z
     PORT: z.coerce.number().int().positive().default(3080),
 
     DATABASE_URL: z.string().min(1),
+    // Phase A.13 (Task 1/2): mirrors @platform/config/server's serverEnvSchema field names/defaults
+    // exactly (packages/config/src/server/env.ts) — this runtime entrypoint validates its OWN config
+    // (loadRuntimeConfig is "the ONLY place process.env is read", per this file's own header comment)
+    // rather than depending on @platform/config/server, so these three were previously simply absent
+    // here: `buildRuntimeCore` (composition.ts) constructed its PrismaClient from an object missing
+    // `poolMax`/`connectTimeoutMs` entirely (silenced only by an unsafe `as` cast), so pool sizing and
+    // connect-timeout were never configurable for the actual production runtime, only for the unrelated
+    // per-service composition roots that DO use `@platform/config/server`.
+    DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
+    DATABASE_CONNECT_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
+    DATABASE_STATEMENT_TIMEOUT_MS: z.coerce.number().int().nonnegative().default(30_000),
     REDIS_URL: z.string().min(1),
     REDIS_KEY_PREFIX: z.string().default("lumo:"),
 
     KAFKA_BROKERS: z.string().min(1).default("localhost:19092"),
     KAFKA_CLIENT_ID: z.string().default("lumo-runtime"),
+
+    // ── Phase A.23: CDC (Debezium/Kafka Connect) watchdog ──
+    /**
+     * Kafka Connect REST base URL (e.g. `http://localhost:8083` in compose, `http://debezium-connect:8083`
+     * in k8s — matches `infrastructure/docker/debezium/register-connector.sh` / `infrastructure/k8s/
+     * 70-debezium.yaml`). Absent ⇒ the watchdog job no-ops (same present/absent convention as S3/Stripe
+     * above) — local/tests never require Kafka Connect to be reachable.
+     */
+    KAFKA_CONNECT_URL: z.string().url().optional(),
+    /** Comma-separated connector names the watchdog polls. Matches the one production connector today. */
+    KAFKA_CONNECT_CDC_CONNECTORS: z.string().default("lumo-outbox"),
+    /** Watchdog poll interval (A.22 §4b: a ~45s+ Postgres outage reliably produces a terminal FAILED task). */
+    CDC_WATCHDOG_INTERVAL_MS: z.coerce.number().int().positive().default(30_000),
+    /** Restart-loop guard (Task 4 Case D): max automatic restarts per connector+task inside the rolling window. */
+    CDC_WATCHDOG_MAX_RESTARTS: z.coerce.number().int().positive().default(5),
+    /** Rolling window (ms) the restart cap above applies over. */
+    CDC_WATCHDOG_RESTART_WINDOW_MS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(60 * 60 * 1000),
 
     TEMPORAL_ADDRESS: z.string().default("localhost:7233"),
 

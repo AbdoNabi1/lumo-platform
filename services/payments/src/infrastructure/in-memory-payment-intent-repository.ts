@@ -35,4 +35,12 @@ export class InMemoryPaymentIntentRepository implements PaymentIntentRepository 
   async findByIdempotencyKey(_idempotencyKey: string): Promise<PaymentIntent | null> {
     return null;
   }
+
+  /** Phase A.10 (Tasks 4-6): mirrors `PrismaPaymentIntentRepository.findByPspReference`. */
+  async findByPspReference(pspReference: string): Promise<PaymentIntent | null> {
+    for (const intent of this.store.values()) {
+      if (intent.pspReference?.value === pspReference) return intent;
+    }
+    return null;
+  }
 }

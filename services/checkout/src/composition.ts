@@ -98,7 +98,7 @@ function buildController(
     loadItems: new LoadItems({ sessions, unitOfWork }),
     setBillingAddress: new SetBillingAddress({ sessions, unitOfWork }),
     setShippingAddress: new SetShippingAddress({ sessions, unitOfWork }),
-    selectShipping: new SelectShipping({ sessions, unitOfWork }),
+    selectShipping: new SelectShipping({ sessions, unitOfWork, shippingCalculation }),
     selectPayment: new SelectPayment({ sessions, unitOfWork }),
     validateCheckout: new ValidateCheckout({ sessions, pricingValidation, inventoryValidation }),
     requestTaxCalculation: new RequestTaxCalculation({

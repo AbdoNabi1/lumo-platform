@@ -24,10 +24,7 @@ import {
   AutomationEventTranslator,
 } from "./infrastructure/automation-event-translator";
 import { InMemoryAutomationWorkflowRepository } from "./infrastructure/in-memory-automation-workflow-repository";
-import {
-  InMemoryActionDispatcher,
-  InMemoryProcessedTriggerStore,
-} from "./infrastructure/in-memory-port-adapters";
+import { InMemoryActionDispatcher } from "./infrastructure/in-memory-port-adapters";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
 import { PrismaAutomationWorkflowRepository } from "./infrastructure/prisma-automation-workflow-repository";
 import { AutomationController } from "./interfaces/automation.controller";
@@ -61,14 +58,13 @@ function buildController(
   deps: AutomationWiringDeps,
 ): AutomationController {
   const dispatcher = deps.dispatcher ?? new InMemoryActionDispatcher();
-  const processedTriggers = new InMemoryProcessedTriggerStore();
 
   const workflowDeps = { workflows, unitOfWork, idGenerator: deps.idGenerator, clock: deps.clock };
 
   return new AutomationController({
     createWorkflow: new CreateWorkflow(workflowDeps),
     advanceWorkflow: new AdvanceWorkflow(workflowDeps),
-    triggerWorkflow: new TriggerWorkflow({ ...workflowDeps, dispatcher, processedTriggers }),
+    triggerWorkflow: new TriggerWorkflow({ ...workflowDeps, dispatcher }),
     retryExecution: new RetryExecution(workflowDeps),
   });
 }

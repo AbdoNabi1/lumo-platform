@@ -72,16 +72,29 @@ export class PrismaCartRepository implements CartRepository {
       where: { id, tenantId: this.deps.tenantId },
       include: { items: true },
     });
-    return row === null
-      ? null
-      : CartMapper.toDomain(
-          row,
-          row.items.map((item) => ({
-            ...item,
-            inventorySnapshot: item.inventorySnapshot as Record<string, unknown> | null,
-            metadata: item.metadata as Record<string, unknown> | null,
-          })),
-        );
+    return row === null ? null : this.toDomain(row);
+  }
+
+  /** Most-recently-updated active row wins when more than one exists (see the port doc comment). */
+  async findBySessionRef(sessionRef: string, tx?: unknown): Promise<Cart | null> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const row = await client.cart.findFirst({
+      where: { sessionRef, tenantId: this.deps.tenantId, status: "active" },
+      orderBy: { updatedAt: "desc" },
+      include: { items: true },
+    });
+    return row === null ? null : this.toDomain(row);
+  }
+
+  private toDomain(row: Prisma.CartGetPayload<{ include: { items: true } }>): Cart {
+    return CartMapper.toDomain(
+      row,
+      row.items.map((item) => ({
+        ...item,
+        inventorySnapshot: item.inventorySnapshot as Record<string, unknown> | null,
+        metadata: item.metadata as Record<string, unknown> | null,
+      })),
+    );
   }
 
   private requireTx(tx: unknown): TransactionClient {

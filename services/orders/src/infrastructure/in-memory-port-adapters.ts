@@ -23,21 +23,37 @@ export class InMemoryPaymentAdapter implements PaymentPort {
   }
 }
 
+/**
+ * Reference implementation of `InventoryPort`'s Phase A.16 idempotency contract (see `ports.ts`):
+ * dedupes by `orderId` alone, so a retried `requestReservation()` for the same order reuses the same
+ * `reservationRef` instead of minting a second one.
+ */
 export class InMemoryInventoryAdapter implements InventoryPort {
   private counter = 0;
+  private readonly byOrderId = new Map<string, InventoryReservationResult>();
 
   async requestReservation(orderId: string): Promise<InventoryReservationResult> {
+    const existing = this.byOrderId.get(orderId);
+    if (existing !== undefined) return existing;
     this.counter += 1;
-    return { reservationRef: `reservation-${orderId}-${this.counter}` };
+    const result = { reservationRef: `reservation-${orderId}-${this.counter}` };
+    this.byOrderId.set(orderId, result);
+    return result;
   }
 }
 
+/** Reference implementation of `ShippingPort`'s Phase A.16 idempotency contract — same shape as `InMemoryInventoryAdapter`. */
 export class InMemoryShippingAdapter implements ShippingPort {
   private counter = 0;
+  private readonly byOrderId = new Map<string, ShipmentResult>();
 
   async requestShipment(orderId: string): Promise<ShipmentResult> {
+    const existing = this.byOrderId.get(orderId);
+    if (existing !== undefined) return existing;
     this.counter += 1;
-    return { shipmentRef: `shipment-${orderId}-${this.counter}` };
+    const result = { shipmentRef: `shipment-${orderId}-${this.counter}` };
+    this.byOrderId.set(orderId, result);
+    return result;
   }
 }
 

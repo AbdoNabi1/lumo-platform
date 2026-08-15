@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { defineRoute, type RouteDefinition } from "@platform/http";
+import type { Cart } from "@platform/cart";
 import type { WiredAdmin } from "../composition";
+import type { AdminResponse } from "../interfaces/admin-response";
 
 const startBody = z.object({
   cartRef: z.string().min(1),
@@ -9,18 +11,20 @@ const startBody = z.object({
   currency: z.string().length(3),
 });
 const checkoutSessionIdParams = z.object({ checkoutSessionId: z.string().min(1) });
-const loadItemsBody = z.object({
-  items: z
-    .array(
-      z.object({
-        productId: z.string().min(1),
-        quantity: z.number().int().positive(),
-        unitPriceAmountMinor: z.number().int().min(0),
-        currency: z.string().length(3),
-      }),
-    )
-    .min(1),
-});
+/**
+ * Phase 17.2 security fix: this used to accept a fully caller-supplied `items` array — including
+ * `unitPriceAmountMinor`/`currency` per line — and load it into the session verbatim, with nothing
+ * downstream (`ValidateCheckout`'s `PricingValidationPort` is an offline stub that only checks
+ * `amount >= 0`) re-deriving it from Pricing. That forged snapshot flowed, unchanged, all the way
+ * into `generatePaymentIntentRequest`'s `amountMinor` — the exact amount handed to Payments. The
+ * fix mirrors H-01: the caller no longer supplies prices at all. It supplies `cartId`, and the
+ * route re-derives `items` from that Cart's own stored lines (`admin.publicReads.cart.get`, the
+ * same existing, already-wired read `public-cart-routes.ts` uses) — which are themselves
+ * Pricing-authoritative as of the `cart-routes.ts`/`public-cart-routes.ts` fixes. No new Pricing
+ * abstraction, no Checkout domain/use-case change: `LoadItems`'s `items` input shape is untouched,
+ * only what the HTTP boundary is willing to accept as the source of those items changed.
+ */
+const loadItemsBody = z.object({ cartId: z.string().min(1) }).strict();
 const addressBody = z.object({
   line1: z.string().min(1),
   line2: z.string().optional(),
@@ -28,11 +32,15 @@ const addressBody = z.object({
   postalCode: z.string().min(1),
   country: z.string().min(1),
 });
-const selectShippingBody = z.object({
-  method: z.string().min(1),
-  rateAmountMinor: z.number().int().min(0),
-  currency: z.string().length(3),
-});
+/**
+ * Phase A.1 security fix (F-01): this used to accept a caller-supplied `rateAmountMinor`/`currency`
+ * and store it verbatim, with nothing downstream re-validating it against a real shipping quote —
+ * a forged rate flowed unchanged into checkout totals and the payment-intent amount. The fix
+ * mirrors Phase 17.2: the caller no longer supplies the rate at all, only the `method` it chose;
+ * `SelectShipping` re-derives the authoritative rate by re-querying `ShippingCalculationPort` (the
+ * same source `RequestShippingQuote` already uses) and matching it against `method`.
+ */
+const selectShippingBody = z.object({ method: z.string().min(1) }).strict();
 const selectPaymentBody = z.object({
   paymentMethodRef: z.string().min(1),
   provider: z.string().min(1),
@@ -66,13 +74,25 @@ export function checkoutRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       version: 1,
       permission: "checkout:load_items",
       idempotent: true,
-      summary: "Load an item snapshot into the session (from Cart)",
+      summary: "Load an item snapshot into the session, re-derived server-side from the given Cart",
       schema: { params: checkoutSessionIdParams, body: loadItemsBody },
-      handle: ({ params, body, context }) =>
-        admin.checkout.loadItems(context.principal, {
+      handle: async ({ params, body, context }): Promise<AdminResponse> => {
+        const cartResponse = await admin.publicReads.cart.get({ cartId: body.cartId });
+        if (cartResponse.status < 200 || cartResponse.status >= 300) {
+          return cartResponse as AdminResponse;
+        }
+        const cart = cartResponse.body as Cart;
+        const items = cart.items.map((item) => ({
+          productId: item.productRef.value,
+          quantity: item.quantity.value,
+          unitPriceAmountMinor: item.unitPrice.amountMinor,
+          currency: item.unitPrice.currency,
+        }));
+        return admin.checkout.loadItems(context.principal, {
           checkoutSessionId: params.checkoutSessionId,
-          ...body,
-        }),
+          items,
+        });
+      },
     }),
     defineRoute({
       method: "POST",

@@ -2,7 +2,12 @@ import type { UseCase } from "@platform/application";
 import { isDomainError, ProductRef } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { err, ok, type Result } from "@platform/types";
-import { type DomainError, NotFoundError } from "@platform/utils";
+import {
+  type DomainError,
+  BusinessRuleError,
+  NotFoundError,
+  ValidationError,
+} from "@platform/utils";
 import type { CheckoutSession } from "../domain/checkout-session";
 import type { CheckoutSessionRepository } from "../domain/checkout-session-repository";
 import {
@@ -11,6 +16,7 @@ import {
 } from "../domain/value-objects/checkout-address";
 import { CheckoutItem } from "../domain/value-objects/checkout-item";
 import { PaymentSelection, ShippingSelection } from "../domain/value-objects/selections";
+import type { ShippingCalculationPort } from "./ports";
 
 export interface CheckoutDetailsDeps {
   readonly sessions: CheckoutSessionRepository;
@@ -146,34 +152,69 @@ export class SetShippingAddress implements UseCase<
 export interface SelectShippingInput {
   readonly checkoutSessionId: string;
   readonly method: string;
-  readonly rateAmountMinor: number;
-  readonly currency: string;
 }
 
-/** Records the shipping method the customer chose, with its already-quoted rate snapshot. */
+export interface SelectShippingDeps extends CheckoutDetailsDeps {
+  readonly shippingCalculation: ShippingCalculationPort;
+}
+
+/**
+ * Records the shipping method the customer chose. The rate is never caller-supplied — it is
+ * re-derived server-side by re-querying `ShippingCalculationPort` (the same authoritative source
+ * `RequestShippingQuote` already uses) and matching the chosen `method` against one of its quotes.
+ */
 export class SelectShipping implements UseCase<
   SelectShippingInput,
   CheckoutDetailsOutput,
   DomainError
 > {
-  private readonly deps: CheckoutDetailsDeps;
+  private readonly deps: SelectShippingDeps;
 
-  constructor(deps: CheckoutDetailsDeps) {
+  constructor(deps: SelectShippingDeps) {
     this.deps = deps;
   }
 
   async execute(input: SelectShippingInput): Promise<Result<CheckoutDetailsOutput, DomainError>> {
-    const selection = ShippingSelection.create(input.method, input.rateAmountMinor, input.currency);
-    if (!selection.ok) return err(selection.error);
+    return this.deps.unitOfWork.run<Result<CheckoutDetailsOutput, DomainError>>(async (tx) => {
+      const session = await this.deps.sessions.findById(input.checkoutSessionId, tx);
+      if (session === null) {
+        return err(new NotFoundError("Checkout session not found"));
+      }
+      if (session.shippingAddress === undefined) {
+        return err(
+          new BusinessRuleError("Cannot select shipping before a shipping address is set"),
+        );
+      }
 
-    return withSession(this.deps, input.checkoutSessionId, (session) => {
+      const quotes = await this.deps.shippingCalculation.quote(
+        session.shippingAddress,
+        session.currency,
+      );
+      const matched = quotes.find((quote) => quote.method === input.method);
+      if (matched === undefined) {
+        return err(
+          new ValidationError("Unknown or unavailable shipping method", [
+            { field: "method", message: "does not match any current shipping quote" },
+          ]),
+        );
+      }
+
+      const selection = ShippingSelection.create(
+        matched.method,
+        matched.rateAmountMinor,
+        session.currency,
+      );
+      if (!selection.ok) return err(selection.error);
+
       try {
         session.selectShipping(selection.value);
-        return ok(undefined);
       } catch (error) {
         if (isDomainError(error)) return err(error);
         throw error;
       }
+
+      await this.deps.sessions.save(session, tx);
+      return ok({ checkoutSessionId: session.id.toString() });
     });
   }
 }

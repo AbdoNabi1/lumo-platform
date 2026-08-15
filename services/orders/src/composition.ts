@@ -13,6 +13,7 @@ import {
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { CreateOrderFromCheckout } from "./application/create-order-from-checkout.use-case";
 import { GetOrder } from "./application/get-order.use-case";
+import { ListOrders } from "./application/list-orders.use-case";
 import { MarkOrderPaid } from "./application/mark-order-paid.use-case";
 import {
   AdvanceOrder,
@@ -129,6 +130,7 @@ function buildController(
       notifications,
     }),
     getOrder: new GetOrder({ orders }),
+    listOrders: new ListOrders({ orders }),
   });
 }
 

@@ -221,7 +221,12 @@ export class RecordPromotionUsage implements UseCase<
       const promotion = await this.deps.promotions.findById(input.promotionId, tx);
       if (promotion === null) return err(new NotFoundError("Promotion not found"));
 
-      promotion.recordUsage(this.deps.idGenerator.generate(), this.deps.clock.now());
+      try {
+        promotion.recordUsage(this.deps.idGenerator.generate(), this.deps.clock.now());
+      } catch (error) {
+        if (isDomainError(error)) return err(error);
+        throw error;
+      }
       await this.deps.promotions.save(promotion, tx);
       return ok({ promotionId: promotion.id.toString(), status: promotion.status.value });
     });

@@ -231,8 +231,6 @@ export class MoveWishlistItemToCart implements UseCase<
       const wishlist = await this.deps.wishlists.findById(input.wishlistId, tx);
       if (wishlist === null) return err(new NotFoundError("Wishlist not found"));
 
-      await this.deps.cart.addItem(wishlist.customerRef, input.productRef);
-
       try {
         wishlist.moveToCart(
           input.productRef,
@@ -244,6 +242,7 @@ export class MoveWishlistItemToCart implements UseCase<
         throw error;
       }
 
+      await this.deps.cart.addItem(wishlist.customerRef, input.productRef);
       await this.deps.wishlists.save(wishlist, tx);
       return ok(toOutput(wishlist));
     });

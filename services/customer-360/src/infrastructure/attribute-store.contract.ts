@@ -10,6 +10,14 @@ import type { AttributeStore } from "../ports/attribute-store";
  * per adapter with a fresh store factory (a function, not an instance, so each `it` gets isolated
  * state).
  */
+/**
+ * Phase A.20 (Task 7): a real ISO timestamp standing in for the placeholder string `"t0"`. Harmless
+ * against the in-memory adapter (never parsed as a `Date`), but this suite is also run against the
+ * Prisma-backed adapter, which writes it into a real PostgreSQL `DateTime` column — `new
+ * Date("t0")` is Invalid Date there. See PHASE_A19_REAL_POSTGRESQL_VALIDATION_REPORT.md §10.
+ */
+const T0 = "2026-07-20T23:59:59.000Z";
+const T1 = "2026-07-21T00:00:01.000Z";
 export function runAttributeStoreContractTests(
   adapterName: string,
   makeStore: () => AttributeStore,
@@ -21,7 +29,7 @@ export function runAttributeStoreContractTests(
      * ("tier" = "bronze"), the common starting point each of them then diverges from. */
     function bronzeTier() {
       return applyAttributeUpdate(
-        createEmptyComputedAttribute(identifier.type, identifier.value, "t0"),
+        createEmptyComputedAttribute(identifier.type, identifier.value, T0),
         "tier",
         {
           value: "bronze",
@@ -66,7 +74,7 @@ export function runAttributeStoreContractTests(
     it("saveCurrent upserts — a second save replaces rather than duplicates", async () => {
       const store = makeStore();
       const first = applyAttributeUpdate(
-        createEmptyComputedAttribute(identifier.type, identifier.value, "t0"),
+        createEmptyComputedAttribute(identifier.type, identifier.value, T0),
         "tier",
         {
           value: "bronze",
@@ -152,7 +160,7 @@ export function runAttributeStoreContractTests(
       const created = bronzeTier();
       await store.saveCurrent(created, INITIAL_ATTRIBUTE_VERSION);
 
-      const overwrite = createEmptyComputedAttribute(identifier.type, identifier.value, "t9");
+      const overwrite = createEmptyComputedAttribute(identifier.type, identifier.value, T1);
       await store.saveCurrent(overwrite); // no expectedVersion -- unconditional, exactly like today
       const loaded = await store.getCurrent(identifier);
       expect(loaded?.attributes.size).toBe(0);
@@ -161,14 +169,10 @@ export function runAttributeStoreContractTests(
     it("listIdentifiers reports every saved identifier exactly once", async () => {
       const store = makeStore();
       const other = { type: "customer_id" as const, value: `contract-${adapterName}-2` };
-      await store.saveCurrent(
-        createEmptyComputedAttribute(identifier.type, identifier.value, "t0"),
-      );
-      await store.saveCurrent(createEmptyComputedAttribute(other.type, other.value, "t0"));
+      await store.saveCurrent(createEmptyComputedAttribute(identifier.type, identifier.value, T0));
+      await store.saveCurrent(createEmptyComputedAttribute(other.type, other.value, T0));
       // Re-saving the first identifier must not duplicate it in the listing.
-      await store.saveCurrent(
-        createEmptyComputedAttribute(identifier.type, identifier.value, "t1"),
-      );
+      await store.saveCurrent(createEmptyComputedAttribute(identifier.type, identifier.value, T1));
 
       const ids = await store.listIdentifiers();
       const values = ids.map((id) => id.value).sort();

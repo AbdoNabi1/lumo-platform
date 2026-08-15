@@ -29,6 +29,9 @@ model PaymentIntent {
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, orderRef])
   @@index([tenantId, status])
+  /// Phase A.10 (Tasks 4-6): backs `findByPspReference`, used by Stripe webhook correlation
+  /// (`data.object.id` for `payment_intent.*` events is this value, never `id`).
+  @@index([tenantId, pspReference])
   @@map("payment_intents")
   @@schema("payments")
 }
@@ -78,15 +81,30 @@ model Charge {
   @@schema("payments")
 }
 
+/// Refund rows are append-only in identity/amount/occurredAt, but `status` transitions exactly
+/// once (`pending` -> `completed`|`failed`) after Phase A.4 (refund-concurrency remediation):
+/// `pending` is written durably BEFORE any PSP call so it counts against the owning intent's
+/// `remaining()` capacity for every concurrent reader; `completed`/`failed` settle it after the
+/// PSP responds. A real migration would add `CHECK (status IN ('pending','completed','failed'))`
+/// (MIGRATIONS.md §3) — deferred alongside every other hand-written-SQL step in this schema until
+/// a live Postgres host is available (see MIGRATIONS.md §1).
 model Refund {
   id          String   @id @db.Uuid
   tenantId    String   @map("tenant_id")
   intentId    String   @map("intent_id") @db.Uuid
   amountMinor Int      @map("amount_minor")
+  status      String   @default("completed")
   occurredAt  DateTime @map("occurred_at")
+  /// Caller-supplied stable identity of the LOGICAL refund (Phase A.5, refund-idempotency
+  /// remediation) — e.g. Returns' `<returnId>:refund`. Nullable, same precedent as
+  /// `PaymentIntent.idempotencyKey` above: no pre-A.5 row ever wrote it, so backfill-free. Scoped
+  /// unique per intent (not globally) — the same key on two different intents is a distinct bug
+  /// class this column does not need to prevent.
+  idempotencyKey String? @map("idempotency_key")
 
   intent PaymentIntent @relation(fields: [intentId], references: [id], onDelete: Restrict)
 
+  @@unique([intentId, idempotencyKey])
   @@index([intentId])
   @@map("refunds")
   @@schema("payments")

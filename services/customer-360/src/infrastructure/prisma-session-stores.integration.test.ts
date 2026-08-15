@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { createPrismaClient, PrismaOutboxStore, PrismaUnitOfWork } from "@platform/db";
+import { PrismaOutboxStore, PrismaUnitOfWork } from "@platform/db";
+import { createTestPrismaClient } from "@platform/db/testing";
 import { UniqueEntityId } from "@platform/domain";
 import { InMemoryEventSerializer } from "@platform/domain-events/testing";
 import { OutboxWriter, rootEventContext } from "@platform/messaging";
@@ -23,11 +24,17 @@ import { runSessionStoreContractTests } from "./session-store.contract";
 const databaseUrl = process.env["DATABASE_URL_TEST"];
 const clock: Clock = { now: () => new Date("2026-07-21T00:00:00.000Z") };
 const ids: IdGenerator = { generate: () => crypto.randomUUID() };
+/**
+ * Phase A.20 (Task 7): a real ISO timestamp strictly before `clock.now()`, standing in for the
+ * placeholder string `"t0"` used elsewhere in this package's in-memory/unit tests. Those never
+ * parse the value as a `Date` (harmless there), but this suite writes it into a real PostgreSQL
+ * `DateTime` column via Prisma, which rejects `new Date("t0")` (Invalid Date) — see
+ * PHASE_A19_REAL_POSTGRESQL_VALIDATION_REPORT.md §10.
+ */
+const T0 = "2026-07-20T23:59:59.000Z";
 
 function wire(tenantId: string) {
-  const prisma = createPrismaClient({ url: databaseUrl, logQueries: false } as Parameters<
-    typeof createPrismaClient
-  >[0]);
+  const prisma = createTestPrismaClient(databaseUrl);
   const outbox = new OutboxWriter({
     store: new PrismaOutboxStore(prisma),
     translator: new IdentityEventTranslator(),
@@ -61,7 +68,7 @@ describe.runIf(Boolean(databaseUrl))("Prisma Session Stitching stores (integrati
     const session = openSession({
       sessionId: `sess-${crypto.randomUUID()}`,
       visitorId: "v1",
-      startedAt: "t0",
+      startedAt: T0,
     });
     const snapshot = toSnapshot(session, "started", clock.now().toISOString());
     const event = new SessionStarted(
@@ -91,7 +98,7 @@ describe.runIf(Boolean(databaseUrl))("Prisma Session Stitching stores (integrati
     const session = openSession({
       sessionId: `sess-${crypto.randomUUID()}`,
       visitorId: "v1",
-      startedAt: "t0",
+      startedAt: T0,
     });
     const snapshot = toSnapshot(session, "started", clock.now().toISOString());
 

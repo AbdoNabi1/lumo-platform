@@ -248,11 +248,66 @@ export class PaymentIntent extends AggregateRoot<PaymentIntentProps> {
     this.transition("closed", eventId, occurredAt);
   }
 
-  /** Records intent to refund (does not yet move stock/money) — emits `refund.transitioned` (`requested`). */
-  requestRefund(amount: Money, eventId: string, occurredAt: Date): void {
+  /**
+   * Reserves a refund BEFORE any PSP call: validates the invariant and durably records a
+   * `pending` {@link Refund} (via the caller's `save()`) so `remaining()` immediately reflects
+   * it. This is the concurrency-safety boundary (Phase A.4): two callers racing this method
+   * against the same persisted version can both pass the `remaining()` check only if their reads
+   * predate either's commit — but only one's `save()` can win the optimistic-lock (`version`)
+   * race, so at most one reservation for a given slice of `remaining()` is ever durably recorded
+   * before any PSP call is made. `eventId` doubles as the refund's own id — the caller reuses it
+   * to address this exact reservation in `completeRefund`/`failRefund` and as PSP idempotency-key
+   * material. Emits `refund.transitioned` (`requested`).
+   *
+   * Phase A.5 (refund-idempotency remediation): `idempotencyKey`, when supplied, is the STABLE
+   * identity of the LOGICAL refund (e.g. Returns' `<returnId>:refund`) — distinct from `eventId`
+   * (a fresh id minted per call, used only for a genuinely NEW reservation's domain-event/entity
+   * id). A retry of the WHOLE `requestRefund()` call (crash, timeout, at-least-once redelivery)
+   * with the SAME `idempotencyKey` finds the EXISTING reservation instead of creating a second one
+   * — `isNew: false`, no new domain event, no capacity re-validated/re-consumed — so the PSP
+   * idempotency key derived from the reservation id (`RefundPaymentLifecycle`) stays stable across
+   * full-request retries too, not only retries of one reservation's settlement step (closes the gap
+   * left open by Phase A.4's report, Retry Analysis). Reusing the key with a different amount is
+   * rejected (the identity must always describe the same money movement — Task 11 tamper
+   * protection). Reusing the key after the prior attempt definitively `failed` is also rejected: a
+   * failed PSP attempt must not be silently resurrected under the same identity, and this codebase
+   * has no caller that needs an explicit new attempt today (no speculative engineering) — a genuine
+   * retry-after-failure would need a new key, by design.
+   */
+  requestRefund(
+    amount: Money,
+    eventId: string,
+    occurredAt: Date,
+    idempotencyKey?: string,
+  ): { readonly refund: Refund; readonly isNew: boolean } {
+    if (idempotencyKey !== undefined) {
+      const existing = this.props.refunds.find((r) => r.idempotencyKey === idempotencyKey);
+      if (existing !== undefined) {
+        if (!existing.amount.equals(amount)) {
+          throw new BusinessRuleError(
+            `Refund idempotency key "${idempotencyKey}" was already used for a different amount`,
+          );
+        }
+        if (existing.status === "failed") {
+          throw new BusinessRuleError(
+            `Refund idempotency key "${idempotencyKey}" already failed — a new attempt requires a new key`,
+          );
+        }
+        return { refund: existing, isNew: false };
+      }
+    }
+
     if (amount.isGreaterThan(this.remaining())) {
       throw new BusinessRuleError("Refund exceeds the captured amount");
     }
+    const refund = Refund.create(
+      UniqueEntityId.from(eventId),
+      amount,
+      occurredAt,
+      "pending",
+      idempotencyKey,
+    );
+    this.props.refunds.push(refund);
     this.addDomainEvent(
       new RefundTransitioned(
         { eventId, aggregateId: this.id, occurredAt },
@@ -264,11 +319,21 @@ export class PaymentIntent extends AggregateRoot<PaymentIntentProps> {
         },
       ),
     );
+    return { refund, isNew: true };
   }
 
-  /** Finalizes a requested refund — records the {@link Refund}, transitions to `partially_refunded`/`refunded`, emits `refund.transitioned` (`completed`). */
-  completeRefund(amount: Money, eventId: string, occurredAt: Date): void {
-    this.props.refunds.push(Refund.create(UniqueEntityId.from(eventId), amount, occurredAt));
+  private findReservedRefund(refundId: string): Refund {
+    const refund = this.props.refunds.find((r) => r.id.toString() === refundId);
+    if (refund === undefined) {
+      throw new BusinessRuleError(`No reserved refund ${refundId} on this payment intent`);
+    }
+    return refund;
+  }
+
+  /** Settles a `pending` reservation after the PSP confirms it — transitions to `partially_refunded`/`refunded`, emits `refund.transitioned` (`completed`). */
+  completeRefund(refundId: string, eventId: string, occurredAt: Date): void {
+    const refund = this.findReservedRefund(refundId);
+    refund.markCompleted();
     this.props.status = this.remaining().isZero()
       ? PaymentStatus.refunded()
       : PaymentStatus.from("partially_refunded");
@@ -278,9 +343,27 @@ export class PaymentIntent extends AggregateRoot<PaymentIntentProps> {
         { eventId, aggregateId: this.id, occurredAt },
         {
           orderRef: this.props.orderRef,
-          amountMinor: amount.amountMinor,
-          currency: amount.currency,
+          amountMinor: refund.amount.amountMinor,
+          currency: refund.amount.currency,
           state: "completed",
+        },
+      ),
+    );
+  }
+
+  /** Releases a `pending` reservation after the PSP call fails — excludes it from `remaining()`, emits `refund.transitioned` (`failed`). Does not change the intent's own status. */
+  failRefund(refundId: string, eventId: string, occurredAt: Date, reason: string): void {
+    const refund = this.findReservedRefund(refundId);
+    refund.markFailed();
+    this.recordAttempt("refund", "failed", occurredAt, reason);
+    this.addDomainEvent(
+      new RefundTransitioned(
+        { eventId, aggregateId: this.id, occurredAt },
+        {
+          orderRef: this.props.orderRef,
+          amountMinor: refund.amount.amountMinor,
+          currency: refund.amount.currency,
+          state: "failed",
         },
       ),
     );
@@ -297,13 +380,20 @@ export class PaymentIntent extends AggregateRoot<PaymentIntentProps> {
     );
   }
 
-  /** Captured minus already-refunded (in the intent's currency). */
+  /**
+   * Captured minus refunded-or-reserved (in the intent's currency). `pending` refunds count here
+   * too — that is what makes a reservation (`requestRefund`) durably shrink the refundable
+   * capacity for every subsequent reader, before the PSP is ever called (Phase A.4). Only `failed`
+   * refunds are excluded (their reservation was released).
+   */
   private remaining(): Money {
     const captured = this.props.charges.reduce(
       (acc, charge) => acc.plus(charge.amount),
       Money.zero(this.props.amount.currency),
     );
-    return this.props.refunds.reduce((acc, refund) => acc.minus(refund.amount), captured);
+    return this.props.refunds
+      .filter((refund) => refund.status !== "failed")
+      .reduce((acc, refund) => acc.minus(refund.amount), captured);
   }
 
   private recordAttempt(

@@ -3,6 +3,7 @@ import type {
   CreateOrderFromCheckoutInput,
 } from "../application/create-order-from-checkout.use-case";
 import type { GetOrder, GetOrderInput } from "../application/get-order.use-case";
+import type { ListOrders, ListOrdersInput } from "../application/list-orders.use-case";
 import type { MarkOrderPaid, MarkOrderPaidInput } from "../application/mark-order-paid.use-case";
 import type {
   AdvanceOrder,
@@ -24,6 +25,7 @@ export interface OrderControllerDeps {
   readonly requestPaymentCapture: RequestPaymentCapture;
   readonly requestFulfillment: RequestFulfillment;
   readonly getOrder: GetOrder;
+  readonly listOrders: ListOrders;
 }
 
 /** Framework-agnostic interface boundary for order use-cases (no HTTP server). */
@@ -64,5 +66,9 @@ export class OrderController {
 
   async getOrder(input: GetOrderInput): Promise<ControllerResponse> {
     return present(await this.deps.getOrder.execute(input), 200);
+  }
+
+  async listOrders(input: ListOrdersInput): Promise<ControllerResponse> {
+    return present(await this.deps.listOrders.execute(input), 200);
   }
 }

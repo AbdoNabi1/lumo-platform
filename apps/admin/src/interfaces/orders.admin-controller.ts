@@ -94,4 +94,13 @@ export class OrdersAdminController {
     if (denied) return denied;
     return this.orders.getOrder(input);
   }
+
+  async listOrders(
+    principal: Principal,
+    input: Parameters<OrderController["listOrders"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "orders:read");
+    if (denied) return denied;
+    return this.orders.listOrders(input);
+  }
 }

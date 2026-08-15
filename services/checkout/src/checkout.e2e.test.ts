@@ -123,8 +123,6 @@ describe("checkout (end to end)", () => {
     const selected = await app.checkout.selectShipping({
       checkoutSessionId: id,
       method: quotes[0]?.method ?? "standard",
-      rateAmountMinor: quotes[0]?.rateAmountMinor ?? 500,
-      currency: "USD",
     });
     expect(selected.status).toBe(200);
 

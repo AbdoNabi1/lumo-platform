@@ -114,7 +114,30 @@ describe("PSP webhook ingress, end to end (C2-2/C2-6)", () => {
   });
 
   it("records a genuinely signature-verified webhook with NO Authorization header — unlike every other Payments route", async () => {
-    // Create the intent the normal (authenticated, staff-guarded) way first.
+    // Phase A.1 (F-03): `POST /payment-intents` no longer accepts a caller-supplied
+    // amountMinor/currency — it re-derives them from the real, authoritative Order named by
+    // `orderRef`. Create that order first, the normal (authenticated, staff-guarded) way.
+    const order = await app.inject({
+      method: "POST",
+      url: "/api/v1/orders",
+      headers: {
+        authorization: "Bearer good",
+        "x-tenant-id": "t-1",
+        "content-type": "application/json",
+      },
+      payload: {
+        customerRef: "customer-1",
+        currency: "USD",
+        items: [
+          { productId: "product-1", name: "Widget", unitPriceAmountMinor: 3500, quantity: 1 },
+        ],
+        shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+      },
+    });
+    expect(order.statusCode).toBe(201);
+    const orderId = order.json().orderId as string;
+
+    // Create the intent the normal (authenticated, staff-guarded) way.
     const created = await app.inject({
       method: "POST",
       url: "/api/v1/payment-intents",
@@ -123,7 +146,7 @@ describe("PSP webhook ingress, end to end (C2-2/C2-6)", () => {
         "x-tenant-id": "t-1",
         "content-type": "application/json",
       },
-      payload: { orderRef: "order-1", amountMinor: 3500, currency: "USD" },
+      payload: { orderRef: orderId },
     });
     expect(created.statusCode).toBe(201);
     const paymentIntentId = created.json().paymentIntentId as string;

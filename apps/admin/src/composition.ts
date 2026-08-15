@@ -1,7 +1,12 @@
 import { wireAnalytics } from "@platform/analytics";
 import { wireAutomation } from "@platform/automation";
-import { wireCart } from "@platform/cart";
-import { wireCatalog, type CategoryController, type ProductController } from "@platform/catalog";
+import { wireCart, type CartController } from "@platform/cart";
+import {
+  wireCatalog,
+  type CategoryController,
+  type CollectionController,
+  type ProductController,
+} from "@platform/catalog";
 import { wireCheckout } from "@platform/checkout";
 import { wireComponents } from "@platform/components";
 import { wireContent } from "@platform/content";
@@ -38,7 +43,11 @@ import { wirePricing, type PriceController } from "@platform/pricing";
 import { wirePromotions } from "@platform/promotions";
 import { wireRecommendations } from "@platform/recommendations";
 import { wireReporting } from "@platform/reporting";
-import { wireReturns } from "@platform/returns";
+import {
+  wireReturns,
+  type PaymentsPort as ReturnsPaymentsPort,
+  type RefundVerificationPort,
+} from "@platform/returns";
 import { wireReviews } from "@platform/reviews";
 import { wireSearch } from "@platform/search";
 import { wireSecurity, type MfaProviderResolver } from "@platform/security";
@@ -144,6 +153,20 @@ export interface AdminWiringDeps {
    * in-memory stub when absent — no behavior change for existing callers/tests.
    */
   readonly paymentVerification?: PaymentVerificationPort;
+  /**
+   * Gates Returns' `DecideResolution` staff-decided refund amount against the order's refundable
+   * ceiling (Phase A.1, F-04). Passed straight through to `wireReturns(deps)` below; defaults to
+   * Returns' own always-verify in-memory stub when absent — no behavior change for existing
+   * callers/tests.
+   */
+  readonly refundVerification?: RefundVerificationPort;
+  /**
+   * Executes an approved Returns refund against Payments (Phase A.3). Passed straight through to
+   * `wireReturns(deps)` below; defaults to Returns' own offline no-op stub when absent — no
+   * behavior change for existing callers/tests. Named distinctly from `payments` below (Licensing's
+   * unrelated, differently-shaped billing-collection port of the same name).
+   */
+  readonly paymentsPort?: ReturnsPaymentsPort;
   /**
    * Production MFA provider resolver (C2-4). Passed straight through to `wireSecurity(deps)` below;
    * absent ⇒ Security's own in-memory reference TOTP stub (hardcoded validCode), same as before this
@@ -297,13 +320,29 @@ export interface WiredAdmin {
    * the latter would either silently over-grant under `AllowAllAccessControl` or silently 403 under
    * Keto (no policy ever grants a "public" principal anything), neither of which is what "public"
    * means. No new read logic, no new persistence — reuses `catalog`/`pricing`/`inventory`'s existing
-   * `list()` use cases verbatim. Collection intentionally excluded — see `public-catalog-routes.ts`.
+   * `list()` use cases verbatim.
+   *
+   * `collections` was previously excluded here on the grounds that Sprint 7.0 §13 deferred
+   * Collection's *admin* surface. That reasoning does not transfer: this is the public read surface,
+   * `ListCollections` + `CollectionController.list` already exist and are already wired into
+   * `wireCatalog`, and the storefront has been calling `/api/v1/public/collections` since Phase 8.1
+   * against a route that never existed. Exposing the read here adds no admin surface and does not
+   * un-defer Sprint 7.0 §13 — Collection still has no guarded write route anywhere.
    */
   readonly publicReads: {
     readonly products: ProductController;
     readonly categories: CategoryController;
+    readonly collections: CollectionController;
     readonly prices: PriceController;
     readonly inventory: InventoryController;
+    /**
+     * Cart's read (`get`) is public the same way Products/Categories/Collections/Prices/Inventory
+     * are — a shopper's own cart page has no admin credentials to present. The full
+     * `CartController` is reused verbatim (same convention as the others above, e.g. `products:
+     * catalog.products`): only `GET /public/carts/:cartId` (`public-cart-routes.ts`) actually calls
+     * into it, and that route calls `.get()` exclusively — it does not expose `create`/`add`/etc.
+     */
+    readonly cart: CartController;
   };
   /**
    * The PSP webhook ingress seam (C2-2/C2-6). A webhook has no admin Bearer token — its
@@ -535,8 +574,10 @@ export function wireAdmin(deps: AdminWiringDeps): WiredAdmin {
     publicReads: {
       products: catalog.products,
       categories: catalog.categories,
+      collections: catalog.collections,
       prices: pricing.prices,
       inventory: inventory.inventory,
+      cart: cart.cart,
     },
     paymentsWebhook: {
       recordWebhook: (input) => payments.payments.recordWebhook(input),

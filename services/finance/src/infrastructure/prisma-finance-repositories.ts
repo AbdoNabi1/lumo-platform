@@ -84,14 +84,26 @@ export class PrismaJournalRepository implements JournalRepository, LedgerEntryRe
   async findBySourceRef(sourceRef: string, tx?: unknown): Promise<readonly Journal[]> {
     const db = client(this.deps.prisma, tx);
     const rows = await db.journal.findMany({ where: { sourceRef, tenantId: this.deps.tenantId } });
-    const journals: Journal[] = [];
-    for (const row of rows) {
-      const lines = await db.ledgerEntry.findMany({
-        where: { journalId: row.id, tenantId: this.deps.tenantId },
-      });
-      journals.push(FinanceMapper.journalToDomain(row, lines));
+    if (rows.length === 0) return [];
+
+    // Phase A.15 (Task 8): was one `ledgerEntry.findMany` per journal row (N+1) — batched into a
+    // single query keyed on all journal ids, then grouped back per-journal in memory.
+    const allLines = await db.ledgerEntry.findMany({
+      where: { journalId: { in: rows.map((row) => row.id) }, tenantId: this.deps.tenantId },
+    });
+    const linesByJournalId = new Map<string, typeof allLines>();
+    for (const line of allLines) {
+      const existing = linesByJournalId.get(line.journalId);
+      if (existing === undefined) {
+        linesByJournalId.set(line.journalId, [line]);
+      } else {
+        existing.push(line);
+      }
     }
-    return journals;
+
+    return rows.map((row) =>
+      FinanceMapper.journalToDomain(row, linesByJournalId.get(row.id) ?? []),
+    );
   }
 
   async findByAccount(accountRef: string, tx?: unknown): Promise<readonly LedgerEntry[]> {

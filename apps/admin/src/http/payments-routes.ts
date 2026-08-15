@@ -1,12 +1,18 @@
 import { z } from "zod";
 import { defineRoute, type RouteDefinition } from "@platform/http";
+import type { Order } from "@platform/orders";
+import { ValidationError, toErrorEnvelope } from "@platform/utils";
 import type { WiredAdmin } from "../composition";
+import type { AdminResponse } from "../interfaces/admin-response";
 
-const createIntentBody = z.object({
-  orderRef: z.string().min(1),
-  amountMinor: z.number().int().positive(),
-  currency: z.string().length(3),
-});
+/**
+ * Phase A.1 security fix (F-03): this used to accept a caller-supplied `amountMinor`/`currency`
+ * with no server-side check against the order it names, so a manipulated amount flowed straight
+ * into the opened payment intent. The fix drops both from the accepted shape; the handler
+ * re-derives them from the authoritative `Order` (`orders:read`'s own `getOrder`, already wired on
+ * this same admin composition) named by `orderRef`.
+ */
+const createIntentBody = z.object({ orderRef: z.string().min(1) }).strict();
 const paymentIntentIdParams = z.object({ paymentIntentId: z.string().min(1) });
 const authorizeBody = z.object({
   pspReference: z.string().min(1),
@@ -35,7 +41,20 @@ export function paymentsRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       idempotent: true,
       summary: "Open a payment intent for an order (creates the PSP-side intent too)",
       schema: { body: createIntentBody },
-      handle: ({ body, context }) => admin.payments.createIntent(context.principal, body),
+      handle: async ({ body, context }): Promise<AdminResponse> => {
+        const orderResponse = await admin.orders.getOrder(context.principal, {
+          orderId: body.orderRef,
+        });
+        if (orderResponse.status < 200 || orderResponse.status >= 300) {
+          return orderResponse as AdminResponse;
+        }
+        const order = orderResponse.body as Order;
+        return admin.payments.createIntent(context.principal, {
+          orderRef: body.orderRef,
+          amountMinor: order.totalAmount().amountMinor,
+          currency: order.currency,
+        });
+      },
     }),
     defineRoute({
       method: "POST",
@@ -66,13 +85,44 @@ export function paymentsRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       path: "/payment-intents/:paymentIntentId/refund",
       version: 1,
       permission: "payments:refund",
-      summary: "Request a refund from the PSP",
+      summary: "Request a refund from the PSP (requires an Idempotency-Key header)",
       schema: { params: paymentIntentIdParams, body: refundBody },
-      handle: ({ params, body, context }) =>
-        admin.payments.refund(context.principal, {
+      /**
+       * Phase A.6 fix: this route used to call `refundLifecycle` with no `idempotencyKey` at all,
+       * so every client retry (timeout, double-click, at-least-once delivery) minted a BRAND NEW
+       * `Refund` reservation and a brand new PSP idempotency key — `RefundPaymentLifecycle` and
+       * `PaymentIntent.requestRefund` already fully support a caller-supplied `idempotencyKey`
+       * (Phase A.5, proven safe for the Returns path's `<returnId>:refund`); this route simply
+       * never fed one in. The fix is additive-only at this HTTP boundary: read the standard
+       * `Idempotency-Key` header (same convention `stripe-signature` uses, `payments-webhook-
+       * routes.ts`) and thread it straight into the existing, already-safe domain mechanism — no
+       * new idempotency system. Deliberately NOT using the generic `idempotent: true` transport
+       * response-cache (used by `create`/`authorize`/`capture` above): that mechanism blindly
+       * replays a cached response for a REUSED key regardless of body content, which would silently
+       * mask a same-key-different-amount tamper attempt instead of rejecting it — the domain-level
+       * check (`PaymentIntent.requestRefund`) already does the correct thing. A missing/empty key
+       * fails closed (422 VALIDATION, this repo's existing convention for a boundary validation
+       * failure — `pricing-resolution.ts`'s `priceUnresolvedResponse`) rather than silently
+       * defaulting to unsafe no-dedup behavior, per this mutation's real external PSP effect.
+       */
+      handle: ({ params, body, context }) => {
+        const idempotencyKey = firstHeader(context.headers?.["idempotency-key"]);
+        if (idempotencyKey === undefined || idempotencyKey.length === 0) {
+          return Promise.resolve({
+            status: 422,
+            body: toErrorEnvelope(
+              new ValidationError("Idempotency-Key header is required for refund requests", [
+                { field: "idempotency-key", message: "Idempotency-Key header is required" },
+              ]),
+            ),
+          });
+        }
+        return admin.payments.refund(context.principal, {
           paymentIntentId: params.paymentIntentId,
           ...body,
-        }),
+          idempotencyKey,
+        });
+      },
     }),
     defineRoute({
       method: "GET",
@@ -84,4 +134,10 @@ export function paymentsRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       handle: ({ params, context }) => admin.payments.getPaymentIntent(context.principal, params),
     }),
   ] as readonly RouteDefinition[];
+}
+
+/** Same convention as `payments-webhook-routes.ts`'s own `firstHeader` — self-contained per file, not exported. */
+function firstHeader(value: string | readonly string[] | undefined): string | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value as string | undefined;
 }

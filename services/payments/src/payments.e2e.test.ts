@@ -169,4 +169,55 @@ describe("payments (end to end)", () => {
     const response = await app.payments.getPaymentIntent({ paymentIntentId: id });
     expect(response.status).toBe(200);
   });
+
+  /**
+   * Phase A.3, Phase E (concurrency audit). `RefundPaymentLifecycle` (`payment-lifecycle.use-
+   * cases.ts`) checks the `totalRefunded <= totalCaptured` invariant in `requestRefund()`, THEN
+   * awaits the PSP call (`paymentProvider.refund`), and only AFTER that mutates durable state in
+   * `completeRefund()` — a real time-of-check-to-time-of-use gap around an external network call.
+   * That gap is a genuine defect IN THE CODE (see the audit report's Concurrency Audit section for
+   * the cross-process argument, which is the actually-dangerous case: two application replicas each
+   * holding their own independently-read `PaymentIntent`, each passing their own invariant check,
+   * each calling the PSP for real, with only the LOSING replica's final `save()` rejected by
+   * `PrismaPaymentIntentRepository`'s optimistic lock — after its PSP call already happened).
+   *
+   * This test tried to reproduce that race WITHIN one Node process (`Promise.all` over two
+   * `refundLifecycle` calls, first with the default zero-latency in-memory PSP stub, then with a
+   * `setTimeout`-delayed one to simulate realistic PSP network latency) and could NOT: in both
+   * cases, Node's own event-loop scheduling (full microtask drainage between successive timer/macro-
+   * task callbacks) serializes the two calls' completions, so the second request's invariant check
+   * always observes the first's already-completed state and is correctly rejected (409). This is
+   * NOT a designed protection (no lock, no transaction, no queue anywhere in this path) — it is
+   * incidental to how ONE event loop happens to interleave THIS specific `await` shape, and it says
+   * nothing about two SEPARATE processes each running their own event loop against the same
+   * Postgres row, which is what this codebase actually deploys (k8s HPA — multiple pod replicas).
+   * Recorded as observed, honest evidence either way: intra-process concurrency in this codebase, as
+   * tested, does not reproduce the race; the cross-process case could not be tested here (no Docker
+   * host in this sandbox) and remains a code-level finding, not a runtime-proven one.
+   */
+  it("Phase E: two concurrent refunds of 700 against a 1000 capture, zero-latency PSP — the second is correctly rejected (intra-process only; see report for the cross-process risk)", async () => {
+    const app = wire();
+    const created = await app.payments.createIntentLifecycle({
+      orderRef: "order-race-2",
+      amountMinor: 1000,
+      currency: "USD",
+    });
+    const id = (created.body as { paymentIntentId: string }).paymentIntentId;
+    await app.payments.advance({ paymentIntentId: id, toStatus: "processing" });
+    await app.payments.authorize({
+      paymentIntentId: id,
+      pspReference: "psp-ref-race-2",
+      paymentMethodToken: "tok_abc",
+      paymentMethodBrand: "visa",
+      authorizedAmountMinor: 1000,
+    });
+    await app.payments.captureLifecycle({ paymentIntentId: id });
+
+    const [a, b] = await Promise.all([
+      app.payments.refundLifecycle({ paymentIntentId: id, amountMinor: 700, currency: "USD" }),
+      app.payments.refundLifecycle({ paymentIntentId: id, amountMinor: 700, currency: "USD" }),
+    ]);
+
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+  });
 });

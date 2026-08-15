@@ -39,7 +39,12 @@ import {
   type PaymentCapturedPayload,
   type PaymentVerificationPort,
 } from "@platform/orders";
+import { wirePayments, type PaymentController } from "@platform/payments";
 import { StripePaymentProvider } from "@platform/psp-stripe";
+import type {
+  PaymentsPort as ReturnsPaymentsPort,
+  RefundVerificationPort,
+} from "@platform/returns";
 import {
   createRedis,
   RedisDistributedLock,
@@ -126,10 +131,18 @@ export function buildRuntimeCore(config: RuntimeConfig): RuntimeCore {
   }
   const clock = new SystemClock();
   const idGenerator = new CryptoIdGenerator();
+  // Phase A.13 (Task 1/2): previously an unsafe `as` cast supplied only `url`/`logQueries` — the real
+  // production entrypoint's PrismaClient never received `poolMax`/`connectTimeoutMs`, so
+  // `buildDatasourceUrl` (packages/db/src/client.ts) would have serialized `connection_limit=undefined`
+  // (the literal string) onto the datasource URL as soon as it started consuming those fields. The
+  // object below now structurally satisfies `DatabaseConfig` — no cast needed.
   const prisma = createPrismaClient({
     url: config.DATABASE_URL,
+    poolMax: config.DATABASE_POOL_MAX,
+    connectTimeoutMs: config.DATABASE_CONNECT_TIMEOUT_MS,
+    statementTimeoutMs: config.DATABASE_STATEMENT_TIMEOUT_MS,
     logQueries: false,
-  } as Parameters<typeof createPrismaClient>[0]);
+  });
   const redis = createRedis({
     url: config.REDIS_URL,
     keyPrefix: config.REDIS_KEY_PREFIX,
@@ -262,6 +275,174 @@ export class PrismaPaymentVerificationAdapter implements PaymentVerificationPort
     });
     return row !== null;
   }
+}
+
+/**
+ * Real `RefundVerificationPort` (Phase A.2, F-04 closure): sums `charges`/`refunds` across every
+ * payment intent for the order (same `payment_intents`/`charges`/`refunds` schema
+ * `PrismaPaymentIntentRepository` already writes, reused not duplicated) to derive the refundable
+ * ceiling — captured minus already-refunded, in the requested currency — and compares the
+ * caller-supplied amount against it. Read-only, tenant-scoped; never imports `@platform/payments`
+ * (same decoupling convention as `PrismaPaymentVerificationAdapter` above). This mirrors that
+ * adapter's exact shape: Returns asks Payments' own authoritative ledger, Returns computes nothing
+ * itself.
+ */
+export class PrismaRefundVerificationAdapter implements RefundVerificationPort {
+  private readonly prisma: RuntimeCore["prisma"];
+  private readonly tenantId: string;
+
+  constructor(prisma: RuntimeCore["prisma"], tenantId: string) {
+    this.prisma = prisma;
+    this.tenantId = tenantId;
+  }
+
+  async isRefundable(orderRef: string, amountMinor: number, currency: string): Promise<boolean> {
+    const intents = await this.prisma.paymentIntent.findMany({
+      where: { orderRef, tenantId: this.tenantId, currency },
+      include: { charges: true, refunds: true },
+    });
+    const totalCaptured = intents.reduce(
+      (sum, intent) =>
+        sum + intent.charges.reduce((chargeSum, charge) => chargeSum + charge.amountMinor, 0),
+      0,
+    );
+    // Phase A.10 (Task 3): same fix as `PrismaPaymentsPortAdapter.requestRefund` below — a `failed`
+    // refund's reservation was released domain-side and must not shrink the refundable ceiling this
+    // check reports back to Returns' `DecideResolution`.
+    const totalRefunded = intents.reduce(
+      (sum, intent) =>
+        sum +
+        intent.refunds
+          .filter((refund) => refund.status !== "failed")
+          .reduce((refundSum, refund) => refundSum + refund.amountMinor, 0),
+      0,
+    );
+    return amountMinor <= totalCaptured - totalRefunded;
+  }
+}
+
+/**
+ * Real Returns `PaymentsPort` (Phase A.3, refund execution closure): `services/returns/src/
+ * composition.ts` hardcoded an offline no-op (`InMemoryPaymentsAdapter`) as this port in every
+ * environment, so an approved, amount-bounded Returns refund had zero downstream Payments effect
+ * anywhere in this codebase (flagged, not fixed, by `PHASE_A2_REFUND_SECURITY_CLOSURE_AUDIT.md`
+ * Risk 1). This adapter closes it by bridging to Payments' OWN already-real execution path —
+ * `RefundPaymentLifecycle` (the identical use case `POST /payment-intents/:id/refund` already
+ * uses), reached here through the already-public `wirePayments()`/`PaymentController` — so the
+ * money movement goes through the exact same domain invariant (`totalRefunded <= totalCaptured`),
+ * optimistic locking, and PSP call as the pre-existing real refund route. No new business logic is
+ * introduced; this is wiring, not a new architecture.
+ *
+ * The target `PaymentIntent` is resolved the same way `PrismaRefundVerificationAdapter` above
+ * derives its refundable ceiling: reading Payments' own `payment_intents`/`charges`/`refunds`
+ * tables directly, tenant-scoped, never importing `@platform/payments`'s domain/Prisma internals
+ * for this read. The WRITE, by contrast, deliberately does go through `@platform/payments`'s public
+ * `wirePayments()` — Phase L's own guidance prefers reusing an existing Payments application use
+ * case over re-deriving its invariants outside the aggregate.
+ *
+ * Known, documented limitation (not solved here — no speculative engineering, ADR-0014-class
+ * tension left for a future sprint if it ever becomes real): picks the single payment intent for
+ * the order+currency with sufficient remaining; does not split a refund across multiple intents.
+ * Every order this codebase's checkout flow produces has exactly one `PaymentIntent` per currency.
+ *
+ * Idempotency (Phase A.4 + A.5): `RefundPaymentLifecycle`'s PSP idempotency key is derived from its
+ * own durably-reserved refund id (`payment-lifecycle.use-cases.ts`'s `reserve()`), not a fresh id
+ * per call. Through Phase A.4 that only protected retries of ONE reservation's settlement step
+ * (e.g. an optimistic-lock conflict); Returns' own caller-supplied idempotency key (this
+ * adapter's `idempotencyKey` parameter) was received and then discarded (`_idempotencyKey`,
+ * unused) — so a caller retrying the WHOLE `requestRefund()` call (e.g. after a timeout) got a
+ * brand-new reservation with a brand-new id, and the PSP could not recognize it as a retry of the
+ * same logical refund. Phase A.5 closes this: the key is now threaded straight through to
+ * `RefundPaymentLifecycleInput.idempotencyKey`, which `PaymentIntent.requestRefund` uses to find
+ * (not recreate) the existing reservation on a full-request retry — see the Phase A.5 report's
+ * Idempotency Key Trace / Minimal Fix sections.
+ *
+ * Atomicity note (Phase A.13.1): Returns' `DecideResolution` now calls this AFTER its own Prisma
+ * transaction has already committed — the resolution decision is durable before this ever runs.
+ * This method itself is not wrapped in any transaction; internally it opens its OWN independent
+ * `prisma.$transaction()`(s) — Phase A.4 split `RefundPaymentLifecycle` into two committed
+ * transactions (reserve, then settle) around the PSP call, still on the same shared `prisma`
+ * client. None of these are atomically joined with Returns' own transaction, and none needs to be:
+ * no Postgres transaction (Returns' or Payments') is open while the PSP call is in flight. See
+ * PHASE_A13_1_RETURNS_REFUND_TRANSACTION_BOUNDARY_CLOSURE_REPORT.md and the Phase A.4 report's PSP
+ * Ordering / Retry Analysis sections.
+ */
+export class PrismaPaymentsPortAdapter implements ReturnsPaymentsPort {
+  private readonly prisma: RuntimeCore["prisma"];
+  private readonly tenantId: string;
+  private readonly payments: PaymentController;
+
+  constructor(prisma: RuntimeCore["prisma"], tenantId: string, payments: PaymentController) {
+    this.prisma = prisma;
+    this.tenantId = tenantId;
+    this.payments = payments;
+  }
+
+  async requestRefund(
+    orderRef: string,
+    amountMinor: number,
+    currency: string,
+    idempotencyKey: string,
+  ): Promise<void> {
+    const intents = await this.prisma.paymentIntent.findMany({
+      where: { orderRef, tenantId: this.tenantId, currency },
+      include: { charges: true, refunds: true },
+    });
+    const target = intents.find((intent) => {
+      const captured = intent.charges.reduce((sum, charge) => sum + charge.amountMinor, 0);
+      // Phase A.10 (Task 3): mirrors `PaymentIntent.remaining()` (`services/payments/src/domain/
+      // payment-intent.ts`) — a `failed` refund's reservation was released and must not shrink the
+      // capacity this pre-check computes. Pre-fix this summed every refund row unconditionally, so
+      // an order with a prior failed refund attempt could be wrongly reported as having
+      // insufficient remaining amount even though the domain's own authoritative check would have
+      // allowed it — a false rejection, never an over-refund (the domain check downstream is
+      // unaffected), but still a real selection-layer miscount worth closing with the same filter
+      // the domain already applies.
+      const refunded = intent.refunds
+        .filter((refund) => refund.status !== "failed")
+        .reduce((sum, refund) => sum + refund.amountMinor, 0);
+      return captured - refunded >= amountMinor;
+    });
+    if (target === undefined) {
+      throw new Error(
+        `PrismaPaymentsPortAdapter: no payment intent for order "${orderRef}" (${currency}) has ` +
+          `sufficient remaining amount to refund ${amountMinor}`,
+      );
+    }
+
+    const response = await this.payments.refundLifecycle({
+      paymentIntentId: target.id,
+      amountMinor,
+      currency,
+      idempotencyKey,
+    });
+    if (response.status >= 400) {
+      throw new Error(
+        `PrismaPaymentsPortAdapter: refund execution failed (status ${response.status}): ` +
+          JSON.stringify(response.body),
+      );
+    }
+  }
+}
+
+/**
+ * Builds the `PaymentController` `PrismaPaymentsPortAdapter` bridges to — a second `wirePayments()`
+ * instance from the one `wireAdmin`'s own `payments` screen uses, same convention as
+ * `buildPaymentCapturedRuntime` building its own separate Orders slice: stateless composition over
+ * the SAME shared `prisma` client and `paymentProvider`, so a second instance is cheap and correct,
+ * not duplicated persistence.
+ */
+export function buildReturnsPaymentsPortAdapter(core: RuntimeCore): PrismaPaymentsPortAdapter {
+  const tenantId = core.config.TENANT_DEFAULT_ID;
+  const { payments } = wirePayments({
+    serializer: core.serializer,
+    idGenerator: core.idGenerator,
+    clock: core.clock,
+    prisma: core.prisma,
+    tenantId,
+    paymentProvider: core.paymentProvider,
+  });
+  return new PrismaPaymentsPortAdapter(core.prisma, tenantId, payments);
 }
 
 /**

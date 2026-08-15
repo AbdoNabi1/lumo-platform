@@ -6,6 +6,8 @@ import type {
 } from "../application/change-item-quantity.use-case";
 import type { CheckOutCart, CheckOutCartInput } from "../application/check-out-cart.use-case";
 import type { CreateCart, CreateCartInput } from "../application/create-cart.use-case";
+import type { GetCart, GetCartInput } from "../application/get-cart.use-case";
+import type { GetCurrentCart, GetCurrentCartInput } from "../application/get-current-cart.use-case";
 import type {
   CartLifecycleInput,
   ClearCart,
@@ -22,6 +24,8 @@ import { type ControllerResponse, present } from "./presenter";
 
 export interface CartControllerDeps {
   readonly createCart: CreateCart;
+  readonly getCart: GetCart;
+  readonly getCurrentCart: GetCurrentCart;
   readonly addItem: AddItem;
   readonly removeItem: RemoveItem;
   readonly changeItemQuantity: ChangeItemQuantity;
@@ -47,6 +51,15 @@ export class CartController {
 
   async create(input: CreateCartInput): Promise<ControllerResponse> {
     return present(await this.deps.createCart.execute(input), 201);
+  }
+
+  async get(input: GetCartInput): Promise<ControllerResponse> {
+    return present(await this.deps.getCart.execute(input), 200);
+  }
+
+  /** `body` is the caller's `Cart | null` (Phase 17.1) — `null` on a clean "no cart yet" outcome. */
+  async getCurrent(input: GetCurrentCartInput): Promise<ControllerResponse> {
+    return present(await this.deps.getCurrentCart.execute(input), 200);
   }
 
   async add(input: AddItemInput): Promise<ControllerResponse> {

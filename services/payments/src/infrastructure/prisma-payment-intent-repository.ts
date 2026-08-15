@@ -15,10 +15,14 @@ export interface PrismaPaymentIntentRepositoryDeps {
 }
 
 /**
- * Production `PaymentIntentRepository` on the `payments` schema. Charges/refunds/attempts are
- * append-only (`skipDuplicates`, PK = entity id — the financial trail is never rewritten).
- * Optimistic locking + same-transaction outbox per ADR-0003. Only `psp_token`/`payment_method`
- * (tokenized) are stored — card data never touches this schema (G-27).
+ * Production `PaymentIntentRepository` on the `payments` schema. Charges/attempts are append-only
+ * (`skipDuplicates`, PK = entity id — never rewritten). Refunds are append-only in identity/amount/
+ * occurredAt but their `status` transitions exactly once post-creation (`pending` ->
+ * `completed`|`failed`, Phase A.4 refund-concurrency remediation) — written via per-row `upsert`
+ * so an existing reservation's settlement is durably visible to every subsequent reader, not
+ * silently dropped by `skipDuplicates`. Optimistic locking (`version`) + same-transaction outbox
+ * per ADR-0003. Only `psp_token`/`payment_method` (tokenized) are stored — card data never
+ * touches this schema (G-27).
  */
 export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
   private readonly deps: PrismaPaymentIntentRepositoryDeps;
@@ -59,8 +63,12 @@ export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
       await client.charge.createMany({ data: charges, skipDuplicates: true });
     }
     const refunds = PaymentIntentMapper.toRefundRows(intent, tenantId);
-    if (refunds.length > 0) {
-      await client.refund.createMany({ data: refunds, skipDuplicates: true });
+    for (const refund of refunds) {
+      await client.refund.upsert({
+        where: { id: refund.id },
+        create: refund,
+        update: { status: refund.status },
+      });
     }
     const attempts = PaymentIntentMapper.toAttemptRows(intent, tenantId);
     if (attempts.length > 0) {
@@ -94,6 +102,26 @@ export class PrismaPaymentIntentRepository implements PaymentIntentRepository {
     const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
     const row = await client.paymentIntent.findFirst({
       where: { idempotencyKey, tenantId: this.deps.tenantId },
+      include: {
+        charges: { orderBy: { occurredAt: "asc" } },
+        refunds: { orderBy: { occurredAt: "asc" } },
+        attempts: { orderBy: { occurredAt: "asc" } },
+      },
+    });
+    if (row === null) return null;
+    return PaymentIntentMapper.toDomain(
+      { ...row, paymentMethod: row.paymentMethod as { token: string; brand?: string } },
+      row.charges,
+      row.refunds,
+      row.attempts,
+    );
+  }
+
+  /** Phase A.10 (Tasks 4-6): correlates a PSP webhook's own reference (e.g. Stripe's `pi_...` id) to our domain intent. */
+  async findByPspReference(pspReference: string, tx?: unknown): Promise<PaymentIntent | null> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const row = await client.paymentIntent.findFirst({
+      where: { pspReference, tenantId: this.deps.tenantId },
       include: {
         charges: { orderBy: { occurredAt: "asc" } },
         refunds: { orderBy: { occurredAt: "asc" } },

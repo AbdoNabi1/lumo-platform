@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { AggregateRoot, BusinessRuleError, UniqueEntityId } from "@platform/domain";
 import { ReturnTransitioned } from "./events/return-transitioned.event";
 import { ReturnAttempt, type ReturnAttemptKind, type ReturnAttemptOutcome } from "./return-attempt";
@@ -33,6 +34,26 @@ const RESOLUTION_STATUS_BY_OUTCOME: Readonly<Record<ResolutionOutcome, ReturnSta
   replacement: "replacement_requested",
   repair: "repair_requested",
 };
+
+/**
+ * RFC-4122-shaped (version 5, variant 10) UUID deterministically derived from `input`. `attempts`
+ * and `inspections` need a stable id derived from this aggregate's id plus a discriminator, but
+ * `id_column` is `@db.Uuid` in Postgres (Phase A.25 Task 11: the previous plain string
+ * concatenation — `${this.id}${n}` — was never a valid UUID and broke on the first real write;
+ * never caught because no prior test exercised this against real Postgres).
+ */
+function deterministicUuid(input: string): string {
+  const hex = createHash("sha1").update(input).digest("hex").slice(0, 32);
+  const timeHiAndVersion = `5${hex.slice(13, 16)}`;
+  const variantNibble = ((parseInt(hex[16] ?? "0", 16) & 0x3) | 0x8).toString(16);
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    timeHiAndVersion,
+    `${variantNibble}${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join("-");
+}
 
 interface ReturnRequestProps {
   readonly orderRef: string;
@@ -152,7 +173,7 @@ export class ReturnRequest extends AggregateRoot<ReturnRequestProps> {
     }
     this.props.inspections.push(
       ReturnInspection.create(
-        UniqueEntityId.from(this.id.toString() + itemRef),
+        UniqueEntityId.from(deterministicUuid(`${this.id.toString()}:inspection:${itemRef}`)),
         itemRef,
         passed,
         occurredAt,
@@ -199,7 +220,7 @@ export class ReturnRequest extends AggregateRoot<ReturnRequestProps> {
     this.transition("closed", eventId, occurredAt);
   }
 
-  /** Records a warehouse callback receipt as an append-only attempt (replay-safety is enforced by the application layer's `ProcessedWarehouseCallbackStore`, before this is ever called twice for the same callback). */
+  /** Records a warehouse callback receipt as an append-only attempt — replay-safety is enforced by the application layer checking `attempts` for this same `reference` (Phase A.18) before this is ever called twice for the same callback. */
   recordWarehouseCallback(occurredAt: Date, reference?: string): void {
     this.recordAttempt("warehouse_callback", "succeeded", occurredAt, reference);
   }
@@ -212,7 +233,9 @@ export class ReturnRequest extends AggregateRoot<ReturnRequestProps> {
   ): void {
     this.props.attempts.push(
       ReturnAttempt.create(
-        UniqueEntityId.from(this.id.toString() + this.props.attempts.length),
+        UniqueEntityId.from(
+          deterministicUuid(`${this.id.toString()}:attempt:${this.props.attempts.length}`),
+        ),
         kind,
         outcome,
         occurredAt,

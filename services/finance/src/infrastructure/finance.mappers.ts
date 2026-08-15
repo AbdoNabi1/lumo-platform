@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Money, UniqueEntityId } from "@platform/domain";
 import type { Result } from "@platform/types";
 import { UnexpectedError } from "@platform/utils";
@@ -28,6 +29,18 @@ function must<T>(result: Result<T, { message: string }>, what: string): T {
     throw new UnexpectedError(`Corrupt finance row: invalid ${what} (${result.error.message})`);
   }
   return result.value;
+}
+
+/** RFC-4122-shaped (version 5, variant 10) UUID deterministically derived from `input`. */
+function deterministicUuid(input: string): string {
+  const hex = createHash("sha1").update(input).digest("hex").slice(0, 32);
+  const timeLow = hex.slice(0, 8);
+  const timeMid = hex.slice(8, 12);
+  const timeHiAndVersion = `5${hex.slice(13, 16)}`;
+  const variantNibble = ((parseInt(hex[16] ?? "0", 16) & 0x3) | 0x8).toString(16);
+  const clockSeq = `${variantNibble}${hex.slice(17, 20)}`;
+  const node = hex.slice(20, 32);
+  return `${timeLow}-${timeMid}-${timeHiAndVersion}-${clockSeq}-${node}`;
 }
 
 // -- Journal / LedgerEntry --------------------------------------------------------------------
@@ -86,7 +99,15 @@ export class FinanceMapper {
   static ledgerEntryRows(journal: Journal, tenantId: string) {
     if (!journal.isPosted) return [];
     return journal.toLedgerEntries().map((entry) => ({
-      id: `${journal.id.toString()}:${entry.accountRef}:${entry.direction.value}`,
+      // Phase A.25 (Task 9): `ledger_entries.id` is `@db.Uuid` — this used to be the composite
+      // string `journalId:accountRef:direction` directly, which Postgres/Prisma rejects as an
+      // invalid UUID (caught by the first real-Postgres integration test this repository ever
+      // had). Hashed into a deterministic UUID so the idempotency property the composite key was
+      // for — replaying the same journal produces the same ledger-entry ids, so `skipDuplicates`
+      // still dedupes correctly — is preserved.
+      id: deterministicUuid(
+        `${journal.id.toString()}:${entry.accountRef}:${entry.direction.value}`,
+      ),
       tenantId,
       journalId: journal.id.toString(),
       sourceRef: entry.sourceRef,

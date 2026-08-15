@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { createPrismaClient, PrismaUnitOfWork } from "@platform/db";
-import type { Database, TransactionClient } from "@platform/db";
+import { PrismaUnitOfWork } from "@platform/db";
+import type { TransactionClient } from "@platform/db";
+import { createTestPrismaClient } from "@platform/db/testing";
 import { UniqueEntityId } from "@platform/domain";
 import { InMemoryEventSerializer } from "@platform/domain-events/testing";
 import { OutboxWriter, rootEventContext } from "@platform/messaging";
@@ -30,9 +31,7 @@ describe.runIf(Boolean(databaseUrl))("Prisma security repositories (integration)
   const tenantId = "tenant-sec-itest";
 
   function wire() {
-    const prisma = createPrismaClient({ url: databaseUrl, logQueries: false } as Parameters<
-      typeof createPrismaClient
-    >[0]) as Database;
+    const prisma = createTestPrismaClient(databaseUrl);
     const outbox = new OutboxWriter<TransactionClient>({
       store: new PrismaOutboxStore(prisma),
       translator: new SecurityEventTranslator(),

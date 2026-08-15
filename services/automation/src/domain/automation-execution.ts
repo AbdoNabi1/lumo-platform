@@ -33,8 +33,8 @@ interface AutomationExecutionProps {
 
 /**
  * One append-only execution run of a workflow (Sprint 5.3) — idempotent/replay-safe at the
- * application layer via `ProcessedTriggerStore` (keyed by `triggerId`); this entity itself only
- * enforces the retry/dead-letter transition table.
+ * application layer via the workflow's own `executions` list (keyed by `triggerId`, Phase A.18);
+ * this entity itself only enforces the retry/dead-letter transition table.
  */
 export class AutomationExecution extends Entity<AutomationExecutionProps> {
   static start(id: UniqueEntityId, triggerId: string, occurredAt: Date): AutomationExecution {

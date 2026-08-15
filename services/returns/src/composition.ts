@@ -21,6 +21,7 @@ import {
   InspectItems,
   ReceivePackage,
 } from "./application/return-lifecycle.use-cases";
+import type { PaymentsPort, RefundVerificationPort } from "./application/ports";
 import type { ReturnRequestRepository } from "./domain/return-request-repository";
 import { InMemoryReturnRequestRepository } from "./infrastructure/in-memory-return-request-repository";
 import {
@@ -28,7 +29,7 @@ import {
   InMemoryNotificationAdapter,
   InMemoryOrdersAdapter,
   InMemoryPaymentsAdapter,
-  InMemoryProcessedWarehouseCallbackStore,
+  InMemoryRefundVerificationAdapter,
   InMemoryShippingAdapter,
 } from "./infrastructure/in-memory-port-adapters";
 import { InMemoryUnitOfWork } from "./infrastructure/in-memory-unit-of-work";
@@ -47,11 +48,28 @@ export interface ReturnsWiringDeps {
    * Production persistence (G-39/C-01). Present ⇒ `PrismaReturnRequestRepository` +
    * `PrismaUnitOfWork` (same `prisma?`/`tenantId?`-presence convention as `wireOrders`/
    * `wireFulfillment`); absent ⇒ in-memory, unchanged. The 4 reference-only outbound ports stay
-   * in-memory in both branches — out of scope for C-01.
+   * in-memory in both branches — out of scope for C-01. `ReceivePackage`'s warehouse-callback dedup
+   * (Phase A.18) is no longer a separate port — it reads `ReturnRequest.attempts` directly, so it
+   * is automatically Prisma-backed and tx-scoped whenever the aggregate itself is.
    */
   readonly prisma?: Database;
   /** Required alongside `prisma` (ADR-0008) — every Returns table is tenant-scoped. */
   readonly tenantId?: string;
+  /**
+   * Gates `DecideResolution`'s staff-decided refund amount against the order's refundable ceiling
+   * (Phase A.1, F-04). Passed straight through to `DecideResolution` below; defaults to Returns'
+   * own always-verify in-memory stub when absent — no behavior change for existing callers.
+   */
+  readonly refundVerification?: RefundVerificationPort;
+  /**
+   * Executes an approved refund against Payments (Phase A.3). Passed straight through to
+   * `DecideResolution` below; defaults to Returns' own offline no-op stub when absent — no
+   * behavior change for existing callers/tests. Unlike `refundVerification` (a read-only bound
+   * check), this is the actual write side effect: production wires it to a real adapter that
+   * reaches Payments' own `RefundPaymentLifecycle` (see `apps/runtime/src/composition.ts`,
+   * `PrismaPaymentsPortAdapter`).
+   */
+  readonly paymentsPort?: PaymentsPort;
 }
 
 export interface WiredReturns {
@@ -68,10 +86,10 @@ function buildController(
 ): ReturnsController {
   const ordersPort = new InMemoryOrdersAdapter();
   const notifications = new InMemoryNotificationAdapter();
-  const paymentsPort = new InMemoryPaymentsAdapter();
+  const paymentsPort = deps.paymentsPort ?? new InMemoryPaymentsAdapter();
   const inventoryPort = new InMemoryInventoryAdapter();
   const shippingPort = new InMemoryShippingAdapter();
-  const processedWarehouseCallbacks = new InMemoryProcessedWarehouseCallbackStore();
+  const refundVerification = deps.refundVerification ?? new InMemoryRefundVerificationAdapter();
 
   const lifecycleDeps = {
     returns,
@@ -94,12 +112,11 @@ function buildController(
     receivePackage: new ReceivePackage({
       ...lifecycleDeps,
       shippingPort,
-      processedWarehouseCallbacks,
     }),
     inspectItems: new InspectItems(lifecycleDeps),
     acceptItems: new AcceptItems({ ...lifecycleDeps, inventoryPort }),
     advanceReturn: new AdvanceReturn(lifecycleDeps),
-    decideResolution: new DecideResolution({ ...lifecycleDeps, paymentsPort }),
+    decideResolution: new DecideResolution({ ...lifecycleDeps, paymentsPort, refundVerification }),
   });
 }
 

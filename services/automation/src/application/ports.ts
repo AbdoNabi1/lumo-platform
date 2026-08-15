@@ -4,9 +4,3 @@ import type { AutomationAction } from "../domain/value-objects/trigger-action";
 export interface ActionDispatcherPort {
   dispatch(actions: readonly AutomationAction[], triggerId: string): Promise<void>;
 }
-
-/** Replay-safe trigger-event dedup — backs event-driven `TriggerWorkflow`'s idempotency. */
-export interface ProcessedTriggerStore {
-  hasProcessed(triggerId: string): Promise<boolean>;
-  markProcessed(triggerId: string): Promise<void>;
-}

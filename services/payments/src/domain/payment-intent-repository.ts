@@ -11,4 +11,12 @@ export interface PaymentIntentRepository {
    * the field through `PaymentIntent`/`CreatePaymentIntent` to make this live.
    */
   findByIdempotencyKey(idempotencyKey: string, tx?: unknown): Promise<PaymentIntent | null>;
+  /**
+   * Looks up an intent by the PSP's OWN reference (`PaymentIntent.pspReference`, set by
+   * `AuthorizePayment` — e.g. Stripe's `pi_...` id). Phase A.10 (Tasks 4-6): a Stripe webhook's
+   * `data.object.id` for `payment_intent.*` events IS this value, never our internally-generated
+   * domain id — `findById` can never match it. Additive: existing callers that only ever look up by
+   * domain id are unaffected.
+   */
+  findByPspReference(pspReference: string, tx?: unknown): Promise<PaymentIntent | null>;
 }

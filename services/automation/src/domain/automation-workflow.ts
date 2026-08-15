@@ -77,7 +77,7 @@ export class AutomationWorkflow extends AggregateRoot<AutomationWorkflowProps> {
     this.transition("archived", eventId, occurredAt);
   }
 
-  /** Starts a new execution — the caller (application layer) has already deduped by `triggerId` via `ProcessedTriggerStore`. */
+  /** Starts a new execution — the caller (application layer) has already deduped by `triggerId` against this workflow's own `executions` (Phase A.18). */
   startExecution(triggerId: string, eventId: string, occurredAt: Date): AutomationExecution {
     if (this.props.status.value !== "active") {
       throw new BusinessRuleError(`Workflow is not active (status: ${this.props.status.value})`);

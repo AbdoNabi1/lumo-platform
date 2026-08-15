@@ -15,7 +15,23 @@ export interface InventoryReservationResult {
   readonly reservationRef: string;
 }
 
-/** Requests stock reservation from Inventory — Orders never reserves/moves stock itself. */
+/**
+ * Requests stock reservation from Inventory — Orders never reserves/moves stock itself.
+ *
+ * IDEMPOTENCY CONTRACT (Phase A.16, Task 4/5 — closes the A.15 §20/§24 orphan-reservation risk):
+ * implementers MUST be idempotent keyed on `orderId` alone — calling `requestReservation(orderId)`
+ * twice for the SAME order must return the SAME `reservationRef`, never create a second reservation.
+ * This is required because `RequestFulfillment` (`order-lifecycle.use-cases.ts`) has no durable local
+ * state distinguishing "reservation already requested" from "not yet requested" between this call and
+ * `ShippingPort.requestShipment` — if the shipment call then fails, a caller retry calls
+ * `requestReservation(orderId)` again with no other information available. `orderId` is already the
+ * natural, stable, pre-existing correlation key (no port signature change needed, unlike Licensing's
+ * `collect()` which had no caller-supplied identity at all) — reusing it here, rather than adding a
+ * new persisted intermediate `Order` status (a schema/business-semantics change explicitly out of
+ * this phase's scope per the brief), is what closes the orphan-reservation window. See
+ * `in-memory-port-adapters.ts` for the reference implementation and `order-lifecycle.use-cases.ts`'s
+ * `RequestFulfillment` class doc for the full analysis.
+ */
 export interface InventoryPort {
   requestReservation(orderId: string): Promise<InventoryReservationResult>;
 }
@@ -24,7 +40,12 @@ export interface ShipmentResult {
   readonly shipmentRef: string;
 }
 
-/** Requests shipment creation from Shipping — Orders never ships anything itself. */
+/**
+ * Requests shipment creation from Shipping — Orders never ships anything itself.
+ *
+ * IDEMPOTENCY CONTRACT (Phase A.16, Task 4/5): same `orderId`-keyed idempotency requirement as
+ * `InventoryPort.requestReservation` — see that interface's doc for the full reasoning.
+ */
 export interface ShippingPort {
   requestShipment(orderId: string): Promise<ShipmentResult>;
 }

@@ -26,4 +26,15 @@ export class InMemoryCartRepository implements CartRepository {
   async findById(id: string): Promise<Cart | null> {
     return this.store.get(id) ?? null;
   }
+
+  /** Last matching entry in insertion order wins when more than one exists (see the port doc comment). */
+  async findBySessionRef(sessionRef: string): Promise<Cart | null> {
+    let match: Cart | null = null;
+    for (const candidate of this.store.values()) {
+      if (candidate.sessionRef === sessionRef && candidate.status === "active") {
+        match = candidate;
+      }
+    }
+    return match;
+  }
 }

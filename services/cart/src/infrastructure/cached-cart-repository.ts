@@ -85,6 +85,18 @@ export class CachedCartRepository implements CartRepository {
     return cart;
   }
 
+  /**
+   * Deliberately uncached (Phase 17.1) — session lookups are keyed by `sessionRef`, not `cartId`,
+   * so caching them would need a second cache-key strategy for one call site (the guest
+   * current-cart read) that isn't the hot path `findById` already optimizes for a live checkout.
+   * Not a speculative addition to defer: a real cache here would need its own invalidation story
+   * (e.g. on every mutation, not just `save`'s single-key delete), which is out of this phase's
+   * scope.
+   */
+  async findBySessionRef(sessionRef: string, tx?: unknown): Promise<Cart | null> {
+    return this.deps.inner.findBySessionRef(sessionRef, tx);
+  }
+
   private key(cartId: string): string {
     return `tenant:${this.deps.tenantId}:cart:${cartId}`;
   }

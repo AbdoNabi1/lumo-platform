@@ -10,6 +10,16 @@ import type { SegmentStore } from "../ports/segment-store";
  * keying (`ports/segment-store.ts`'s module doc). Call once per adapter with a fresh store factory (a
  * function, not an instance, so each `it` gets isolated state).
  */
+/**
+ * Phase A.20 (Task 7): real ISO timestamps standing in for the placeholder strings `"t1"`/`"t2"`.
+ * Unlike `ComputedAttributeCache.attributes` (a `Json` blob), `applyMembershipUpdate`'s
+ * `evaluatedAt` flows directly into `SegmentMembership.enteredAt`/`exitedAt`
+ * (`domain/segment-membership.ts`'s `nextTimestamps`), which map to real PostgreSQL `DateTime`
+ * columns — `new Date("t1")` is Invalid Date there. See
+ * PHASE_A19_REAL_POSTGRESQL_VALIDATION_REPORT.md §10.
+ */
+const T1 = "2026-07-21T00:00:01.000Z";
+const T2 = "2026-07-21T00:00:02.000Z";
 export function runSegmentStoreContractTests(
   adapterName: string,
   makeStore: () => SegmentStore,
@@ -180,7 +190,7 @@ export function runSegmentStoreContractTests(
           definitionVersion: 1,
           matchedRuleIds: [],
           inputs: new Map(),
-          evaluatedAt: "t1",
+          evaluatedAt: T1,
         }).membership!,
       );
       const bEntered = applyMembershipUpdate(null, memberB.type, memberB.value, segmentId, {
@@ -189,7 +199,7 @@ export function runSegmentStoreContractTests(
         definitionVersion: 1,
         matchedRuleIds: [],
         inputs: new Map(),
-        evaluatedAt: "t1",
+        evaluatedAt: T1,
       }).membership!;
       const bExited = applyMembershipUpdate(bEntered, memberB.type, memberB.value, segmentId, {
         isMember: false,
@@ -197,7 +207,7 @@ export function runSegmentStoreContractTests(
         definitionVersion: 1,
         matchedRuleIds: [],
         inputs: new Map(),
-        evaluatedAt: "t2",
+        evaluatedAt: T2,
       }).membership!;
       await store.saveCurrent(bExited);
 
@@ -218,7 +228,7 @@ export function runSegmentStoreContractTests(
           definitionVersion: 1,
           matchedRuleIds: [],
           inputs: new Map(),
-          evaluatedAt: "t1",
+          evaluatedAt: T1,
         }).membership!,
       );
       // Re-saving the first pair must not duplicate it in the listing.

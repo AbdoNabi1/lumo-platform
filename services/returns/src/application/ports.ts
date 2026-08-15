@@ -18,6 +18,16 @@ export interface PaymentsPort {
   ): Promise<void>;
 }
 
+/**
+ * Verifies a staff-decided refund amount does not exceed the refundable ceiling for the order
+ * (Phase A.1, F-04) — reference-only, Returns never computes the ceiling itself (Returns prices
+ * nothing, by design). Optional: when unwired, behavior is unchanged from before this port
+ * existed, same convention as Orders' `PaymentVerificationPort`.
+ */
+export interface RefundVerificationPort {
+  isRefundable(orderRef: string, amountMinor: number, currency: string): Promise<boolean>;
+}
+
 export interface RestockItem {
   readonly productRef: string;
   readonly quantity: number;
@@ -31,10 +41,4 @@ export interface InventoryPort {
 /** Verifies a return shipment with Shipping — reference-only, Returns never owns the shipment lifecycle itself. */
 export interface ShippingPort {
   verifyReturnShipment(orderRef: string): Promise<boolean>;
-}
-
-/** Replay-safe warehouse-callback dedup — unique per `(source, callback)`, backing `ReceivePackage`'s idempotency. */
-export interface ProcessedWarehouseCallbackStore {
-  hasProcessed(source: string, callbackId: string): Promise<boolean>;
-  markProcessed(source: string, callbackId: string): Promise<void>;
 }

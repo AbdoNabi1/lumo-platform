@@ -87,7 +87,7 @@ describe("PaymentIntent", () => {
     expect(pi.status.value).toBe("captured");
 
     pi.requestRefund(usd(5000), "evt-5", new Date(0));
-    pi.completeRefund(usd(5000), "evt-6", new Date(0));
+    pi.completeRefund("evt-5", "evt-6", new Date(0));
     expect(pi.status.value).toBe("refunded");
 
     pi.close("evt-7", new Date(0));
@@ -108,5 +108,66 @@ describe("PaymentIntent", () => {
     expect(pi.pullDomainEvents().some((e) => e.eventName === "payment.webhook_received")).toBe(
       true,
     );
+  });
+});
+
+/**
+ * Phase A.2 — Task 5: proves `totalRefunded <= totalCaptured` at the domain layer itself
+ * (`requestRefund`'s `amount.isGreaterThan(this.remaining())` guard). captured=1000,
+ * alreadyRefunded=200 (one completed refund) ⇒ remaining=800 for every case below. This invariant
+ * protects any caller that routes through `PaymentIntent.requestRefund` (the legacy `refund()`
+ * carries the identical guard) — i.e. `RefundPaymentLifecycle` /
+ * `POST /payment-intents/:id/refund`. It does NOT protect Returns' `DecideResolution` /
+ * `POST /returns/:id/resolution`, which never touches a `PaymentIntent` at all (see
+ * PHASE_A2_REFUND_SECURITY_CLOSURE_AUDIT.md, Task 5).
+ */
+describe("PaymentIntent.requestRefund — totalRefunded <= totalCaptured invariant", () => {
+  /** captured=1000, one already-completed refund of 200 ⇒ remaining()=800. */
+  function capturedAndPartiallyRefunded(): PaymentIntent {
+    const pi = PaymentIntent.create(UniqueEntityId.from("pi-invariant"), "order-1", usd(1000));
+    pi.capture(token(), "evt-capture", new Date(0));
+    pi.requestRefund(usd(200), "evt-refund-1", new Date(0));
+    pi.completeRefund("evt-refund-1", "evt-refund-1-complete", new Date(0));
+    pi.pullDomainEvents();
+    return pi;
+  }
+
+  it("valid: a refund request of 300 (within the 800 remaining) succeeds", () => {
+    const pi = capturedAndPartiallyRefunded();
+    expect(() => pi.requestRefund(usd(300), "evt-refund-2", new Date(0))).not.toThrow();
+  });
+
+  it("boundary: a refund request of exactly 800 (the full remaining) succeeds", () => {
+    const pi = capturedAndPartiallyRefunded();
+    expect(() => pi.requestRefund(usd(800), "evt-refund-2", new Date(0))).not.toThrow();
+  });
+
+  it("invalid: a refund request of 801 (one cent over remaining) fails", () => {
+    const pi = capturedAndPartiallyRefunded();
+    expect(() => pi.requestRefund(usd(801), "evt-refund-2", new Date(0))).toThrow(
+      BusinessRuleError,
+    );
+  });
+
+  it("extreme (Task 4 exploit scenario): a refund request of 5000 against remaining=800 fails", () => {
+    const pi = capturedAndPartiallyRefunded();
+    expect(() => pi.requestRefund(usd(5000), "evt-refund-2", new Date(0))).toThrow(
+      BusinessRuleError,
+    );
+  });
+
+  it('the legacy refund() method carries the identical invariant (its own captured=1000/refunded=200 fixture — legacy refund() keeps status "captured" on a partial refund, unlike completeRefund\'s "partially_refunded")', () => {
+    const pi = PaymentIntent.create(
+      UniqueEntityId.from("pi-legacy-invariant"),
+      "order-1",
+      usd(1000),
+    );
+    pi.capture(token(), "evt-capture", new Date(0));
+    pi.refund(usd(200), "evt-refund-1", new Date(0));
+    expect(pi.status.value).toBe("captured");
+
+    expect(() => pi.refund(usd(801), "evt-refund-2", new Date(0))).toThrow(BusinessRuleError);
+    expect(() => pi.refund(usd(800), "evt-refund-2", new Date(0))).not.toThrow();
+    expect(pi.status.value).toBe("refunded");
   });
 });

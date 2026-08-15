@@ -64,6 +64,12 @@ export class RuntimeMetrics implements MessagingMetrics {
   private readonly dependencyUp = new Metric();
   private readonly ready = new Metric();
 
+  // CDC watchdog (Phase A.23) — observable recovery status per Task 3's "expose observable
+  // recovery status" requirement.
+  private readonly cdcTaskFailed = new Metric();
+  private readonly cdcWatchdogRestarts = new Metric();
+  private readonly cdcWatchdogRestartsSkipped = new Metric();
+
   // ---- MessagingMetrics (called by KafkaConsumerRuntime) ----
   processed(topic: string, consumerGroup: string, durationMs: number): void {
     const l = { topic, group: consumerGroup };
@@ -88,6 +94,19 @@ export class RuntimeMetrics implements MessagingMetrics {
     const l = { method, status: String(status) };
     this.httpRequests.add(l, 1);
     this.httpDurationSum.add(l, durationMs);
+  }
+
+  /** CDC watchdog (Phase A.23): reflects the last-observed Kafka Connect task state. */
+  recordCdcTaskState(connector: string, task: string, failed: boolean): void {
+    this.cdcTaskFailed.set({ connector, task }, failed ? 1 : 0);
+  }
+  /** CDC watchdog: a restart was actually issued (task was FAILED and under the restart cap). */
+  recordCdcWatchdogRestart(connector: string, task: string): void {
+    this.cdcWatchdogRestarts.add({ connector, task }, 1);
+  }
+  /** CDC watchdog (Task 4 Case D): a restart was withheld because the per-window cap was hit. */
+  recordCdcWatchdogRestartSkipped(connector: string, task: string): void {
+    this.cdcWatchdogRestartsSkipped.add({ connector, task }, 1);
   }
 
   /** Reflect the last readiness report as `runtime_dependency_up` gauges + `runtime_ready`. */
@@ -216,6 +235,24 @@ export class RuntimeMetrics implements MessagingMetrics {
         "counter",
         "Cumulative message processing time in ms, by topic and consumer group.",
         this.msgDurationSum.series,
+      ),
+      renderMetric(
+        "cdc_connector_task_failed",
+        "gauge",
+        "1 when the CDC watchdog last observed this connector task in a FAILED state, else 0.",
+        this.cdcTaskFailed.series,
+      ),
+      renderMetric(
+        "cdc_watchdog_restarts_total",
+        "counter",
+        "CDC watchdog task restarts issued, by connector and task.",
+        this.cdcWatchdogRestarts.series,
+      ),
+      renderMetric(
+        "cdc_watchdog_restarts_skipped_total",
+        "counter",
+        "CDC watchdog restarts withheld because the per-window restart cap was reached (Task 4 Case D).",
+        this.cdcWatchdogRestartsSkipped.series,
       ),
     ];
     return `${blocks.join("\n")}\n`;

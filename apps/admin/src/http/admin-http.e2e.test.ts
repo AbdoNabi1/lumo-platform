@@ -188,3 +188,112 @@ describe("Admin HTTP API (end to end, in-process)", () => {
     );
   });
 });
+
+describe("GET /orders (list)", () => {
+  // A dedicated app + a monotonic id generator (unlike `fakes()`'s random-per-call ids above):
+  // `PrismaOrderRepository.list`/`InMemoryOrderRepository.list` both sort on `id`, relying on real
+  // ids being UUIDv7 (time-ordered) in production (D-022) — this generator reproduces that
+  // ordering property deterministically so "most recent first" is actually verifiable here.
+  let app: FastifyInstance;
+  const auditTrail = new InMemoryAuditTrail();
+
+  beforeAll(async () => {
+    const f = fakes();
+    let n = 0;
+    const idGenerator: IdGenerator = {
+      generate: () => `00000000-0000-7000-8000-${(n++).toString().padStart(12, "0")}`,
+    };
+    app = await createAdminHttpApi({
+      serializer: new InMemoryEventSerializer(),
+      idGenerator,
+      clock,
+      auditTrail,
+      authenticator: f.authenticator,
+      rateLimiter: f.rateLimiter,
+      idempotencyKeys: f.idempotencyKeys,
+      responseCache: f.cache,
+    });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  async function placeOrder(): Promise<string> {
+    const placed = await app.inject({
+      method: "POST",
+      url: "/api/v1/orders",
+      headers: authed,
+      payload: {
+        customerRef: "customer-1",
+        currency: "USD",
+        items: [{ productId: "p-1", name: "Toy Wagon", unitPriceAmountMinor: 1999, quantity: 1 }],
+        shippingAddress: { line1: "1 Main St", city: "Town", postalCode: "12345", country: "US" },
+      },
+    });
+    return placed.json().orderId as string;
+  }
+
+  it("requires authentication", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/v1/orders" });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("rejects an out-of-range page size at the boundary (422, zod)", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/v1/orders?first=0", headers: authed });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().code).toBe("VALIDATION");
+  });
+
+  it("returns an empty page before any order has been placed", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/v1/orders", headers: authed });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ items: [], pageInfo: { hasNextPage: false, endCursor: null } });
+  });
+
+  it("lists orders most-recently-placed first, cursor-paginated, as flat DTOs", async () => {
+    const first = await placeOrder();
+    const second = await placeOrder();
+    const third = await placeOrder();
+
+    const page1 = await app.inject({
+      method: "GET",
+      url: "/api/v1/orders?first=2",
+      headers: authed,
+    });
+    expect(page1.statusCode).toBe(200);
+    const body1 = page1.json() as {
+      items: readonly { id: string }[];
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    };
+    expect(body1.items.map((o) => o.id)).toEqual([third, second]);
+    expect(body1.pageInfo.hasNextPage).toBe(true);
+    expect(body1.pageInfo.endCursor).not.toBeNull();
+
+    // Every item is a flat, hand-typed DTO — no leaked Entity internals (props/_id/_domainEvents).
+    for (const item of body1.items) {
+      expect(item).toEqual({
+        id: expect.any(String),
+        orderNumber: expect.any(String),
+        customerRef: "customer-1",
+        status: "placed",
+        currency: "USD",
+        totalMinor: 1999,
+        createdAt: expect.any(String),
+      });
+    }
+
+    const page2 = await app.inject({
+      method: "GET",
+      url: `/api/v1/orders?first=2&after=${body1.pageInfo.endCursor}`,
+      headers: authed,
+    });
+    expect(page2.statusCode).toBe(200);
+    const body2 = page2.json() as { items: readonly { id: string }[] };
+    expect(body2.items.map((o) => o.id)).toEqual([first]);
+
+    expect(auditTrail.snapshot().map((e) => e.permission)).toEqual(
+      expect.arrayContaining(["orders:read"]),
+    );
+  });
+});

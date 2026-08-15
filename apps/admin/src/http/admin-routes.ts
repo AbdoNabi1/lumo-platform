@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { defineRoute, type RouteDefinition } from "@platform/http";
+import type { OrderDraft } from "@platform/checkout";
+import type { Order } from "@platform/orders";
+import { UnexpectedError } from "@platform/utils";
 import type { WiredAdmin } from "../composition";
+import type { AdminResponse } from "../interfaces/admin-response";
 import { analyticsRoutes } from "./analytics-routes";
 import { automationRoutes } from "./automation-routes";
 import { cartRoutes } from "./cart-routes";
@@ -24,7 +28,8 @@ import { pagesRoutes } from "./pages-routes";
 import { notificationsRoutes } from "./notifications-routes";
 import { platformConsoleRoutes } from "./platform-console-routes";
 import { promotionsRoutes } from "./promotions-routes";
-import { publicCatalogRoutes } from "./public-catalog-routes";
+import { mapPage, publicCatalogRoutes } from "./public-catalog-routes";
+import { publicCartRoutes } from "./public-cart-routes";
 import { recommendationsRoutes } from "./recommendations-routes";
 import { reportingRoutes } from "./reporting-routes";
 import { returnsRoutes } from "./returns-routes";
@@ -79,40 +84,81 @@ const createProductBody = z.object({
 });
 
 const orderIdParams = z.object({ orderId: z.string().min(1) });
-const createOrderFromCheckoutBody = z.object({
-  checkoutRef: z.string().min(1),
-  customerRef: z.string().min(1),
-  currency: z.string().length(3),
-  items: z
-    .array(
-      z.object({
-        productId: z.string().min(1),
-        name: z.string().min(1),
-        unitPriceAmountMinor: z.number().int().min(0),
-        quantity: z.number().int().positive(),
-      }),
-    )
-    .min(1),
-  billingAddress: z.object({
-    line1: z.string().min(1),
-    city: z.string().min(1),
-    postalCode: z.string().min(1),
-    country: z.string().min(1),
-  }),
-  shippingAddress: z.object({
-    line1: z.string().min(1),
-    city: z.string().min(1),
-    postalCode: z.string().min(1),
-    country: z.string().min(1),
-  }),
-  totals: z.object({
-    subtotalMinor: z.number().int().min(0),
-    taxMinor: z.number().int().min(0),
-    shippingMinor: z.number().int().min(0),
-    discountMinor: z.number().int().min(0),
-    totalMinor: z.number().int().min(0),
-  }),
+const listOrdersQuery = z.object({
+  first: z.coerce.number().int().min(1).max(100).optional(),
+  after: z.string().min(1).optional(),
 });
+
+/**
+ * `Order` (`@platform/orders`) is an `Entity`: `props`/`_id` are only TS-`protected`, erased at
+ * runtime, so returning it directly would serialize its internals verbatim over the wire (the
+ * exact defect `public-catalog-routes.ts` documents and fixes for the public storefront reads).
+ * This route is authenticated, not public, but the same leak applies — so it gets the same
+ * explicit, flat, hand-typed DTO rather than a passthrough.
+ */
+export interface OrderListItemDto {
+  readonly id: string;
+  readonly orderNumber: string;
+  readonly customerRef: string;
+  readonly status: string;
+  readonly currency: string;
+  readonly totalMinor: number;
+  readonly createdAt: string;
+}
+
+function toOrderListItemDto(order: Order): OrderListItemDto {
+  const firstEvent = order.history[0];
+  if (firstEvent === undefined) {
+    throw new UnexpectedError(`Corrupt order data: order ${order.id.toString()} has no history`);
+  }
+  return {
+    id: order.id.toString(),
+    orderNumber: order.orderNumber.value,
+    customerRef: order.customerRef,
+    status: order.status,
+    currency: order.currency,
+    totalMinor: order.totalAmount().amountMinor,
+    createdAt: firstEvent.occurredAt.toISOString(),
+  };
+}
+
+/**
+ * Phase A.1 security fix (F-02): this used to accept a fully caller-supplied `totals` object and
+ * pass it straight through to `Order.totalAmount()` — a forged `totalMinor` became the order's
+ * captured amount, with nothing re-deriving it from Checkout. The fix drops `totals` from the
+ * accepted shape entirely; the handler re-derives it from Checkout's own `generateOrderDraft()`
+ * (the existing, already-wired snapshot Checkout assembles specifically to hand off to Orders —
+ * `checkout-handoff.use-cases.ts`), keyed by the caller-supplied `checkoutRef` identifier only.
+ */
+const createOrderFromCheckoutBody = z
+  .object({
+    checkoutRef: z.string().min(1),
+    customerRef: z.string().min(1),
+    currency: z.string().length(3),
+    items: z
+      .array(
+        z.object({
+          productId: z.string().min(1),
+          name: z.string().min(1),
+          unitPriceAmountMinor: z.number().int().min(0),
+          quantity: z.number().int().positive(),
+        }),
+      )
+      .min(1),
+    billingAddress: z.object({
+      line1: z.string().min(1),
+      city: z.string().min(1),
+      postalCode: z.string().min(1),
+      country: z.string().min(1),
+    }),
+    shippingAddress: z.object({
+      line1: z.string().min(1),
+      city: z.string().min(1),
+      postalCode: z.string().min(1),
+      country: z.string().min(1),
+    }),
+  })
+  .strict();
 // Payment completion is never caller-asserted here (Sprint A1) — only via the dedicated /mark-paid
 // action, which flows through the one authoritative `Order.completePayment` path.
 const PAYMENT_COMPLETION_STATUSES = new Set(["paid", "payment_received"]);
@@ -669,7 +715,33 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       idempotent: true,
       summary: "Create an order from Checkout's order-draft snapshot",
       schema: { body: createOrderFromCheckoutBody },
-      handle: ({ body, context }) => admin.orders.createFromCheckout(context.principal, body),
+      handle: async ({ body, context }): Promise<AdminResponse> => {
+        const draftResponse = await admin.checkout.generateOrderDraft(context.principal, {
+          checkoutSessionId: body.checkoutRef,
+        });
+        if (draftResponse.status < 200 || draftResponse.status >= 300) {
+          return draftResponse as AdminResponse;
+        }
+        const draft = draftResponse.body as OrderDraft;
+        if (draft.totals.currency !== body.currency) {
+          return {
+            status: 409,
+            body: {
+              message: "Checkout session currency does not match the requested order currency",
+            },
+          };
+        }
+        return admin.orders.createFromCheckout(context.principal, {
+          ...body,
+          totals: {
+            subtotalMinor: draft.totals.subtotalMinor,
+            taxMinor: draft.totals.taxMinor,
+            shippingMinor: draft.totals.shippingMinor,
+            discountMinor: draft.totals.discountMinor,
+            totalMinor: draft.totals.totalMinor,
+          },
+        });
+      },
     }),
     defineRoute({
       method: "POST",
@@ -720,6 +792,16 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       schema: { params: orderIdParams },
       handle: ({ params, context }) =>
         admin.orders.requestFulfillment(context.principal, { orderId: params.orderId }),
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/orders",
+      version: 1,
+      permission: "orders:read",
+      summary: "List orders, most recently placed first (cursor-paginated)",
+      schema: { querystring: listOrdersQuery },
+      handle: async ({ query, context }) =>
+        mapPage(await admin.orders.listOrders(context.principal, query), toOrderListItemDto),
     }),
     defineRoute({
       method: "GET",
@@ -1176,6 +1258,7 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
     ...platformConsoleRoutes(admin),
     ...promotionsRoutes(admin),
     ...publicCatalogRoutes(admin),
+    ...publicCartRoutes(admin),
     ...recommendationsRoutes(admin),
     ...reportingRoutes(admin),
     ...wishlistRoutes(admin),

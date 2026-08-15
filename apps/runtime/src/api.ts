@@ -4,8 +4,10 @@ import { InMemoryObjectStorage, type ObjectStoragePort } from "@platform/media";
 import { logger } from "@platform/utils";
 import { loadRuntimeConfig, type RuntimeConfig } from "./config";
 import {
+  buildReturnsPaymentsPortAdapter,
   buildRuntimeCore,
   PrismaPaymentVerificationAdapter,
+  PrismaRefundVerificationAdapter,
   type RuntimeCore,
 } from "./composition";
 import { startRuntimeTelemetry } from "./telemetry";
@@ -164,6 +166,18 @@ export async function startApi(config: RuntimeConfig, core?: RuntimeCore): Promi
       runtime.prisma,
       runtime.config.TENANT_DEFAULT_ID,
     ),
+    // Phase A.2 (F-04 closure): gates Returns' DecideResolution refund amount against the
+    // refundable ceiling derived from Payments' own charges/refunds ledger — same wiring
+    // convention as paymentVerification above (mirrors PrismaPaymentVerificationAdapter).
+    refundVerification: new PrismaRefundVerificationAdapter(
+      runtime.prisma,
+      runtime.config.TENANT_DEFAULT_ID,
+    ),
+    // Phase A.3 (refund execution closure): the actual write side effect of an approved Returns
+    // refund — bridges to Payments' own real `RefundPaymentLifecycle`, same wiring convention as
+    // refundVerification above (present ⇒ real adapter; absent ⇒ Returns' own no-op stub, unchanged
+    // for tests/local composition that don't pass it).
+    paymentsPort: buildReturnsPaymentsPortAdapter(runtime),
     objectStorage: runtime.objectStorage,
     paymentProvider: runtime.paymentProvider,
     // H-02: every authorization decision on every admin action was recorded to a process-local,

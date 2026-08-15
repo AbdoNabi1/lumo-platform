@@ -11,7 +11,7 @@ import { PaymentIntent } from "../domain/payment-intent";
 import { PaymentMethod, PspReference } from "../domain/value-objects/payment-references";
 import { PaymentStatus, type PaymentStatusValue } from "../domain/value-objects/payment-status";
 import { PspToken } from "../domain/value-objects/psp-token";
-import { Refund } from "../domain/refund";
+import { Refund, type RefundStatus } from "../domain/refund";
 
 export interface PaymentIntentRow {
   readonly id: string;
@@ -33,7 +33,9 @@ export interface ChargeRow {
 export interface RefundRow {
   readonly id: string;
   readonly amountMinor: number;
+  readonly status: string;
   readonly occurredAt: Date;
+  readonly idempotencyKey?: string | null;
 }
 export interface AttemptRow {
   readonly id: string;
@@ -84,6 +86,8 @@ export class PaymentIntentMapper {
           UniqueEntityId.from(r.id),
           must(Money.create(r.amountMinor, row.currency), "refund amount"),
           r.occurredAt,
+          r.status as RefundStatus,
+          r.idempotencyKey ?? undefined,
         ),
       ),
       row.version,
@@ -151,7 +155,9 @@ export class PaymentIntentMapper {
       tenantId,
       intentId: intent.id.toString(),
       amountMinor: r.amount.amountMinor,
+      status: r.status,
       occurredAt: r.occurredAt,
+      idempotencyKey: r.idempotencyKey ?? null,
     }));
   }
 

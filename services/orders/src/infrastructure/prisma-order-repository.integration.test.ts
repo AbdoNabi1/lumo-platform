@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { createPrismaClient, PrismaOutboxStore, PrismaUnitOfWork } from "@platform/db";
+import { PrismaOutboxStore, PrismaUnitOfWork } from "@platform/db";
+import { createTestPrismaClient } from "@platform/db/testing";
 import { Money, UniqueEntityId } from "@platform/domain";
 import { InMemoryEventSerializer } from "@platform/domain-events/testing";
 import { OutboxWriter, rootEventContext } from "@platform/messaging";
@@ -35,10 +36,7 @@ describe.runIf(Boolean(databaseUrl))("PrismaOrderRepository (integration)", () =
   const ids: IdGenerator = { generate: () => crypto.randomUUID() };
 
   function wire() {
-    const prisma = createPrismaClient({
-      url: databaseUrl,
-      logQueries: false,
-    } as Parameters<typeof createPrismaClient>[0]);
+    const prisma = createTestPrismaClient(databaseUrl);
     const outboxStore = new PrismaOutboxStore(prisma);
     const outbox = new OutboxWriter({
       store: outboxStore,
@@ -116,5 +114,94 @@ describe.runIf(Boolean(databaseUrl))("PrismaOrderRepository (integration)", () =
       ConcurrencyError,
     );
     await prisma.$disconnect();
+  });
+
+  describe("list", () => {
+    // `crypto.randomUUID()` (v4, random) is fine for the tests above, which never depend on
+    // ordering — but `list()` sorts on `id`, relying on real ids being UUIDv7 (time-ordered,
+    // D-022). This monotonic generator reproduces that property so "most recent first" is
+    // actually verifiable against a real database, scoped to this block only.
+    //
+    // Phase A.20 (Task 9): the id/tenant prefix used to be the literal constant
+    // `00000000-0000-7000-8000-`, so every test run wrote the identical rows — against the
+    // in-memory repository (pre-A.19) that was harmless, but against a real, persistent database
+    // it means a second run collides with the first: "returns an empty page for a tenant with no
+    // orders" starts failing (the deterministic tenant already has leftover orders) and "pages
+    // most-recently-placed first" fails on a primary-key unique-constraint violation. A random
+    // per-suite-run prefix keeps ids unique across runs while ids generated *within* one run stay
+    // monotonically increasing (only the trailing counter changes), which is all the ordering
+    // assertion actually needs.
+    function monotonicIds(): IdGenerator {
+      const runPrefix = crypto.randomUUID().slice(0, 8);
+      let n = 0;
+      return {
+        generate: () => `${runPrefix}-0000-7000-8000-${(n++).toString().padStart(12, "0")}`,
+      };
+    }
+
+    function wireList(ids: IdGenerator) {
+      const prisma = createTestPrismaClient(databaseUrl);
+      const outbox = new OutboxWriter({
+        store: new PrismaOutboxStore(prisma),
+        translator: new OrderEventTranslator(),
+        serializer: new InMemoryEventSerializer(),
+        clock,
+        producer: "orders",
+      });
+      const tenantId = `tenant-list-itest-${ids.generate()}`;
+      const context = rootEventContext(ids, tenantId);
+      const repository = new PrismaOrderRepository({ prisma, outbox, context, tenantId });
+      return { prisma, repository, unitOfWork: new PrismaUnitOfWork(prisma), tenantId, ids };
+    }
+
+    function placeOrderWith(ids: IdGenerator): Order {
+      const unitPrice = unwrap(Money.create(1999, "USD"));
+      const snapshot = unwrap(ProductSnapshot.create(ids.generate(), "Toy Wagon", unitPrice));
+      const item = OrderItem.create(UniqueEntityId.from(ids.generate()), snapshot, 1);
+      return Order.place(
+        UniqueEntityId.from(ids.generate()),
+        unwrap(OrderNumber.create(`ORD-${ids.generate()}`)),
+        "customer-1",
+        "USD",
+        [item],
+        unwrap(AddressSnapshot.create("1 Main St", "Town", "12345", "US")),
+        ids.generate(),
+        clock.now(),
+      );
+    }
+
+    it("returns an empty page for a tenant with no orders", async () => {
+      const { prisma, repository } = wireList(monotonicIds());
+      const page = await repository.list({});
+      expect(page).toEqual({ items: [], pageInfo: { hasNextPage: false, endCursor: null } });
+      await prisma.$disconnect();
+    });
+
+    it("pages most-recently-placed first and is tenant-scoped", async () => {
+      const ids = monotonicIds();
+      const { prisma, repository, unitOfWork } = wireList(ids);
+      const first = placeOrderWith(ids);
+      await unitOfWork.run((tx) => repository.save(first, tx));
+      const second = placeOrderWith(ids);
+      await unitOfWork.run((tx) => repository.save(second, tx));
+      const third = placeOrderWith(ids);
+      await unitOfWork.run((tx) => repository.save(third, tx));
+
+      const page1 = await repository.list({ first: 2 });
+      expect(page1.items.map((o) => o.id.toString())).toEqual([
+        third.id.toString(),
+        second.id.toString(),
+      ]);
+      expect(page1.pageInfo.hasNextPage).toBe(true);
+      expect(page1.pageInfo.endCursor).not.toBeNull();
+
+      const page2 = await repository.list({
+        first: 2,
+        after: page1.pageInfo.endCursor ?? undefined,
+      });
+      expect(page2.items.map((o) => o.id.toString())).toEqual([first.id.toString()]);
+      expect(page2.pageInfo.hasNextPage).toBe(false);
+      await prisma.$disconnect();
+    });
   });
 });

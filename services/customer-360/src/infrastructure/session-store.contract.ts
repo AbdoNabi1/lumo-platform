@@ -8,6 +8,14 @@ import type { SessionStore } from "../ports/session-store";
  * proving the in-memory and Prisma implementations honor the identical port contract). Call once
  * per adapter with a fresh store factory.
  */
+/**
+ * Phase A.20 (Task 7): real ISO timestamps standing in for the placeholder strings `"t0"`/`"t1"`.
+ * Harmless against the in-memory adapter (never parsed as a `Date`), but this suite is also run
+ * against the Prisma-backed adapter, which writes them into real PostgreSQL `DateTime` columns —
+ * `new Date("t0")` is Invalid Date there. See PHASE_A19_REAL_POSTGRESQL_VALIDATION_REPORT.md §10.
+ */
+const T0 = "2026-07-20T23:59:59.000Z";
+const T1 = "2026-07-21T00:00:01.000Z";
 export function runSessionStoreContractTests(
   adapterName: string,
   makeStore: () => SessionStore,
@@ -39,8 +47,8 @@ export function runSessionStoreContractTests(
     it("saveCurrent upserts — a second save replaces rather than duplicates", async () => {
       const store = makeStore();
       const sessionId = `contract-${adapterName}-2`;
-      const opened = openSession({ sessionId, visitorId: "visitor-1", startedAt: "t0" });
-      const closed = closeSession(opened, "manual_logout", "t1");
+      const opened = openSession({ sessionId, visitorId: "visitor-1", startedAt: T0 });
+      const closed = closeSession(opened, "manual_logout", T1);
 
       await store.saveCurrent(opened);
       await store.saveCurrent(closed);
@@ -53,16 +61,16 @@ export function runSessionStoreContractTests(
     it("listOpenForVisitor reports only open sessions for that visitor", async () => {
       const store = makeStore();
       const visitorId = `contract-${adapterName}-visitor`;
-      const open = openSession({ sessionId: `${visitorId}-open`, visitorId, startedAt: "t0" });
+      const open = openSession({ sessionId: `${visitorId}-open`, visitorId, startedAt: T0 });
       const closed = closeSession(
-        openSession({ sessionId: `${visitorId}-closed`, visitorId, startedAt: "t0" }),
+        openSession({ sessionId: `${visitorId}-closed`, visitorId, startedAt: T0 }),
         "timeout",
-        "t1",
+        T1,
       );
       const otherVisitor = openSession({
         sessionId: `${visitorId}-other`,
         visitorId: "someone-else",
-        startedAt: "t0",
+        startedAt: T0,
       });
 
       await store.saveCurrent(open);
@@ -76,11 +84,11 @@ export function runSessionStoreContractTests(
     it("listForVisitor reports every session (open and closed) for that visitor", async () => {
       const store = makeStore();
       const visitorId = `contract-${adapterName}-visitor-2`;
-      const open = openSession({ sessionId: `${visitorId}-open`, visitorId, startedAt: "t0" });
+      const open = openSession({ sessionId: `${visitorId}-open`, visitorId, startedAt: T0 });
       const closed = closeSession(
-        openSession({ sessionId: `${visitorId}-closed`, visitorId, startedAt: "t0" }),
+        openSession({ sessionId: `${visitorId}-closed`, visitorId, startedAt: T0 }),
         "timeout",
-        "t1",
+        T1,
       );
 
       await store.saveCurrent(open);

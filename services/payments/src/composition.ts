@@ -102,6 +102,7 @@ function buildController(
     financePort,
     notifications,
   };
+  const capturePaymentLifecycle = new CapturePaymentLifecycle(lifecycleDeps);
 
   const controller = new PaymentController({
     createPaymentIntent: new CreatePaymentIntent({
@@ -130,7 +131,7 @@ function buildController(
     createPaymentIntentLifecycle: new CreatePaymentIntentLifecycle(lifecycleDeps),
     advancePayment: new AdvancePayment(lifecycleDeps),
     authorizePayment: new AuthorizePayment(lifecycleDeps),
-    capturePaymentLifecycle: new CapturePaymentLifecycle(lifecycleDeps),
+    capturePaymentLifecycle,
     refundPaymentLifecycle: new RefundPaymentLifecycle(lifecycleDeps),
     recordWebhook: new RecordWebhook({
       intents,
@@ -138,6 +139,10 @@ function buildController(
       idGenerator: deps.idGenerator,
       clock: deps.clock,
       processedWebhooks,
+      // Phase A.9: routes a `captured` PSP webhook through the SAME settlement code a normal
+      // client retry uses (Charge/notify/Finance), closing the crash-recovery gap for both the
+      // Prisma-backed and in-memory composition branches (this function is shared by both).
+      captureSettlement: capturePaymentLifecycle,
     }),
     getPaymentIntent: new GetPaymentIntent({ intents }),
   });

@@ -24,6 +24,8 @@ import {
 import { ChangeItemQuantity } from "./application/change-item-quantity.use-case";
 import { CheckOutCart } from "./application/check-out-cart.use-case";
 import { CreateCart } from "./application/create-cart.use-case";
+import { GetCart } from "./application/get-cart.use-case";
+import { GetCurrentCart } from "./application/get-current-cart.use-case";
 import { MergeGuestCart } from "./application/merge-cart.use-case";
 import { RemoveItem } from "./application/remove-item.use-case";
 import { ReplaceVariant } from "./application/replace-variant.use-case";
@@ -62,6 +64,8 @@ function buildController(
 ): CartController {
   return new CartController({
     createCart: new CreateCart({ carts, unitOfWork, idGenerator: deps.idGenerator }),
+    getCart: new GetCart({ carts }),
+    getCurrentCart: new GetCurrentCart({ carts }),
     addItem: new AddItem({ carts, unitOfWork, idGenerator: deps.idGenerator }),
     removeItem: new RemoveItem({ carts, unitOfWork }),
     changeItemQuantity: new ChangeItemQuantity({ carts, unitOfWork }),

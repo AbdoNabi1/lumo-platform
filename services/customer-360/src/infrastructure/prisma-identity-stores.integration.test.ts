@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Clock, IdGenerator } from "@platform/contracts";
-import { createPrismaClient, PrismaOutboxStore, PrismaUnitOfWork } from "@platform/db";
+import { PrismaOutboxStore, PrismaUnitOfWork } from "@platform/db";
+import { createTestPrismaClient } from "@platform/db/testing";
 import { UniqueEntityId } from "@platform/domain";
 import { InMemoryEventSerializer } from "@platform/domain-events/testing";
 import { OutboxWriter, rootEventContext } from "@platform/messaging";
@@ -29,9 +30,7 @@ describe.runIf(Boolean(databaseUrl))("Prisma Customer 360 identity stores (integ
   const tenantId = `tenant-itest-${crypto.randomUUID()}`;
 
   function wire() {
-    const prisma = createPrismaClient({ url: databaseUrl, logQueries: false } as Parameters<
-      typeof createPrismaClient
-    >[0]);
+    const prisma = createTestPrismaClient(databaseUrl);
     const outbox = new OutboxWriter({
       store: new PrismaOutboxStore(prisma),
       translator: new IdentityEventTranslator(),

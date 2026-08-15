@@ -41,6 +41,13 @@ function trackingInner(): CartRepository & { finds: number; saves: number } {
       this.finds += 1;
       return carts.get(id) ?? null;
     },
+    async findBySessionRef(sessionRef: string): Promise<Cart | null> {
+      this.finds += 1;
+      for (const cart of carts.values()) {
+        if (cart.sessionRef === sessionRef && cart.status === "active") return cart;
+      }
+      return null;
+    },
   };
 }
 
@@ -120,6 +127,22 @@ describe("CachedCartRepository", () => {
 
     expect(loaded).not.toBeNull();
     expect(inner.finds).toBe(1);
+  });
+
+  it("findBySessionRef is a pure passthrough — never cached (Phase 17.1)", async () => {
+    const inner = trackingInner();
+    const cache = fakeCache();
+    const repo = new CachedCartRepository({ inner, cache, tenantId: "t-1" });
+    const cart = newCart();
+    await repo.save(cart);
+
+    const first = await repo.findBySessionRef("session-1");
+    const second = await repo.findBySessionRef("session-1");
+
+    expect(first?.id.toString()).toBe(cart.id.toString());
+    expect(second?.id.toString()).toBe(cart.id.toString());
+    expect(inner.finds).toBe(2); // no cache read short-circuited the second call
+    expect(cache.store.size).toBe(0); // nothing was ever written to the cache
   });
 
   it("tenant-prefixes every cache key (ADR-0008)", async () => {

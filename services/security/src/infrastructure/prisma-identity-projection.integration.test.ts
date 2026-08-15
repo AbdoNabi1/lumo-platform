@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IdGenerator } from "@platform/contracts";
-import { createPrismaClient } from "@platform/db";
-import type { Database } from "@platform/db";
+import { createTestPrismaClient } from "@platform/db/testing";
 import { PrismaIdentityProjectionStore } from "./prisma-identity-projection";
 
 /**
@@ -20,9 +19,7 @@ describe.runIf(Boolean(databaseUrl))("PrismaIdentityProjectionStore (integration
   const tenantId = "tenant-identity-itest";
 
   function store() {
-    const prisma = createPrismaClient({ url: databaseUrl, logQueries: false } as Parameters<
-      typeof createPrismaClient
-    >[0]) as Database;
+    const prisma = createTestPrismaClient(databaseUrl);
     return new PrismaIdentityProjectionStore({ prisma, tenantId, idGenerator: ids });
   }
 

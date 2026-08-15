@@ -1,5 +1,7 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import { ConcurrencyError, UnexpectedError } from "@platform/utils";
 import { Prisma } from "@prisma/client";
 import type { Order } from "../domain/order";
@@ -110,6 +112,58 @@ export class PrismaOrderRepository implements OrderRepository {
       row.events,
       address,
     );
+  }
+
+  /**
+   * Most-recently-placed-first cursor page. Sorts on `id` (UUIDv7, time-ordered — D-022) rather
+   * than `created_at`, matching `PrismaProductRepository.list`'s cursor technique — just walked in
+   * the opposite direction (`desc` + `lt`, since "recent" reads newest-first, vs. Product's
+   * oldest-first `asc` + `gt`). `buildPaginatedPage` only needs each row's own sort key, so it
+   * works unchanged in either direction. Reconstructs full aggregates (batching the one-row-per-
+   * order shipping address lookup instead of N+1, since `findById` fetches it separately) — this
+   * mirrors Product's `list()`, which also rehydrates full aggregates rather than a shortcut shape.
+   */
+  async list(page: CursorPage, tx?: unknown): Promise<Paginated<Order>> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const tenantId = this.deps.tenantId;
+    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
+    const limit = normalizePageSize(page.first);
+
+    const rows = await client.order.findMany({
+      where: { tenantId, ...(after !== undefined ? { id: { lt: after } } : {}) },
+      include: { items: true, events: { orderBy: { occurredAt: "asc" } } },
+      orderBy: { id: "desc" },
+      take: limit + 1,
+    });
+    if (rows.length === 0) {
+      return { items: [], pageInfo: { hasNextPage: false, endCursor: null } };
+    }
+
+    const addresses = await client.orderShippingAddress.findMany({
+      where: { orderId: { in: rows.map((row) => row.id) }, tenantId },
+    });
+    const addressByOrderId = new Map(addresses.map((address) => [address.orderId, address]));
+
+    const orders = rows.map((row) => {
+      const address = addressByOrderId.get(row.id);
+      if (address === undefined) {
+        throw new UnexpectedError(
+          `Corrupt orders data: order ${row.id} is missing its shipping-address row`,
+        );
+      }
+      return OrderMapper.toDomain(
+        {
+          ...row,
+          billingAddress: row.billingAddress as OrderRowBillingAddress | null,
+          totals: row.totals as OrderRowTotals | null,
+        },
+        row.items,
+        row.events,
+        address,
+      );
+    });
+
+    return buildPaginatedPage(orders, limit, (order) => order.id.toString());
   }
 
   private requireTx(tx: unknown): TransactionClient {
