@@ -35,7 +35,7 @@ export interface NavItem {
 
 export const PRIMARY_NAV: readonly NavItem[] = [
   { id: "dashboard", label: (t) => t.nav.dashboard, href: "/", Icon: LayoutDashboardIcon },
-  { id: "orders", label: (t) => t.nav.orders, href: "/orders", Icon: ShoppingBagIcon, badge: 32 },
+  { id: "orders", label: (t) => t.nav.orders, href: "/orders", Icon: ShoppingBagIcon },
   { id: "products", label: (t) => t.nav.products, href: "/products", Icon: PackageIcon },
   { id: "customers", label: (t) => t.nav.customers, href: "/customers", Icon: UsersIcon },
   { id: "analytics", label: (t) => t.nav.analytics, href: "/analytics", Icon: BarChart3Icon },

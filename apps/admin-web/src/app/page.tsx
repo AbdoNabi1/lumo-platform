@@ -56,63 +56,73 @@ export default async function DashboardPage() {
           provenance={data.provenance}
         />
 
-        {data.provenance === "demo" && (
-          <p
-            role="note"
-            className="border-warning-subtle bg-warning-subtle text-warning-foreground flex items-start gap-2.5 rounded-lg border px-4 py-3 text-base"
-          >
-            <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {t.data.demoExplanation}
-          </p>
+        {data.provenance === "demo" ? (
+          <>
+            <p
+              role="note"
+              className="border-warning-subtle bg-warning-subtle text-warning-foreground flex items-start gap-2.5 rounded-lg border px-4 py-3 text-base"
+            >
+              <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              {t.data.demoExplanation}
+            </p>
+
+            <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
+              <Suspense fallback={<RecentOrdersSkeleton t={t} />}>
+                <RecentOrdersSection t={t} locale={locale} />
+              </Suspense>
+            </div>
+          </>
+        ) : (
+          <>
+            {/*
+              `[&>*]:min-w-0` on every grid: a grid item defaults to `min-width: auto`, which
+              lets a wide child (a chart's axis row, a table) push the whole page sideways
+              instead of scrolling inside its own card.
+            */}
+            <section
+              aria-label={t.header.title}
+              className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0"
+            >
+              {data.kpis.map((kpi) => (
+                <KpiCard
+                  key={kpi.id}
+                  kpi={kpi}
+                  t={t}
+                  locale={locale}
+                  comparisonLabel={comparisonLabel}
+                />
+              ))}
+            </section>
+
+            <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
+              <SalesOverview
+                points={data.sales}
+                t={t}
+                locale={locale}
+                currency={data.currency}
+                className="xl:col-span-2"
+              />
+              <Suspense fallback={<RecentOrdersSkeleton t={t} />}>
+                <RecentOrdersSection t={t} locale={locale} />
+              </Suspense>
+            </div>
+
+            <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
+              <TopProducts
+                products={data.topProducts}
+                t={t}
+                locale={locale}
+                className="xl:col-span-2"
+              />
+              <SalesByChannel
+                channels={data.channels}
+                total={data.totalChannelRevenue}
+                t={t}
+                locale={locale}
+              />
+            </div>
+          </>
         )}
-
-        {/*
-          `[&>*]:min-w-0` on every grid: a grid item defaults to `min-width: auto`, which
-          lets a wide child (a chart's axis row, a table) push the whole page sideways
-          instead of scrolling inside its own card.
-        */}
-        <section
-          aria-label={t.header.title}
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0"
-        >
-          {data.kpis.map((kpi) => (
-            <KpiCard
-              key={kpi.id}
-              kpi={kpi}
-              t={t}
-              locale={locale}
-              comparisonLabel={comparisonLabel}
-            />
-          ))}
-        </section>
-
-        <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
-          <SalesOverview
-            points={data.sales}
-            t={t}
-            locale={locale}
-            currency={data.currency}
-            className="xl:col-span-2"
-          />
-          <Suspense fallback={<RecentOrdersSkeleton t={t} />}>
-            <RecentOrdersSection t={t} locale={locale} />
-          </Suspense>
-        </div>
-
-        <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
-          <TopProducts
-            products={data.topProducts}
-            t={t}
-            locale={locale}
-            className="xl:col-span-2"
-          />
-          <SalesByChannel
-            channels={data.channels}
-            total={data.totalChannelRevenue}
-            t={t}
-            locale={locale}
-          />
-        </div>
       </div>
     </AppShell>
   );
