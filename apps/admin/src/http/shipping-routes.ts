@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { defineRoute, type RouteDefinition } from "@platform/http";
+import type { Shipment } from "@platform/shipping";
 import type { WiredAdmin } from "../composition";
+import type { AdminResponse } from "../interfaces/admin-response";
 
 const createShipmentBody = z.object({
   fulfillmentRef: z.string().min(1),
@@ -25,6 +27,36 @@ const recordWebhookBody = z.object({
   eventId: z.string().min(1),
   kind: z.string().min(1),
 });
+const shipmentByFulfillmentParams = z.object({ fulfillmentOrderId: z.string().min(1) });
+
+/** `Shipment` (`@platform/shipping`) is an `Entity` — same DTO discipline as {@link toOrderListItemDto}. */
+export interface ShipmentDetailDto {
+  readonly id: string;
+  readonly fulfillmentRef: string;
+  readonly status: string;
+  readonly carrier: string | null;
+  readonly carrierService: string | null;
+  readonly trackingNumber: string | null;
+  /** Only set once the carrier accepted the shipment — derived from that attempt's own timestamp, never fabricated. */
+  readonly shippedAt: string | null;
+  readonly deliveredAt: string | null;
+}
+
+function toShipmentDetailDto(shipment: Shipment): ShipmentDetailDto {
+  const acceptedByCarrier = shipment.attempts.find(
+    (attempt) => attempt.kind === "carrier" && attempt.outcome === "succeeded",
+  );
+  return {
+    id: shipment.id.toString(),
+    fulfillmentRef: shipment.fulfillmentRef,
+    status: shipment.status.value,
+    carrier: shipment.carrier?.value ?? null,
+    carrierService: shipment.carrierService?.value ?? null,
+    trackingNumber: shipment.trackingNumber?.value ?? null,
+    shippedAt: acceptedByCarrier?.occurredAt.toISOString() ?? null,
+    deliveredAt: shipment.deliveredAt?.toISOString() ?? null,
+  };
+}
 
 /**
  * The Shipping admin HTTP surface (Sprint 4.10 — Shipping's first HTTP transport, per
@@ -101,6 +133,23 @@ export function shippingRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       summary: "Retry a shipment from a recoverable state",
       schema: { params: shipmentIdParams },
       handle: ({ params, context }) => admin.shipping.retry(context.principal, params),
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/fulfillments/:fulfillmentOrderId/shipment",
+      version: 1,
+      permission: "shipping:read",
+      summary: "Get the shipment opened for a fulfillment order, if any",
+      schema: { params: shipmentByFulfillmentParams },
+      handle: async ({ params, context }): Promise<AdminResponse> => {
+        const response = await admin.shipping.getByFulfillment(context.principal, {
+          fulfillmentRef: params.fulfillmentOrderId,
+        });
+        if (response.status !== 200) {
+          return response;
+        }
+        return { status: 200, body: toShipmentDetailDto(response.body as Shipment) };
+      },
     }),
     defineRoute({
       method: "POST",

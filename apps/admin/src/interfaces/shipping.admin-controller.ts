@@ -78,6 +78,15 @@ export class ShippingAdminController {
     return this.shipping.retry(input);
   }
 
+  async getByFulfillment(
+    principal: Principal,
+    input: Parameters<ShippingController["getByFulfillment"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "shipping:read");
+    if (denied) return denied;
+    return this.shipping.getByFulfillment(input);
+  }
+
   async recordWebhook(
     principal: Principal,
     input: Parameters<ShippingController["recordWebhook"]>[0],

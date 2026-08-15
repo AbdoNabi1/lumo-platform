@@ -140,6 +140,37 @@ export class PrismaShipmentRepository implements ShipmentRepository {
     );
   }
 
+  async findByFulfillmentRef(fulfillmentRef: string, tx?: unknown): Promise<Shipment | null> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const row = await client.shipment.findFirst({
+      where: { fulfillmentRef, tenantId: this.deps.tenantId },
+      include: { attempts: { orderBy: { occurredAt: "asc" } } },
+    });
+    if (row === null) return null;
+    return ShipmentMapper.toDomain(
+      {
+        ...row,
+        packages: row.packages as unknown as {
+          reference: string;
+          itemRefs: readonly string[];
+          weightGrams: number;
+        }[],
+        label: row.label as { labelId: string; trackingNumber: string },
+        trackingEvents: row.trackingEvents as {
+          id: string;
+          description: string;
+          location: string | null;
+          occurredAt: string;
+        }[],
+        deliveryEstimate: row.deliveryEstimate as {
+          windowStart: string;
+          windowEnd: string;
+        },
+      },
+      row.attempts,
+    );
+  }
+
   private requireTx(tx: unknown): TransactionClient {
     if (tx === undefined || tx === null) {
       throw new Error(

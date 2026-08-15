@@ -96,6 +96,18 @@ describe("returns (end to end)", () => {
     expect(app.deliveredEventTypes).toContain("returns.refund.requested");
   });
 
+  it("getByOrder resolves the return request opened for an order (Phase A.30 admin panel)", async () => {
+    const app = wire();
+    const id = await newReturnId(app);
+
+    const found = await app.returns.getByOrder({ orderRef: "order-1" });
+    expect(found.status).toBe(200);
+    expect((found.body as { id: { toString(): string } }).id.toString()).toBe(id);
+
+    const missing = await app.returns.getByOrder({ orderRef: "order-does-not-exist" });
+    expect(missing.status).toBe(404);
+  });
+
   it("inspection is idempotent by itemRef — a repeat call doesn't change the recorded result", async () => {
     const app = wire();
     const id = await newReturnId(app);

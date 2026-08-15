@@ -12,6 +12,7 @@ import {
 } from "@platform/messaging";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { CreateReturnRequest } from "./application/create-return-request.use-case";
+import { GetReturnByOrder } from "./application/get-return-by-order.use-case";
 import {
   AcceptItems,
   AdvanceReturn,
@@ -117,6 +118,7 @@ function buildController(
     acceptItems: new AcceptItems({ ...lifecycleDeps, inventoryPort }),
     advanceReturn: new AdvanceReturn(lifecycleDeps),
     decideResolution: new DecideResolution({ ...lifecycleDeps, paymentsPort, refundVerification }),
+    getReturnByOrder: new GetReturnByOrder({ returnRequests: returns }),
   });
 }
 

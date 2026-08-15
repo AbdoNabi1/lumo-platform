@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { defineRoute, type RouteDefinition } from "@platform/http";
+import type { ReturnRequest } from "@platform/returns";
 import type { WiredAdmin } from "../composition";
+import type { AdminResponse } from "../interfaces/admin-response";
 
 const createReturnRequestBody = z.object({
   orderRef: z.string().min(1),
@@ -36,6 +38,50 @@ const resolutionBody = z.object({
   amountMinor: z.number().int().positive().optional(),
   currency: z.string().length(3).optional(),
 });
+const returnByOrderParams = z.object({ orderId: z.string().min(1) });
+
+/** `ReturnRequest` (`@platform/returns`) is an `Entity` — same DTO discipline as {@link toOrderListItemDto}. */
+export interface ReturnDetailDto {
+  readonly id: string;
+  readonly orderRef: string;
+  readonly status: string;
+  readonly items: readonly {
+    readonly orderItemRef: string;
+    readonly productRef: string;
+    readonly quantity: number;
+    readonly reasonCode: string;
+    readonly reasonNote: string | null;
+    readonly disposition: string | null;
+  }[];
+  readonly rmaNumber: string | null;
+  readonly approved: boolean | null;
+  readonly approvalNote: string | null;
+  readonly refundOutcome: string | null;
+  readonly refundAmountMinor: number | null;
+  readonly refundCurrency: string | null;
+}
+
+function toReturnDetailDto(returnRequest: ReturnRequest): ReturnDetailDto {
+  return {
+    id: returnRequest.id.toString(),
+    orderRef: returnRequest.orderRef,
+    status: returnRequest.status.value,
+    items: returnRequest.items.map((item) => ({
+      orderItemRef: item.orderItemRef,
+      productRef: item.productRef.value,
+      quantity: item.quantity,
+      reasonCode: item.reason.code,
+      reasonNote: item.reason.note ?? null,
+      disposition: item.disposition?.value ?? null,
+    })),
+    rmaNumber: returnRequest.rmaNumber ?? null,
+    approved: returnRequest.approval?.approved ?? null,
+    approvalNote: returnRequest.approval?.note ?? null,
+    refundOutcome: returnRequest.refundDecision?.outcome ?? null,
+    refundAmountMinor: returnRequest.refundDecision?.amountMinor ?? null,
+    refundCurrency: returnRequest.refundDecision?.currency ?? null,
+  };
+}
 
 /**
  * The Returns admin HTTP surface (Sprint 4.11 — Returns' first HTTP transport, per
@@ -123,6 +169,23 @@ export function returnsRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
           returnId: params.returnId,
           toStatus: body.toStatus as Parameters<typeof admin.returns.advance>[1]["toStatus"],
         }),
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/orders/:orderId/return",
+      version: 1,
+      permission: "returns:read",
+      summary: "Get the return request opened for an order, if any",
+      schema: { params: returnByOrderParams },
+      handle: async ({ params, context }): Promise<AdminResponse> => {
+        const response = await admin.returns.getByOrder(context.principal, {
+          orderRef: params.orderId,
+        });
+        if (response.status !== 200) {
+          return response;
+        }
+        return { status: 200, body: toReturnDetailDto(response.body as ReturnRequest) };
+      },
     }),
     defineRoute({
       method: "POST",

@@ -26,4 +26,13 @@ export class InMemoryFulfillmentOrderRepository implements FulfillmentOrderRepos
   async findById(id: string): Promise<FulfillmentOrder | null> {
     return this.store.get(id) ?? null;
   }
+
+  async findByOrderRef(orderRef: string): Promise<FulfillmentOrder | null> {
+    for (const fulfillmentOrder of this.store.values()) {
+      if (fulfillmentOrder.orderRef === orderRef) {
+        return fulfillmentOrder;
+      }
+    }
+    return null;
+  }
 }

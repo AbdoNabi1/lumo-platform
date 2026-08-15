@@ -81,6 +81,18 @@ describe("fulfillment (end to end)", () => {
     expect(app.deliveredEventTypes).toContain("fulfillment.order.tracking_assigned");
   });
 
+  it("getByOrder resolves the fulfillment order opened for an order (Phase A.30 admin panel)", async () => {
+    const app = wire();
+    const id = await newFulfillmentOrderId(app);
+
+    const found = await app.fulfillment.getByOrder({ orderRef: "order-1" });
+    expect(found.status).toBe(200);
+    expect((found.body as { id: { toString(): string } }).id.toString()).toBe(id);
+
+    const missing = await app.fulfillment.getByOrder({ orderRef: "order-does-not-exist" });
+    expect(missing.status).toBe(404);
+  });
+
   it("carrier-webhook idempotency: first processed, replay deduped", async () => {
     const app = wire();
     const id = await newFulfillmentOrderId(app);

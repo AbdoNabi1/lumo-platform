@@ -64,6 +64,20 @@ describe("shipping (end to end)", () => {
     expect(app.deliveredEventTypes).toContain("shipping.shipment.delivered");
   });
 
+  it("getByFulfillment resolves the shipment opened for a fulfillment order (Phase A.30 admin panel)", async () => {
+    const app = wire();
+    const id = await newShipmentId(app);
+
+    const found = await app.shipping.getByFulfillment({ fulfillmentRef: "fulfillment-1" });
+    expect(found.status).toBe(200);
+    expect((found.body as { id: { toString(): string } }).id.toString()).toBe(id);
+
+    const missing = await app.shipping.getByFulfillment({
+      fulfillmentRef: "fulfillment-does-not-exist",
+    });
+    expect(missing.status).toBe(404);
+  });
+
   it("voids a label and re-creates a new one", async () => {
     const app = wire();
     const id = await newShipmentId(app);

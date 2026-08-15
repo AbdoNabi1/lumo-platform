@@ -87,6 +87,15 @@ export class ReturnsAdminController {
     return this.returns.advance(input);
   }
 
+  async getByOrder(
+    principal: Principal,
+    input: Parameters<ReturnsController["getByOrder"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "returns:read");
+    if (denied) return denied;
+    return this.returns.getByOrder(input);
+  }
+
   async resolution(
     principal: Principal,
     input: Parameters<ReturnsController["resolution"]>[0],

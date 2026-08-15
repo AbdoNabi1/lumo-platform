@@ -93,6 +93,13 @@ class FakeReturnRequestRepository implements ReturnRequestRepository {
   async findById(id: string): Promise<ReturnRequest | null> {
     return this.store.get(id) ?? null;
   }
+
+  async findByOrderRef(orderRef: string): Promise<ReturnRequest | null> {
+    for (const returnRequest of this.store.values()) {
+      if (returnRequest.orderRef === orderRef) return returnRequest;
+    }
+    return null;
+  }
 }
 
 const clock: Clock = { now: () => new Date("2026-08-12T00:00:00.000Z") };

@@ -60,6 +60,15 @@ export class FulfillmentAdminController {
     return this.fulfillment.ship(input);
   }
 
+  async getByOrder(
+    principal: Principal,
+    input: Parameters<FulfillmentController["getByOrder"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "fulfillment:read");
+    if (denied) return denied;
+    return this.fulfillment.getByOrder(input);
+  }
+
   async recordWebhook(
     principal: Principal,
     input: Parameters<FulfillmentController["recordWebhook"]>[0],

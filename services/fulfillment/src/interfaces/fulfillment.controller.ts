@@ -9,6 +9,10 @@ import type {
   FulfillmentOrderIdInput,
 } from "../application/fulfillment-lifecycle.use-cases";
 import type {
+  GetFulfillmentByOrder,
+  GetFulfillmentByOrderInput,
+} from "../application/get-fulfillment-by-order.use-case";
+import type {
   RecordCarrierWebhook,
   RecordCarrierWebhookInput,
 } from "../application/record-carrier-webhook.use-case";
@@ -21,6 +25,7 @@ export interface FulfillmentControllerDeps {
   readonly requestReservation: RequestReservation;
   readonly createShipment: CreateShipment;
   readonly recordCarrierWebhook: RecordCarrierWebhook;
+  readonly getFulfillmentByOrder: GetFulfillmentByOrder;
 }
 
 /** Framework-agnostic interface boundary for fulfillment use-cases (no HTTP server). */
@@ -49,5 +54,9 @@ export class FulfillmentController {
 
   async recordWebhook(input: RecordCarrierWebhookInput): Promise<ControllerResponse> {
     return present(await this.deps.recordCarrierWebhook.execute(input), 200);
+  }
+
+  async getByOrder(input: GetFulfillmentByOrderInput): Promise<ControllerResponse> {
+    return present(await this.deps.getFulfillmentByOrder.execute(input), 200);
   }
 }

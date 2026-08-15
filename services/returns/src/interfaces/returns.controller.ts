@@ -3,6 +3,10 @@ import type {
   CreateReturnRequestInput,
 } from "../application/create-return-request.use-case";
 import type {
+  GetReturnByOrder,
+  GetReturnByOrderInput,
+} from "../application/get-return-by-order.use-case";
+import type {
   AcceptItems,
   AcceptItemsInput,
   AdvanceReturn,
@@ -29,6 +33,7 @@ export interface ReturnsControllerDeps {
   readonly acceptItems: AcceptItems;
   readonly advanceReturn: AdvanceReturn;
   readonly decideResolution: DecideResolution;
+  readonly getReturnByOrder: GetReturnByOrder;
 }
 
 /** Framework-agnostic interface boundary for returns use-cases (no HTTP server). */
@@ -69,5 +74,9 @@ export class ReturnsController {
 
   async resolution(input: DecideResolutionInput): Promise<ControllerResponse> {
     return present(await this.deps.decideResolution.execute(input), 200);
+  }
+
+  async getByOrder(input: GetReturnByOrderInput): Promise<ControllerResponse> {
+    return present(await this.deps.getReturnByOrder.execute(input), 200);
   }
 }

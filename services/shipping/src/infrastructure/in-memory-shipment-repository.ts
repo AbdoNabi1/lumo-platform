@@ -36,4 +36,13 @@ export class InMemoryShipmentRepository implements ShipmentRepository {
   async findByIdempotencyKey(_idempotencyKey: string): Promise<Shipment | null> {
     return null;
   }
+
+  async findByFulfillmentRef(fulfillmentRef: string): Promise<Shipment | null> {
+    for (const shipment of this.store.values()) {
+      if (shipment.fulfillmentRef === fulfillmentRef) {
+        return shipment;
+      }
+    }
+    return null;
+  }
 }

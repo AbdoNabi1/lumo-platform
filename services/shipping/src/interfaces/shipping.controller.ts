@@ -1,5 +1,9 @@
 import type { CreateShipment, CreateShipmentInput } from "../application/create-shipment.use-case";
 import type {
+  GetShipmentByFulfillment,
+  GetShipmentByFulfillmentInput,
+} from "../application/get-shipment-by-fulfillment.use-case";
+import type {
   RecordCarrierWebhook,
   RecordCarrierWebhookInput,
 } from "../application/record-carrier-webhook.use-case";
@@ -23,6 +27,7 @@ export interface ShippingControllerDeps {
   readonly updateTracking: UpdateTracking;
   readonly retryShipment: RetryShipment;
   readonly recordCarrierWebhook: RecordCarrierWebhook;
+  readonly getShipmentByFulfillment: GetShipmentByFulfillment;
 }
 
 /** Framework-agnostic interface boundary for shipping use-cases (no HTTP server). */
@@ -59,5 +64,9 @@ export class ShippingController {
 
   async recordWebhook(input: RecordCarrierWebhookInput): Promise<ControllerResponse> {
     return present(await this.deps.recordCarrierWebhook.execute(input), 200);
+  }
+
+  async getByFulfillment(input: GetShipmentByFulfillmentInput): Promise<ControllerResponse> {
+    return present(await this.deps.getShipmentByFulfillment.execute(input), 200);
   }
 }

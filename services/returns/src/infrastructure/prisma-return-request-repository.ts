@@ -90,6 +90,25 @@ export class PrismaReturnRequestRepository implements ReturnRequestRepository {
     );
   }
 
+  async findByOrderRef(orderRef: string, tx?: unknown): Promise<ReturnRequest | null> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const row = await client.returnRequest.findFirst({
+      where: { orderRef, tenantId: this.deps.tenantId },
+      include: { attempts: { orderBy: { occurredAt: "asc" } } },
+    });
+    if (row === null) return null;
+    return ReturnRequestMapper.toDomain(
+      {
+        ...row,
+        items: row.items as unknown as ReturnRequestRow["items"],
+        approval: row.approval as ReturnRequestRow["approval"],
+        inspections: row.inspections as unknown as ReturnRequestRow["inspections"],
+        refundDecision: row.refundDecision as ReturnRequestRow["refundDecision"],
+      },
+      row.attempts,
+    );
+  }
+
   private requireTx(tx: unknown): TransactionClient {
     if (tx === undefined || tx === null) {
       throw new Error(

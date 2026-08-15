@@ -26,4 +26,13 @@ export class InMemoryReturnRequestRepository implements ReturnRequestRepository 
   async findById(id: string): Promise<ReturnRequest | null> {
     return this.store.get(id) ?? null;
   }
+
+  async findByOrderRef(orderRef: string): Promise<ReturnRequest | null> {
+    for (const returnRequest of this.store.values()) {
+      if (returnRequest.orderRef === orderRef) {
+        return returnRequest;
+      }
+    }
+    return null;
+  }
 }

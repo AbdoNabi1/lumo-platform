@@ -86,6 +86,13 @@ class PostgresLikeShipmentRepository implements ShipmentRepository {
     return null;
   }
 
+  async findByFulfillmentRef(fulfillmentRef: string): Promise<Shipment | null> {
+    for (const row of this.rows.values()) {
+      if (row.shipment.fulfillmentRef === fulfillmentRef) return row.shipment;
+    }
+    return null;
+  }
+
   size(): number {
     return this.rows.size;
   }

@@ -96,6 +96,31 @@ export class PrismaFulfillmentOrderRepository implements FulfillmentOrderReposit
     );
   }
 
+  async findByOrderRef(orderRef: string, tx?: unknown): Promise<FulfillmentOrder | null> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const row = await client.fulfillmentOrder.findFirst({
+      where: { orderRef, tenantId: this.deps.tenantId },
+      include: { attempts: { orderBy: { occurredAt: "asc" } } },
+    });
+    if (row === null) return null;
+    return FulfillmentOrderMapper.toDomain(
+      {
+        ...row,
+        items: row.items as { productRef: string; quantity: number }[],
+        carrierReference: row.carrierReference as {
+          carrier: string;
+          carrierShipmentId: string;
+        },
+        packages: row.packages as unknown as {
+          reference: string;
+          itemRefs: readonly string[];
+          weightGrams: number;
+        }[],
+      },
+      row.attempts,
+    );
+  }
+
   private requireTx(tx: unknown): TransactionClient {
     if (tx === undefined || tx === null) {
       throw new Error(

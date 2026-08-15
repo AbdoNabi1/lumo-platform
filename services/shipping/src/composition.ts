@@ -12,6 +12,7 @@ import {
 } from "@platform/messaging";
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { CreateShipment } from "./application/create-shipment.use-case";
+import { GetShipmentByFulfillment } from "./application/get-shipment-by-fulfillment.use-case";
 import { RecordCarrierWebhook } from "./application/record-carrier-webhook.use-case";
 import {
   AdvanceShipment,
@@ -97,6 +98,7 @@ function buildController(
       clock: deps.clock,
       processedCarrierWebhooks,
     }),
+    getShipmentByFulfillment: new GetShipmentByFulfillment({ shipments }),
   });
 }
 

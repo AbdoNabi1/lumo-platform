@@ -54,6 +54,14 @@ class PostgresLikeFulfillmentOrderRepository implements FulfillmentOrderReposito
     return FulfillmentOrderMapper.toDomain(row);
   }
 
+  async findByOrderRef(orderRef: string): Promise<FulfillmentOrder | null> {
+    for (const row of this.rows.values()) {
+      const order = FulfillmentOrderMapper.toDomain(row);
+      if (order.orderRef === orderRef) return order;
+    }
+    return null;
+  }
+
   size(): number {
     return this.rows.size;
   }

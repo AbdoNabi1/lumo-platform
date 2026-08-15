@@ -12,4 +12,6 @@ export interface ShipmentRepository {
    * queries.
    */
   findByIdempotencyKey(idempotencyKey: string, tx?: unknown): Promise<Shipment | null>;
+  /** Looks up the shipment created for a given fulfillment order (Phase A.30 admin Order Detail panel). */
+  findByFulfillmentRef(fulfillmentRef: string, tx?: unknown): Promise<Shipment | null>;
 }

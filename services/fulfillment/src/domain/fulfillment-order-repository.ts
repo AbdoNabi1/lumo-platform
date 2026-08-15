@@ -4,4 +4,6 @@ import type { FulfillmentOrder } from "./fulfillment-order";
 export interface FulfillmentOrderRepository {
   save(fulfillmentOrder: FulfillmentOrder, tx?: unknown): Promise<void>;
   findById(id: string, tx?: unknown): Promise<FulfillmentOrder | null>;
+  /** Looks up the fulfillment order opened for a given order (Phase A.30 admin Order Detail panel). */
+  findByOrderRef(orderRef: string, tx?: unknown): Promise<FulfillmentOrder | null>;
 }
