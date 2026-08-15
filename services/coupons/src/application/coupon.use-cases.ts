@@ -2,7 +2,7 @@ import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
 import { Guard, isDomainError, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
-import { err, ok, type Result } from "@platform/types";
+import { err, ok, type CursorPage, type Paginated, type Result } from "@platform/types";
 import { type DomainError, ConflictError, NotFoundError } from "@platform/utils";
 import { Coupon } from "../domain/coupon";
 import type { CouponRepository } from "../domain/coupon-repository";
@@ -174,5 +174,22 @@ export class RedeemCoupon implements UseCase<RedeemCouponInput, RedeemCouponOutp
         duplicate: false,
       });
     });
+  }
+}
+
+export interface ListCouponsDeps {
+  readonly coupons: CouponRepository;
+}
+
+/** Cursor-paginated coupon listing, most recently created first (Phase A.30 admin Discounts screen). */
+export class ListCoupons implements UseCase<CursorPage, Paginated<Coupon>, DomainError> {
+  private readonly deps: ListCouponsDeps;
+
+  constructor(deps: ListCouponsDeps) {
+    this.deps = deps;
+  }
+
+  async execute(input: CursorPage): Promise<Result<Paginated<Coupon>, DomainError>> {
+    return ok(await this.deps.coupons.list(input));
   }
 }

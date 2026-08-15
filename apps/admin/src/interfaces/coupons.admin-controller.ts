@@ -1,5 +1,6 @@
 import type { Principal } from "@platform/contracts";
 import type { CouponsController } from "@platform/coupons";
+import type { CursorPage } from "@platform/types";
 import type { AdminGuard } from "./admin-guard";
 import type { AdminResponse } from "./admin-response";
 
@@ -43,5 +44,11 @@ export class CouponsAdminController {
     const denied = await this.guard.ensure(principal, "coupons:redeem");
     if (denied) return denied;
     return this.coupons.redeem(input);
+  }
+
+  async list(principal: Principal, input: CursorPage): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "coupons:read");
+    if (denied) return denied;
+    return this.coupons.list(input);
   }
 }

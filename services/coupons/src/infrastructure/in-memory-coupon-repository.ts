@@ -1,4 +1,6 @@
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import type { Coupon } from "../domain/coupon";
 import type { CouponRepository } from "../domain/coupon-repository";
 
@@ -38,5 +40,17 @@ export class InMemoryCouponRepository implements CouponRepository {
     const coupon = this.store.get(couponId);
     if (coupon === undefined) return false;
     return coupon.redemptions.some((r) => r.idempotencyKey === idempotencyKey);
+  }
+
+  async list(page: CursorPage): Promise<Paginated<Coupon>> {
+    const limit = normalizePageSize(page.first);
+    const all = [...this.store.values()].sort((a, b) =>
+      a.id.toString() < b.id.toString() ? 1 : -1,
+    );
+    const after = page.after;
+    const startIndex =
+      after === undefined ? 0 : all.findIndex((coupon) => coupon.id.toString() === after) + 1;
+    const rows = all.slice(startIndex, startIndex + limit + 1);
+    return buildPaginatedPage(rows, limit, (coupon) => coupon.id.toString());
   }
 }

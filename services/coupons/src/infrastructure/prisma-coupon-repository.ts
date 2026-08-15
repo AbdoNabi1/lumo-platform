@@ -1,5 +1,7 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import { ConcurrencyError } from "@platform/utils";
 import type { Prisma } from "@prisma/client";
 import type { Coupon } from "../domain/coupon";
@@ -77,6 +79,22 @@ export class PrismaCouponRepository implements CouponRepository {
     // (comparability fails, not just assignability).
     const redemptions = row.redemptions as unknown as ReadonlyArray<{ idempotencyKey: string }>;
     return redemptions.some((r) => r.idempotencyKey === idempotencyKey);
+  }
+
+  async list(page: CursorPage, tx?: unknown): Promise<Paginated<Coupon>> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const limit = normalizePageSize(page.first);
+    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
+    const rows = await client.coupon.findMany({
+      where: {
+        tenantId: this.deps.tenantId,
+        ...(after !== undefined ? { id: { lt: after } } : {}),
+      },
+      orderBy: { id: "desc" },
+      take: limit + 1,
+    });
+    const coupons = rows.map((row) => CouponMapper.toDomain(this.toMapperRow(row)));
+    return buildPaginatedPage(coupons, limit, (coupon) => coupon.id.toString());
   }
 
   private toMapperRow(row: {

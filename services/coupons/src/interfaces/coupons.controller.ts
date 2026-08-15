@@ -1,8 +1,10 @@
+import type { CursorPage } from "@platform/types";
 import type {
   AdvanceCoupon,
   AdvanceCouponInput,
   CreateCoupon,
   CreateCouponInput,
+  ListCoupons,
   RedeemCoupon,
   RedeemCouponInput,
 } from "../application/coupon.use-cases";
@@ -12,6 +14,7 @@ export interface CouponsControllerDeps {
   readonly createCoupon: CreateCoupon;
   readonly advanceCoupon: AdvanceCoupon;
   readonly redeemCoupon: RedeemCoupon;
+  readonly listCoupons: ListCoupons;
 }
 
 /** Framework-agnostic interface boundary for coupons use-cases (no HTTP server). */
@@ -32,5 +35,9 @@ export class CouponsController {
 
   async redeem(input: RedeemCouponInput): Promise<ControllerResponse> {
     return present(await this.deps.redeemCoupon.execute(input), 200);
+  }
+
+  async list(input: CursorPage): Promise<ControllerResponse> {
+    return present(await this.deps.listCoupons.execute(input), 200);
   }
 }

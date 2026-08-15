@@ -11,7 +11,12 @@ import {
   type Subscriber,
 } from "@platform/messaging";
 import type { TransactionalUnitOfWork } from "@platform/repository";
-import { AdvanceCoupon, CreateCoupon, RedeemCoupon } from "./application/coupon.use-cases";
+import {
+  AdvanceCoupon,
+  CreateCoupon,
+  ListCoupons,
+  RedeemCoupon,
+} from "./application/coupon.use-cases";
 import type { PromotionsPort } from "./application/ports";
 import type { CouponRepository } from "./domain/coupon-repository";
 import {
@@ -60,6 +65,7 @@ function buildController(
     createCoupon: new CreateCoupon(couponDeps),
     advanceCoupon: new AdvanceCoupon(couponDeps),
     redeemCoupon: new RedeemCoupon({ ...couponDeps, promotions }),
+    listCoupons: new ListCoupons({ coupons }),
   });
 }
 
