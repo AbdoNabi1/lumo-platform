@@ -12,12 +12,13 @@ CREATE ROLE lumo_app LOGIN PASSWORD 'lumo_app';
 
 -- ── CDC (Debezium) ───────────────────────────────────────────────────────────────────────
 -- Replication role for the outbox connector. wal_level=logical is set via server args.
--- The publication is created here so the connector config can reference a stable name;
--- it starts empty of tables — `platform.outbox` is added by migration #2 right after the
--- initial Prisma migration creates it:
---   ALTER PUBLICATION lumo_outbox ADD TABLE platform.outbox;
+-- The `lumo_outbox` publication itself is owned entirely by migration
+-- `20260813000000_outbox_publication_self_contained` (idempotent CREATE PUBLICATION + ALTER
+-- PUBLICATION ... ADD TABLE platform.outbox), NOT by this init script — Phase A.20 fixed a
+-- hidden dependency where only this dev-only script created the publication, which meant CI
+-- (bare `postgres:16` service, no init scripts) and any fresh production database could never
+-- deploy the migration chain unattended. Do not re-add `CREATE PUBLICATION` here.
 CREATE ROLE debezium LOGIN REPLICATION PASSWORD 'debezium';
-CREATE PUBLICATION lumo_outbox;
 
 -- ── Apicurio schema registry storage ─────────────────────────────────────────────────────
 CREATE ROLE apicurio LOGIN PASSWORD 'apicurio';

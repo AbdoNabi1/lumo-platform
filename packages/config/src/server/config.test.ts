@@ -40,4 +40,28 @@ describe("loadConfig", () => {
     delete withoutDb.DATABASE_URL;
     expect(() => loadConfig({ env: withoutDb })).toThrowError(/Invalid server configuration/);
   });
+
+  // Phase A.13 (Task 1/2): DATABASE_POOL_MAX/DATABASE_CONNECT_TIMEOUT_MS/DATABASE_STATEMENT_TIMEOUT_MS
+  // are validated here (env.ts) before ever reaching `createPrismaClient` — an invalid value must
+  // fail fast at boot, not silently coerce into something Prisma accepts.
+  it("rejects a non-positive DATABASE_POOL_MAX", () => {
+    expect(() => loadConfig({ env: { ...baseEnv, DATABASE_POOL_MAX: "0" } })).toThrowError(
+      /Invalid server configuration/,
+    );
+    expect(() => loadConfig({ env: { ...baseEnv, DATABASE_POOL_MAX: "-5" } })).toThrowError(
+      /Invalid server configuration/,
+    );
+  });
+
+  it("rejects a non-numeric DATABASE_CONNECT_TIMEOUT_MS", () => {
+    expect(() =>
+      loadConfig({ env: { ...baseEnv, DATABASE_CONNECT_TIMEOUT_MS: "not-a-number" } }),
+    ).toThrowError(/Invalid server configuration/);
+  });
+
+  it("rejects a negative DATABASE_STATEMENT_TIMEOUT_MS", () => {
+    expect(() =>
+      loadConfig({ env: { ...baseEnv, DATABASE_STATEMENT_TIMEOUT_MS: "-1" } }),
+    ).toThrowError(/Invalid server configuration/);
+  });
 });

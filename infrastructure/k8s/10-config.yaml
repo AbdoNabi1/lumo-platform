@@ -30,6 +30,14 @@ data:
   AUTH_AUDIENCE: "lumo-admin"
   TENANT_DEFAULT_ID: "tenant-local"
   OUTBOX_RETENTION_DAYS: "7"
+  # Phase A.13 (Task 1/2): explicit production pool size — matches the value already declared as
+  # this platform's production intent (packages/config/src/server/config.ts's ENVIRONMENT_PROFILES,
+  # production: DATABASE_POOL_MAX="20"), now realized for the entrypoint that actually runs in
+  # production (apps/runtime), which previously had no DATABASE_POOL_MAX field at all. Connect/
+  # statement timeouts are left to apps/runtime/src/config.ts's schema defaults (10000ms/30000ms —
+  # same defaults @platform/config/server uses) since no other part of this codebase documents a
+  # different production value for those two.
+  DATABASE_POOL_MAX: "20"
   # P2.0.1 (blocker B): activate OpenTelemetry export to the collector so traces + OTel metrics
   # (incl. the security dashboards) receive data. The collector is provisioned in the observability
   # plane; disable by setting these to "false" if no collector is present.
@@ -46,3 +54,11 @@ data:
   TRACKING_INGEST_ENABLED: "false"
   TRACKING_RULE_SET_KEY: "tracking.routing.default"
   TRACKING_REGISTRY_POLL_MS: "30000"
+  # Phase A.23 (Task 3): activates the scheduler's CDC watchdog job — same-namespace Service defined
+  # in 70-debezium.yaml (debezium-connect, port 8083). Absent ⇒ the job no-ops (config.ts's
+  # present/absent convention), so this is the switch that turns it on in this cluster. Connector
+  # name/poll-interval/restart-cap are left at apps/runtime/src/config.ts's schema defaults
+  # (KAFKA_CONNECT_CDC_CONNECTORS=lumo-outbox, CDC_WATCHDOG_INTERVAL_MS=30000,
+  # CDC_WATCHDOG_MAX_RESTARTS=5, CDC_WATCHDOG_RESTART_WINDOW_MS=3600000) — no production-specific
+  # override is justified by any evidence gathered in this phase.
+  KAFKA_CONNECT_URL: "http://debezium-connect.lumo-runtime.svc.cluster.local:8083"

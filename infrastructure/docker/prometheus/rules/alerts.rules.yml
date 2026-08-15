@@ -93,6 +93,32 @@ groups:
           description: "RSS above 480Mi for 10m — risk of OOMKill against the container limit."
           runbook: "docs/operations/RUNBOOKS.md#high-memory"
 
+  - name: lumo-cdc
+    rules:
+      # Phase A.23: the CDC watchdog (apps/runtime/src/scheduler.ts) restarts a FAILED Kafka Connect
+      # task automatically — A.22 proved that restart always works and loses zero events, so a task
+      # staying FAILED long enough to page means either the watchdog itself is down (KAFKA_CONNECT_URL
+      # is misconfigured, or Connect can't be reached) or its restart cap (Case D) was hit, i.e. this
+      # is no longer a transient outage the platform can self-heal. `for: 3m` is 6 watchdog polls at the default
+      # 30s interval — long enough that the watchdog has certainly already tried and failed.
+      - alert: CdcConnectorTaskFailed
+        expr: cdc_connector_task_failed == 1
+        for: 3m
+        labels: { severity: page }
+        annotations:
+          summary: "CDC connector task {{ $labels.connector }}/{{ $labels.task }} stuck FAILED"
+          description: "Kafka Connect task has reported FAILED for 3m — the watchdog either hasn't restarted it yet or its restart cap was reached (see CdcWatchdogRestartCapReached)."
+          runbook: "docs/operations/RUNBOOKS.md#cdc-connector-task-failed"
+
+      - alert: CdcWatchdogRestartCapReached
+        expr: increase(cdc_watchdog_restarts_skipped_total[1h]) > 0
+        for: 0m
+        labels: { severity: page }
+        annotations:
+          summary: "CDC watchdog gave up restarting {{ $labels.connector }}/{{ $labels.task }}"
+          description: "The watchdog's rolling-window restart cap (Task 4 Case D) was reached — automatic recovery has stopped for this task; it needs a human (or a config-level fix) now."
+          runbook: "docs/operations/RUNBOOKS.md#cdc-watchdog-restart-cap-reached"
+
   - name: lumo-security
     rules:
       # Requires the OTel pipeline (H-4). Absent metric → no alert, which is correct here.

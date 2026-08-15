@@ -490,9 +490,18 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      PGADMIN_DEFAULT_EMAIL: abdoheyday@gmail.com
-      PGADMIN_DEFAULT_PASSWORD: Admin11@
+      # Phase A.23 security finding: this previously hardcoded the operator's real personal email +
+      # password directly in a committed compose file. Sourced from the repo-root `.env` (gitignored,
+      # same convention every other credential in this repo already uses) with a generic local-only
+      # fallback so `docker compose up` still works out of the box for anyone who hasn't set it.
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
       PGADMIN_CONFIG_SERVER_MODE: "False"
+      # Phase A.27: pgAdmin 8.13 already defaults this to True; set explicitly so the requirement
+      # can't silently change if the image's default ever does. The master password itself is
+      # never set here — it's entered interactively in the pgAdmin UI (Change Master Password),
+      # by design pgAdmin gives no env-var/config way to pre-seed it.
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "True"
     volumes:
       - pgadmin-data:/var/lib/pgadmin
     ports:

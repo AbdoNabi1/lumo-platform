@@ -4,7 +4,7 @@
 
 Monorepo for the platform. **Phase 2, Sprint 0.1 — foundation bootstrap only** (no business
 features). The architecture contract in [`docs/architecture/`](docs/architecture/README.md) is the
-source of truth; the admin **UI is frozen** ([`docs/ui/`](docs/ui/README.md)).
+source of truth; the admin **UI follows the Lumo Design System** ([`docs/ui/`](docs/ui/README.md)).
 
 ## Quick start
 
@@ -24,13 +24,14 @@ ESLint 9 · Prettier · Husky · lint-staged · commitlint · Changesets · Dock
 
 ## Structure
 
-| Path                    | What                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------- |
-| `apps/storefront`       | Next.js app shell (foundation smoke-screen)                                                       |
-| `apps/admin/prototype`  | Frozen admin UI prototype (do not edit)                                                           |
-| `packages/*`            | Shared `@platform/*` packages (ui, design, types, utils, config, tracking) + shared build configs |
-| `infrastructure/docker` | Dockerfile + compose                                                                              |
-| `docs/*`                | Architecture, UI (frozen), growth, analytics, admin, platform, implementation, development        |
+| Path                    | What                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `apps/storefront`       | Next.js app shell (foundation smoke-screen)                                                            |
+| `apps/admin-web`        | Next.js admin surface — the Lumo Dashboard                                                             |
+| `apps/admin`            | `@platform/admin` — admin wiring facades (backend only, no React)                                      |
+| `packages/*`            | Shared `@platform/*` packages (ui, design, types, utils, config, tracking) + shared build configs      |
+| `infrastructure/docker` | Dockerfile + compose                                                                                   |
+| `docs/*`                | Architecture, UI (Lumo Design System), growth, analytics, admin, platform, implementation, development |
 
 Full map: [docs/development/FOLDER_STRUCTURE.md](docs/development/FOLDER_STRUCTURE.md) ·
 Workspaces: [docs/development/WORKSPACE_GUIDE.md](docs/development/WORKSPACE_GUIDE.md) ·

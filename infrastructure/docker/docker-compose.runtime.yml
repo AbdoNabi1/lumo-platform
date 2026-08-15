@@ -27,6 +27,10 @@ x-runtime-env: &runtime-env
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
   OTEL_TRACES_ENABLED: "true"
   OTEL_METRICS_ENABLED: "true"
+  # Phase A.23 (Task 3): activates the scheduler's CDC watchdog job in the parity stack too — same
+  # in-cluster-DNS convention as the other infra vars above (debezium is docker-compose.yml's own
+  # service name, port 8083, matching register-connector.sh).
+  KAFKA_CONNECT_URL: http://debezium:8083
 
 x-runtime-build: &runtime-build
   context: ../..
