@@ -1,5 +1,7 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import { ConcurrencyError } from "@platform/utils";
 import type { Prisma } from "@prisma/client";
 import type { ContentBlock } from "../domain/content-block";
@@ -68,6 +70,22 @@ export class PrismaContentBlockRepository implements ContentBlockRepository {
     });
     if (row === null) return null;
     return ContentBlockMapper.toDomain(this.toMapperRow(row));
+  }
+
+  async list(page: CursorPage, tx?: unknown): Promise<Paginated<ContentBlock>> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const limit = normalizePageSize(page.first);
+    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
+    const rows = await client.contentBlock.findMany({
+      where: {
+        tenantId: this.deps.tenantId,
+        ...(after !== undefined ? { id: { lt: after } } : {}),
+      },
+      orderBy: { id: "desc" },
+      take: limit + 1,
+    });
+    const blocks = rows.map((row) => ContentBlockMapper.toDomain(this.toMapperRow(row)));
+    return buildPaginatedPage(blocks, limit, (block) => block.id.toString());
   }
 
   private toMapperRow(row: {

@@ -2,7 +2,7 @@ import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
 import { Guard, isDomainError, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
-import { err, ok, type Result } from "@platform/types";
+import { err, ok, type CursorPage, type Paginated, type Result } from "@platform/types";
 import { type DomainError, ConflictError, NotFoundError } from "@platform/utils";
 import { ContentBlock } from "../domain/content-block";
 import type { ContentBlockRepository } from "../domain/repositories";
@@ -145,5 +145,26 @@ export class UpdateContentBody implements UseCase<
       await this.deps.blocks.save(block, tx);
       return ok({ contentBlockId: block.id.toString(), status: block.status.value });
     });
+  }
+}
+
+export interface ListContentBlocksDeps {
+  readonly blocks: ContentBlockRepository;
+}
+
+/** Cursor-paginated content block listing, most recently created first (Phase A.30 admin Content screen). */
+export class ListContentBlocks implements UseCase<
+  CursorPage,
+  Paginated<ContentBlock>,
+  DomainError
+> {
+  private readonly deps: ListContentBlocksDeps;
+
+  constructor(deps: ListContentBlocksDeps) {
+    this.deps = deps;
+  }
+
+  async execute(input: CursorPage): Promise<Result<Paginated<ContentBlock>, DomainError>> {
+    return ok(await this.deps.blocks.list(input));
   }
 }

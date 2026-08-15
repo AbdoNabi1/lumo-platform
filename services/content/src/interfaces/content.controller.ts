@@ -1,8 +1,10 @@
+import type { CursorPage } from "@platform/types";
 import type {
   AdvanceContentBlock,
   AdvanceContentBlockInput,
   CreateContentBlock,
   CreateContentBlockInput,
+  ListContentBlocks,
   UpdateContentBody,
   UpdateContentBodyInput,
 } from "../application/content.use-cases";
@@ -12,6 +14,7 @@ export interface ContentControllerDeps {
   readonly createContentBlock: CreateContentBlock;
   readonly advanceContentBlock: AdvanceContentBlock;
   readonly updateContentBody: UpdateContentBody;
+  readonly listContentBlocks: ListContentBlocks;
 }
 
 /** Framework-agnostic interface boundary for content use-cases (no HTTP server). */
@@ -32,5 +35,9 @@ export class ContentController {
 
   async updateBody(input: UpdateContentBodyInput): Promise<ControllerResponse> {
     return present(await this.deps.updateContentBody.execute(input), 200);
+  }
+
+  async list(input: CursorPage): Promise<ControllerResponse> {
+    return present(await this.deps.listContentBlocks.execute(input), 200);
   }
 }

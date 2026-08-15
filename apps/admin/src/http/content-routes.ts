@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { defineRoute, type RouteDefinition } from "@platform/http";
+import type { ContentBlock } from "@platform/content";
 import type { WiredAdmin } from "../composition";
+import { mapPage } from "./public-catalog-routes";
 
 const createContentBlockBody = z.object({
   name: z.string().min(1),
@@ -18,6 +20,29 @@ const updateContentBodyBody = z.object({
   format: z.enum(["html", "markdown", "json"]),
   content: z.string().min(1),
 });
+const listContentBlocksQuery = z.object({
+  first: z.coerce.number().int().min(1).max(100).optional(),
+  after: z.string().min(1).optional(),
+});
+
+/** `ContentBlock` (`@platform/content`) is an `Entity` — same DTO discipline as {@link toOrderListItemDto}. */
+export interface ContentBlockListItemDto {
+  readonly id: string;
+  readonly name: string;
+  readonly blockType: string;
+  readonly status: string;
+  readonly locale: string | null;
+}
+
+function toContentBlockListItemDto(block: ContentBlock): ContentBlockListItemDto {
+  return {
+    id: block.id.toString(),
+    name: block.name,
+    blockType: block.blockType,
+    status: block.status.value,
+    locale: block.locale ?? null,
+  };
+}
 
 /** The Content Blocks admin HTTP surface (Sprint 5.4). Pure delegation. */
 export function contentRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
@@ -45,6 +70,16 @@ export function contentRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
           contentBlockId: params.contentBlockId,
           ...body,
         }),
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/content-blocks",
+      version: 1,
+      permission: "content:read",
+      summary: "List content blocks, most recently created first (cursor-paginated)",
+      schema: { querystring: listContentBlocksQuery },
+      handle: async ({ query, context }) =>
+        mapPage(await admin.content.list(context.principal, query), toContentBlockListItemDto),
     }),
     defineRoute({
       method: "POST",

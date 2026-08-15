@@ -1,4 +1,6 @@
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import type { ContentBlock } from "../domain/content-block";
 import type { ContentBlockRepository } from "../domain/repositories";
 
@@ -32,5 +34,17 @@ export class InMemoryContentBlockRepository implements ContentBlockRepository {
       if (block.name === name) return block;
     }
     return null;
+  }
+
+  async list(page: CursorPage): Promise<Paginated<ContentBlock>> {
+    const limit = normalizePageSize(page.first);
+    const all = [...this.store.values()].sort((a, b) =>
+      a.id.toString() < b.id.toString() ? 1 : -1,
+    );
+    const after = page.after;
+    const startIndex =
+      after === undefined ? 0 : all.findIndex((block) => block.id.toString() === after) + 1;
+    const rows = all.slice(startIndex, startIndex + limit + 1);
+    return buildPaginatedPage(rows, limit, (block) => block.id.toString());
   }
 }

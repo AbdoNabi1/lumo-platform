@@ -14,6 +14,7 @@ import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   AdvanceContentBlock,
   CreateContentBlock,
+  ListContentBlocks,
   UpdateContentBody,
 } from "./application/content.use-cases";
 import type { ContentBlockRepository } from "./domain/repositories";
@@ -58,6 +59,7 @@ function buildController(
     createContentBlock: new CreateContentBlock(contentDeps),
     advanceContentBlock: new AdvanceContentBlock(contentDeps),
     updateContentBody: new UpdateContentBody(contentDeps),
+    listContentBlocks: new ListContentBlocks({ blocks }),
   });
 }
 
