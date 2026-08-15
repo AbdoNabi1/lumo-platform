@@ -67,3 +67,11 @@ export function formatDateRange(locale: Locale, startIso: string, endIso: string
 export function formatShortDate(locale: Locale, iso: string): string {
   return new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(new Date(iso));
 }
+
+/** "Jan 5, 2026, 3:45 PM" / the Arabic equivalent — used where a full timestamp matters (order timeline, order detail). */
+export function formatDateTime(locale: Locale, iso: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(iso));
+}
