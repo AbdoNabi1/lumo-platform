@@ -1,5 +1,7 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import { ConcurrencyError } from "@platform/utils";
 import type { Prisma } from "@prisma/client";
 import type { AutomationWorkflow } from "../domain/automation-workflow";
@@ -71,6 +73,22 @@ export class PrismaAutomationWorkflowRepository implements AutomationWorkflowRep
     });
     if (row === null) return null;
     return AutomationWorkflowMapper.toDomain(this.toMapperRow(row));
+  }
+
+  async list(page: CursorPage, tx?: unknown): Promise<Paginated<AutomationWorkflow>> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const limit = normalizePageSize(page.first);
+    const after = page.after !== undefined ? decodeCursor(page.after) : undefined;
+    const rows = await client.automationWorkflow.findMany({
+      where: {
+        tenantId: this.deps.tenantId,
+        ...(after !== undefined ? { id: { lt: after } } : {}),
+      },
+      orderBy: { id: "desc" },
+      take: limit + 1,
+    });
+    const workflows = rows.map((row) => AutomationWorkflowMapper.toDomain(this.toMapperRow(row)));
+    return buildPaginatedPage(workflows, limit, (workflow) => workflow.id.toString());
   }
 
   private toMapperRow(row: {

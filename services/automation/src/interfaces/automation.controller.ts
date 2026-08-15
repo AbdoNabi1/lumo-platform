@@ -1,8 +1,10 @@
+import type { CursorPage } from "@platform/types";
 import type {
   AdvanceWorkflow,
   AdvanceWorkflowInput,
   CreateWorkflow,
   CreateWorkflowInput,
+  ListWorkflows,
   RetryExecution,
   RetryExecutionInput,
   TriggerWorkflow,
@@ -15,6 +17,7 @@ export interface AutomationControllerDeps {
   readonly advanceWorkflow: AdvanceWorkflow;
   readonly triggerWorkflow: TriggerWorkflow;
   readonly retryExecution: RetryExecution;
+  readonly listWorkflows: ListWorkflows;
 }
 
 /** Framework-agnostic interface boundary for automation use-cases (no HTTP server). */
@@ -39,5 +42,9 @@ export class AutomationController {
 
   async retryExecution(input: RetryExecutionInput): Promise<ControllerResponse> {
     return present(await this.deps.retryExecution.execute(input), 200);
+  }
+
+  async list(input: CursorPage): Promise<ControllerResponse> {
+    return present(await this.deps.listWorkflows.execute(input), 200);
   }
 }

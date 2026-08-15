@@ -1,4 +1,6 @@
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, normalizePageSize } from "@platform/repository";
+import type { CursorPage, Paginated } from "@platform/types";
 import type { AutomationWorkflow } from "../domain/automation-workflow";
 import type { AutomationWorkflowRepository } from "../domain/automation-workflow-repository";
 
@@ -32,5 +34,17 @@ export class InMemoryAutomationWorkflowRepository implements AutomationWorkflowR
       if (workflow.name === name) return workflow;
     }
     return null;
+  }
+
+  async list(page: CursorPage): Promise<Paginated<AutomationWorkflow>> {
+    const limit = normalizePageSize(page.first);
+    const all = [...this.store.values()].sort((a, b) =>
+      a.id.toString() < b.id.toString() ? 1 : -1,
+    );
+    const after = page.after;
+    const startIndex =
+      after === undefined ? 0 : all.findIndex((workflow) => workflow.id.toString() === after) + 1;
+    const rows = all.slice(startIndex, startIndex + limit + 1);
+    return buildPaginatedPage(rows, limit, (workflow) => workflow.id.toString());
   }
 }

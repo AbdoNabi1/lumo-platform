@@ -67,6 +67,14 @@ class PostgresLikeAutomationWorkflowRepository implements AutomationWorkflowRepo
     return null;
   }
 
+  async list(): Promise<{
+    readonly items: readonly AutomationWorkflow[];
+    readonly pageInfo: { readonly hasNextPage: boolean; readonly endCursor: string | null };
+  }> {
+    const items = [...this.rows.values()].map((row) => AutomationWorkflowMapper.toDomain(row));
+    return { items, pageInfo: { hasNextPage: false, endCursor: null } };
+  }
+
   private write(workflow: AutomationWorkflow, version: number): void {
     const row = { ...AutomationWorkflowMapper.toRow(workflow, this.tenantId), version };
     this.rows.set(workflow.id.toString(), row as unknown as AutomationWorkflowRow);

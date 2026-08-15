@@ -2,7 +2,7 @@ import type { UseCase } from "@platform/application";
 import type { Clock, IdGenerator } from "@platform/contracts";
 import { Guard, isDomainError, UniqueEntityId } from "@platform/domain";
 import type { TransactionalUnitOfWork } from "@platform/repository";
-import { err, ok, type Result } from "@platform/types";
+import { err, ok, type CursorPage, type Paginated, type Result } from "@platform/types";
 import { type DomainError, ConcurrencyError, ConflictError, NotFoundError } from "@platform/utils";
 import { AutomationWorkflow } from "../domain/automation-workflow";
 import type { AutomationWorkflowRepository } from "../domain/automation-workflow-repository";
@@ -366,5 +366,26 @@ export class RetryExecution implements UseCase<
       await this.deps.workflows.save(workflow, tx);
       return ok({ workflowId: workflow.id.toString(), status: workflow.status.value });
     });
+  }
+}
+
+export interface ListWorkflowsDeps {
+  readonly workflows: AutomationWorkflowRepository;
+}
+
+/** Cursor-paginated workflow listing, most recently created first (Phase A.30 admin Automations screen). */
+export class ListWorkflows implements UseCase<
+  CursorPage,
+  Paginated<AutomationWorkflow>,
+  DomainError
+> {
+  private readonly deps: ListWorkflowsDeps;
+
+  constructor(deps: ListWorkflowsDeps) {
+    this.deps = deps;
+  }
+
+  async execute(input: CursorPage): Promise<Result<Paginated<AutomationWorkflow>, DomainError>> {
+    return ok(await this.deps.workflows.list(input));
   }
 }

@@ -14,6 +14,7 @@ import type { TransactionalUnitOfWork } from "@platform/repository";
 import {
   AdvanceWorkflow,
   CreateWorkflow,
+  ListWorkflows,
   RetryExecution,
   TriggerWorkflow,
 } from "./application/automation.use-cases";
@@ -66,6 +67,7 @@ function buildController(
     advanceWorkflow: new AdvanceWorkflow(workflowDeps),
     triggerWorkflow: new TriggerWorkflow({ ...workflowDeps, dispatcher }),
     retryExecution: new RetryExecution(workflowDeps),
+    listWorkflows: new ListWorkflows({ workflows }),
   });
 }
 
