@@ -83,6 +83,15 @@ export class PrismaInventoryItemRepository implements InventoryItemRepository {
     return row === null ? null : InventoryItemMapper.toDomain(row, row.reservations);
   }
 
+  async findByProduct(productId: string, tx?: unknown): Promise<readonly InventoryItem[]> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const rows = await client.inventoryItem.findMany({
+      where: { tenantId: this.deps.tenantId, productRef: productId },
+      include: { reservations: true },
+    });
+    return rows.map((row) => InventoryItemMapper.toDomain(row, row.reservations));
+  }
+
   /** Scaffolding for A3's saga-activity idempotency (Sprint A0 precondition); not yet called by any use case. */
   async findByReservationReference(
     itemId: string,

@@ -14,6 +14,7 @@ import type { TransactionalUnitOfWork } from "@platform/repository";
 import { AdjustInventory } from "./application/adjust-inventory.use-case";
 import { CheckAvailability } from "./application/check-availability.use-case";
 import { CommitReservation } from "./application/commit-reservation.use-case";
+import { ListInventoryByProduct } from "./application/list-inventory-by-product.use-case";
 import { ListInventoryItems } from "./application/list-inventory-items.use-case";
 import { ReceiveStock } from "./application/receive-stock.use-case";
 import { ReleaseReservation } from "./application/release-reservation.use-case";
@@ -98,6 +99,7 @@ function buildControllers(
     }),
     listInventoryItems: new ListInventoryItems({ items }),
     checkAvailability: new CheckAvailability({ items }),
+    listInventoryByProduct: new ListInventoryByProduct({ items }),
   });
 
   const warehouseController = new WarehouseController({

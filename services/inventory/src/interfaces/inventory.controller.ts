@@ -10,6 +10,10 @@ import type {
   CommitReservation,
   CommitReservationInput,
 } from "../application/commit-reservation.use-case";
+import type {
+  ListInventoryByProduct,
+  ListInventoryByProductInput,
+} from "../application/list-inventory-by-product.use-case";
 import type { ListInventoryItems } from "../application/list-inventory-items.use-case";
 import type {
   ReleaseReservation,
@@ -30,6 +34,7 @@ export interface InventoryControllerDeps {
   readonly transferStock: TransferStock;
   readonly listInventoryItems: ListInventoryItems;
   readonly checkAvailability: CheckAvailability;
+  readonly listInventoryByProduct: ListInventoryByProduct;
 }
 
 /** Framework-agnostic interface boundary for inventory use-cases (no HTTP server). */
@@ -70,5 +75,9 @@ export class InventoryController {
 
   async checkAvailability(input: CheckAvailabilityInput): Promise<ControllerResponse> {
     return present(await this.deps.checkAvailability.execute(input), 200);
+  }
+
+  async listByProduct(input: ListInventoryByProductInput): Promise<ControllerResponse> {
+    return present(await this.deps.listInventoryByProduct.execute(input), 200);
   }
 }

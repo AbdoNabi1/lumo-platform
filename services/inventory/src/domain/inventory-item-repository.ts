@@ -11,6 +11,8 @@ export interface InventoryItemRepository {
     warehouseId: string,
     tx?: unknown,
   ): Promise<InventoryItem | null>;
+  /** All items for a product, across every warehouse (Phase A.30 admin Products screen). */
+  findByProduct(productId: string, tx?: unknown): Promise<readonly InventoryItem[]>;
   /**
    * Looks up the item owning an existing reservation by `(itemId, reference)` — scaffolding for
    * A3's saga-activity idempotency (Sprint A0 precondition). Returns the item so a caller can

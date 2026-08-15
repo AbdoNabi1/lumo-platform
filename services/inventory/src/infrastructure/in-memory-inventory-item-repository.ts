@@ -44,6 +44,10 @@ export class InMemoryInventoryItemRepository implements InventoryItemRepository 
     return null;
   }
 
+  async findByProduct(productId: string): Promise<readonly InventoryItem[]> {
+    return [...this.store.values()].filter((item) => item.product.value === productId);
+  }
+
   /** Scaffolding for A3's saga-activity idempotency (Sprint A0 precondition); not yet called by any use case. */
   async findByReservationReference(
     itemId: string,

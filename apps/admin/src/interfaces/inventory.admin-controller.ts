@@ -80,6 +80,15 @@ export class InventoryAdminController {
     return this.inventory.transfer(input);
   }
 
+  async inventoryForProduct(
+    principal: Principal,
+    input: Parameters<InventoryController["listByProduct"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "inventory:read");
+    if (denied) return denied;
+    return this.inventory.listByProduct(input);
+  }
+
   async registerWarehouse(
     principal: Principal,
     input: Parameters<WarehouseController["register"]>[0],
