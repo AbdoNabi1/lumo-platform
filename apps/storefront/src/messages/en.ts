@@ -1,0 +1,101 @@
+/** English (LTR) copy for the Lumo storefront. This module also defines the shape every other locale must satisfy. */
+export const en = {
+  brand: "Lumo",
+  nav: {
+    home: "Home",
+    openMenu: "Open navigation",
+    cart: "Cart",
+  },
+  theme: {
+    toggle: "Toggle theme",
+  },
+  language: {
+    switch: "Language",
+  },
+  home: {
+    title: "Shop",
+    subtitle: "Browse products and collections.",
+    productsTitle: "Products",
+    productsEmpty: "No products are available yet.",
+    productsError: "Couldn't load products. Try refreshing the page.",
+    categoriesTitle: "Categories",
+    categoriesEmpty: "No categories are available yet.",
+    collectionsTitle: "Collections",
+    collectionsEmpty: "No collections are available yet.",
+    collectionsError: "Couldn't load collections. Try refreshing the page.",
+  },
+  product: {
+    unavailable: "This product isn't available right now.",
+    notFoundTitle: "Product not found",
+    notFoundBody: "This product doesn't exist, or isn't available yet.",
+    errorTitle: "Couldn't load this product",
+    errorBody: "Something went wrong reaching the catalog. Try refreshing the page.",
+    sku: "SKU",
+    variants: "Options",
+    variantSku: "SKU {sku}",
+    priceUnavailable: "Price unavailable",
+    inStock: "{count} in stock",
+    outOfStock: "Out of stock",
+    availabilityUnknown: "Availability unknown",
+    backToShop: "Back to shop",
+    addToCart: "Add to cart",
+    addingToCart: "Adding…",
+    addedToCart: "Added to your cart.",
+    viewCart: "View cart",
+    addToCartUnavailable: "This product isn't available to purchase right now.",
+    addToCartError: "Couldn't add this to your cart. Try again.",
+  },
+  collection: {
+    notFoundTitle: "Collection not found",
+    notFoundBody: "This collection doesn't exist, or isn't available yet.",
+    errorTitle: "Couldn't load this collection",
+    errorBody: "Something went wrong reaching the catalog. Try refreshing the page.",
+    empty: "This collection has no products yet.",
+    productCount: "{count} products",
+    backToShop: "Back to shop",
+  },
+  cart: {
+    title: "Cart",
+    itemCount: "{count} items",
+    unitPrice: "{price} each",
+    subtotal: "Subtotal",
+    emptyTitle: "Your cart is empty",
+    emptyBody: "Items added to your cart will show up here.",
+    errorTitle: "Couldn't load your cart",
+    errorBody: "Something went wrong reaching your cart. Try refreshing the page.",
+    backToShop: "Back to shop",
+    productUnavailable: "Product no longer available",
+    decreaseQuantity: "Decrease quantity",
+    increaseQuantity: "Increase quantity",
+    remove: "Remove",
+    removing: "Removing…",
+    clearCart: "Clear cart",
+    clearing: "Clearing…",
+    updating: "Updating…",
+    mutationErrorTitle: "Something went wrong",
+    ownershipErrorBody:
+      "We couldn't find your cart — it may have expired. Try adding an item again.",
+    networkErrorBody: "Couldn't reach the cart service. Try again.",
+    status: {
+      active: "Active",
+      locked: "Locked",
+      saved: "Saved for later",
+      expired: "Expired",
+      checked_out: "Checked out",
+      abandoned: "Abandoned",
+    },
+  },
+  common: {
+    loading: "Loading…",
+  },
+  notFound: {
+    title: "Page not found",
+    body: "The page you're looking for doesn't exist.",
+    backHome: "Back to shop",
+  },
+} as const;
+
+/** Widens the literal types `as const` produces, so other locales can supply their own strings. */
+type Widen<T> = T extends string ? string : { readonly [K in keyof T]: Widen<T[K]> };
+
+export type Dictionary = Widen<typeof en>;

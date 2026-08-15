@@ -11,7 +11,8 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
-    line-height: 1.45;
+    font-size: 14px;
+    line-height: 20px;
     -webkit-font-smoothing: antialiased;
   }
 }

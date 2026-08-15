@@ -9,15 +9,18 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"no tests yet\""
+    "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans-arabic": "^5.1.0",
     "@platform/config": "workspace:*",
     "@platform/design": "workspace:*",
     "@platform/tracking": "workspace:*",
     "@platform/types": "workspace:*",
     "@platform/ui": "workspace:*",
     "@platform/utils": "workspace:*",
+    "geist": "^1.3.1",
+    "lucide-react": "^0.460.0",
     "next": "^15.5.22",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -26,11 +29,15 @@
     "@platform/eslint-config": "workspace:*",
     "@platform/tsconfig": "workspace:*",
     "@tailwindcss/postcss": "^4.0.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.0.1",
     "@types/node": "^22.7.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.13.0",
+    "jsdom": "^25.0.1",
     "tailwindcss": "^4.0.0",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
   }
 }

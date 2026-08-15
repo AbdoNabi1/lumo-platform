@@ -1,136 +1,108 @@
+import { cookies } from "next/headers";
+import { CollectionCard } from "@/components/collection-card";
+import { ProductCard } from "@/components/product-card";
+import { SiteHeader } from "@/components/site-header";
 import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  ThemeToggle,
-} from "@platform/ui";
-import { getCategories, getCollections, getInventory, getProducts } from "@/lib/runtime-api";
+  AvailabilityBook,
+  listPublishedCollections,
+  listPublishedProducts,
+  PriceBook,
+} from "@/lib/catalog";
+import { DEFAULT_LOCALE, dictionaryFor, isLocale, LOCALE_COOKIE } from "@/lib/i18n";
+import { getCategories } from "@/lib/runtime-api";
+import { Card, CardContent, CardHeader, CardTitle } from "@platform/ui";
 
 /**
- * Foundation smoke-screen (Sprint 0.1) — NOT a business page.
- * Verifies the design tokens, dark mode, and the shared UI package are wired.
- * Phase 8.1: also renders Categories/Collections/Inventory once those read routes exist, each
- * degrading independently to a friendly fallback (no single failed fetch blocks the others).
+ * Storefront home. Products/Collections are real catalog data (Phase 2) — each card links to
+ * its own detail page. Categories has no detail page in this phase, so it stays a plain list,
+ * same as Sprint 0.1's original smoke test.
  */
 export default async function Home() {
-  const [products, categories, collections, inventory] = await Promise.all([
-    getProducts(),
-    getCategories(),
-    getCollections(),
-    getInventory(),
-  ]);
-  const stockByProduct = new Map((inventory ?? []).map((item) => [item.productId, item.available]));
+  const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
+  const locale = isLocale(stored) ? stored : DEFAULT_LOCALE;
+  const t = dictionaryFor(locale);
+
+  const [productsResult, collectionsResult, categories, priceBook, availabilityBook] =
+    await Promise.all([
+      listPublishedProducts(),
+      listPublishedCollections(),
+      getCategories(),
+      PriceBook.load(),
+      AvailabilityBook.load(),
+    ]);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 p-8">
-      <header className="flex items-center justify-between">
-        <span className="text-sm font-medium">Platform</span>
-        <ThemeToggle />
-      </header>
+      <SiteHeader t={t} locale={locale} />
 
       <Card>
         <CardHeader>
-          <CardTitle>Foundation ready</CardTitle>
-          <CardDescription>
-            Monorepo bootstrap — Phase 2, Sprint 0.1. No business features yet.
-          </CardDescription>
+          <CardTitle>{t.home.title}</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <p className="text-muted-foreground text-sm">
-            Design tokens, dark mode, and the shared UI package are wired. Toggle the theme to
-            verify the frozen light/dark palette.
-          </p>
-          <div className="flex gap-2">
-            <Button>Primary</Button>
-            <Button variant="outline">Outline</Button>
-            <Button variant="secondary">Secondary</Button>
+        <CardContent>
+          <p className="text-muted-foreground text-sm">{t.home.subtitle}</p>
+        </CardContent>
+      </Card>
+
+      <section aria-labelledby="products-heading" className="flex flex-col gap-3">
+        <h2 id="products-heading" className="text-lg font-semibold">
+          {t.home.productsTitle}
+        </h2>
+        {productsResult.status === "error" ? (
+          <p className="text-muted-foreground text-sm">{t.home.productsError}</p>
+        ) : productsResult.products.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t.home.productsEmpty}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {productsResult.products.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                price={priceBook?.resolve(product.id) ?? { status: "unavailable" }}
+                availability={availabilityBook?.resolve(product.id) ?? { status: "unknown" }}
+                t={t}
+                locale={locale}
+              />
+            ))}
           </div>
-        </CardContent>
-      </Card>
+        )}
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Products</CardTitle>
-          <CardDescription>Live from the Catalog context via the Runtime API.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {products === null || products.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              Connect the Runtime API to see live products — see docs/development/SETUP.md.
-            </p>
-          ) : (
-            products.map((product) => {
-              const variant = product.variants[0];
-              const available = stockByProduct.get(product.id);
-              return (
-                <div
-                  key={product.id}
-                  className="flex items-center justify-between border-b pb-2 last:border-b-0"
-                >
-                  <span className="text-sm font-medium">{product.name}</span>
-                  <span className="text-muted-foreground flex items-center gap-3 text-sm">
-                    {available !== undefined && <span>{available} in stock</span>}
-                    {variant !== undefined && (
-                      <span>
-                        {(variant.priceAmountMinor / 100).toFixed(2)} {variant.currency}
-                      </span>
-                    )}
-                  </span>
+      <section aria-labelledby="categories-heading" className="flex flex-col gap-3">
+        <h2 id="categories-heading" className="text-lg font-semibold">
+          {t.home.categoriesTitle}
+        </h2>
+        <Card>
+          <CardContent className="flex flex-col gap-3 pt-4">
+            {categories === null || categories.length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t.home.categoriesEmpty}</p>
+            ) : (
+              categories.map((category) => (
+                <div key={category.id} className="border-b pb-2 text-sm last:border-b-0">
+                  {category.name}
                 </div>
-              );
-            })
-          )}
-        </CardContent>
-      </Card>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Categories</CardTitle>
-          <CardDescription>Live from the Catalog context via the Runtime API.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {categories === null || categories.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              Connect the Runtime API to see live categories — see docs/development/SETUP.md.
-            </p>
-          ) : (
-            categories.map((category) => (
-              <div key={category.id} className="border-b pb-2 text-sm last:border-b-0">
-                {category.name}
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Collections</CardTitle>
-          <CardDescription>Live from the Catalog context via the Runtime API.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {collections === null || collections.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              Connect the Runtime API to see live collections — see docs/development/SETUP.md.
-            </p>
-          ) : (
-            collections.map((collection) => (
-              <div
-                key={collection.id}
-                className="flex items-center justify-between border-b pb-2 last:border-b-0"
-              >
-                <span className="text-sm font-medium">{collection.name}</span>
-                <span className="text-muted-foreground text-sm">
-                  {collection.productIds.length} products
-                </span>
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
+      <section aria-labelledby="collections-heading" className="flex flex-col gap-3">
+        <h2 id="collections-heading" className="text-lg font-semibold">
+          {t.home.collectionsTitle}
+        </h2>
+        {collectionsResult.status === "error" ? (
+          <p className="text-muted-foreground text-sm">{t.home.collectionsError}</p>
+        ) : collectionsResult.collections.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t.home.collectionsEmpty}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {collectionsResult.collections.map((collection) => (
+              <CollectionCard key={collection.id} collection={collection} t={t} locale={locale} />
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   );
 }
