@@ -13,6 +13,8 @@ import {
 import type { TransactionalUnitOfWork } from "@platform/repository";
 import { AddAddress } from "./application/add-address.use-case";
 import { ChangeConsent } from "./application/change-consent.use-case";
+import { GetCustomer } from "./application/get-customer.use-case";
+import { ListCustomers } from "./application/list-customers.use-case";
 import { AddMembership, ChangeMembershipRole } from "./application/membership.use-cases";
 import { ArchiveOrganization, CreateOrganization } from "./application/organization.use-cases";
 import { RegisterCustomer } from "./application/register-customer.use-case";
@@ -94,6 +96,8 @@ function buildControllers(
       idGenerator: deps.idGenerator,
       clock: deps.clock,
     }),
+    getCustomer: new GetCustomer({ customers }),
+    listCustomers: new ListCustomers({ customers }),
   });
 
   const access = new AccessController({

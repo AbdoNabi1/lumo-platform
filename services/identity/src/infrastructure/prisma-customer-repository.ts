@@ -1,8 +1,10 @@
 import type { Database, TransactionClient } from "@platform/db";
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, decodeCursor, normalizePageSize } from "@platform/repository";
+import type { Paginated } from "@platform/types";
 import { ConcurrencyError } from "@platform/utils";
 import type { Customer } from "../domain/customer";
-import type { CustomerRepository } from "../domain/customer-repository";
+import type { CustomerListQuery, CustomerRepository } from "../domain/customer-repository";
 import { CustomerMapper } from "./customer.mapper";
 
 export interface PrismaCustomerRepositoryDeps {
@@ -78,6 +80,46 @@ export class PrismaCustomerRepository implements CustomerRepository {
       },
     });
     return row === null ? null : CustomerMapper.toDomain(row, row.addresses, row.consents);
+  }
+
+  /**
+   * Most-recently-registered-first cursor page. Sorts on `id` (UUIDv7, time-ordered — D-022),
+   * same technique as `PrismaOrderRepository.list`. `search` matches name or email
+   * (case-insensitive substring).
+   */
+  async list(query: CustomerListQuery, tx?: unknown): Promise<Paginated<Customer>> {
+    const client = (tx as TransactionClient | undefined) ?? this.deps.prisma;
+    const tenantId = this.deps.tenantId;
+    const limit = normalizePageSize(query.first);
+    const after = query.after !== undefined ? decodeCursor(query.after) : undefined;
+    const search = query.search?.trim();
+    const searchFilter =
+      search !== undefined && search.length > 0
+        ? {
+            OR: [
+              { name: { contains: search, mode: "insensitive" as const } },
+              { email: { contains: search, mode: "insensitive" as const } },
+            ],
+          }
+        : {};
+
+    const rows = await client.customer.findMany({
+      where: {
+        tenantId,
+        deletedAt: null,
+        ...(after !== undefined ? { id: { lt: after } } : {}),
+        ...searchFilter,
+      },
+      include: {
+        addresses: { orderBy: { createdAt: "asc" } },
+        consents: { orderBy: { occurredAt: "asc" } },
+      },
+      orderBy: { id: "desc" },
+      take: limit + 1,
+    });
+
+    const customers = rows.map((row) => CustomerMapper.toDomain(row, row.addresses, row.consents));
+    return buildPaginatedPage(customers, limit, (customer) => customer.id.toString());
   }
 
   private requireTx(tx: unknown): TransactionClient {

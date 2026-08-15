@@ -49,4 +49,22 @@ export class CustomersAdminController {
     if (denied) return denied;
     return this.customers.changeConsent(input);
   }
+
+  async getCustomer(
+    principal: Principal,
+    input: Parameters<CustomerController["getCustomer"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "customers:read");
+    if (denied) return denied;
+    return this.customers.getCustomer(input);
+  }
+
+  async listCustomers(
+    principal: Principal,
+    input: Parameters<CustomerController["listCustomers"]>[0],
+  ): Promise<AdminResponse> {
+    const denied = await this.guard.ensure(principal, "customers:read");
+    if (denied) return denied;
+    return this.customers.listCustomers(input);
+  }
 }

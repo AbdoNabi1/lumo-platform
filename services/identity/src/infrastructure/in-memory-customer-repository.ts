@@ -1,6 +1,8 @@
 import type { EventContext, OutboxWriter } from "@platform/messaging";
+import { buildPaginatedPage, normalizePageSize } from "@platform/repository";
+import type { Paginated } from "@platform/types";
 import type { Customer } from "../domain/customer";
-import type { CustomerRepository } from "../domain/customer-repository";
+import type { CustomerListQuery, CustomerRepository } from "../domain/customer-repository";
 
 export interface InMemoryCustomerRepositoryDeps {
   readonly outbox: OutboxWriter;
@@ -37,5 +39,26 @@ export class InMemoryCustomerRepository implements CustomerRepository {
       }
     }
     return null;
+  }
+
+  async list(query: CustomerListQuery): Promise<Paginated<Customer>> {
+    const limit = normalizePageSize(query.first);
+    const search = query.search?.trim().toLowerCase();
+    const matches = [...this.store.values()]
+      .filter(
+        (customer) =>
+          search === undefined ||
+          search.length === 0 ||
+          customer.name.toLowerCase().includes(search) ||
+          customer.email.value.toLowerCase().includes(search),
+      )
+      .sort((a, b) => (a.id.toString() < b.id.toString() ? 1 : -1));
+    const after = query.after;
+    const startIndex =
+      after === undefined
+        ? 0
+        : matches.findIndex((customer) => customer.id.toString() === after) + 1;
+    const page = matches.slice(startIndex, startIndex + limit + 1);
+    return buildPaginatedPage(page, limit, (customer) => customer.id.toString());
   }
 }
