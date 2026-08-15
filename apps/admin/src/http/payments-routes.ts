@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineRoute, type RouteDefinition } from "@platform/http";
 import type { Order } from "@platform/orders";
+import type { PaymentIntent } from "@platform/payments";
 import { ValidationError, toErrorEnvelope } from "@platform/utils";
 import type { WiredAdmin } from "../composition";
 import type { AdminResponse } from "../interfaces/admin-response";
@@ -24,6 +25,48 @@ const refundBody = z.object({
   amountMinor: z.number().int().positive(),
   currency: z.string().length(3),
 });
+
+/**
+ * `PaymentIntent` (`@platform/payments`) is an `Entity`: `props`/`_id` are only TS-`protected`,
+ * erased at runtime, so returning it directly would serialize its internals verbatim over the
+ * wire — the same defect `admin-routes.ts`'s `toOrderListItemDto` documents and fixes for Orders.
+ * This route is authenticated, not public, but the same leak applies, so it gets the same explicit,
+ * flat, hand-typed DTO rather than a passthrough.
+ */
+export interface PaymentIntentDto {
+  readonly id: string;
+  readonly orderRef: string;
+  readonly status: string;
+  readonly currency: string;
+  readonly amountMinor: number;
+  readonly authorizedAmountMinor: number | null;
+  readonly capturedAmountMinor: number;
+  readonly refundedAmountMinor: number;
+  readonly pspReference: string | null;
+  /** The first charge's own timestamp — real, derived from `charges`, never fabricated. */
+  readonly capturedAt: string | null;
+  /** The most recent refund's own timestamp — real, derived from `refunds`, never fabricated. */
+  readonly refundedAt: string | null;
+}
+
+function toPaymentIntentDto(intent: PaymentIntent): PaymentIntentDto {
+  const refunds = [...intent.refunds].sort(
+    (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
+  );
+  return {
+    id: intent.id.toString(),
+    orderRef: intent.orderRef,
+    status: intent.status.value,
+    currency: intent.amount.currency,
+    amountMinor: intent.amount.amountMinor,
+    authorizedAmountMinor: intent.authorizedAmount?.amountMinor ?? null,
+    capturedAmountMinor: intent.charges.reduce((sum, charge) => sum + charge.amount.amountMinor, 0),
+    refundedAmountMinor: intent.refunds.reduce((sum, refund) => sum + refund.amount.amountMinor, 0),
+    pspReference: intent.pspReference?.value ?? null,
+    capturedAt: intent.charges[0]?.occurredAt.toISOString() ?? null,
+    refundedAt: refunds[refunds.length - 1]?.occurredAt.toISOString() ?? null,
+  };
+}
 
 /**
  * The Payments admin HTTP surface (Sprint 4.8 — Payments' first HTTP transport, per
@@ -131,7 +174,13 @@ export function paymentsRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       permission: "payments:read",
       summary: "Get a single payment intent",
       schema: { params: paymentIntentIdParams },
-      handle: ({ params, context }) => admin.payments.getPaymentIntent(context.principal, params),
+      handle: async ({ params, context }): Promise<AdminResponse> => {
+        const response = await admin.payments.getPaymentIntent(context.principal, params);
+        if (response.status !== 200) {
+          return response;
+        }
+        return { status: 200, body: toPaymentIntentDto(response.body as PaymentIntent) };
+      },
     }),
   ] as readonly RouteDefinition[];
 }

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { defineRoute, type RouteDefinition } from "@platform/http";
 import type { OrderDraft } from "@platform/checkout";
+import type { Product } from "@platform/catalog";
+import type { Customer } from "@platform/identity";
+import type { InventoryItem } from "@platform/inventory";
 import type { Order } from "@platform/orders";
 import { UnexpectedError } from "@platform/utils";
 import type { WiredAdmin } from "../composition";
@@ -84,9 +87,40 @@ const createProductBody = z.object({
 });
 
 const orderIdParams = z.object({ orderId: z.string().min(1) });
+const orderStatusValues = [
+  "placed",
+  "paid",
+  "refunded",
+  "created",
+  "confirmed",
+  "cancelled",
+  "held",
+  "resumed",
+  "awaiting_payment",
+  "payment_requested",
+  "payment_received",
+  "payment_failed",
+  "ready_for_fulfillment",
+  "fulfillment_requested",
+  "fulfilled",
+  "partially_fulfilled",
+  "delivered",
+  "return_requested",
+  "returned",
+  "refund_requested",
+  "closed",
+] as const;
 const listOrdersQuery = z.object({
   first: z.coerce.number().int().min(1).max(100).optional(),
   after: z.string().min(1).optional(),
+  status: z.enum(orderStatusValues).optional(),
+  search: z.string().min(1).optional(),
+});
+const customerIdParams = z.object({ customerId: z.string().min(1) });
+const listCustomersQuery = z.object({
+  first: z.coerce.number().int().min(1).max(100).optional(),
+  after: z.string().min(1).optional(),
+  search: z.string().min(1).optional(),
 });
 
 /**
@@ -120,6 +154,162 @@ function toOrderListItemDto(order: Order): OrderListItemDto {
     totalMinor: order.totalAmount().amountMinor,
     createdAt: firstEvent.occurredAt.toISOString(),
   };
+}
+
+export interface OrderDetailItemDto {
+  readonly id: string;
+  readonly productId: string;
+  readonly name: string;
+  readonly unitPriceMinor: number;
+  readonly quantity: number;
+  readonly lineTotalMinor: number;
+}
+
+export interface OrderAddressDto {
+  readonly line1: string;
+  readonly city: string;
+  readonly postalCode: string;
+  readonly country: string;
+}
+
+export interface OrderTotalsDto {
+  readonly subtotalMinor: number;
+  readonly taxMinor: number;
+  readonly shippingMinor: number;
+  readonly discountMinor: number;
+  readonly totalMinor: number;
+  readonly currency: string;
+}
+
+export interface OrderHistoryEntryDto {
+  readonly type: string;
+  readonly occurredAt: string;
+}
+
+/** The full single-order read shape (Order Detail screen) — same DTO discipline as {@link toOrderListItemDto}, extended with everything a detail view needs: line items, both addresses, the totals breakdown, cross-context references, and the full lifecycle history. */
+export interface OrderDetailDto {
+  readonly id: string;
+  readonly orderNumber: string;
+  readonly customerRef: string;
+  readonly status: string;
+  readonly currency: string;
+  readonly totalMinor: number;
+  readonly createdAt: string;
+  readonly items: readonly OrderDetailItemDto[];
+  readonly shippingAddress: OrderAddressDto;
+  readonly billingAddress: OrderAddressDto | null;
+  readonly totals: OrderTotalsDto | null;
+  readonly checkoutRef: string | null;
+  readonly paymentRef: string | null;
+  readonly fulfillmentRef: string | null;
+  readonly history: readonly OrderHistoryEntryDto[];
+}
+
+function toOrderDetailDto(order: Order): OrderDetailDto {
+  const firstEvent = order.history[0];
+  if (firstEvent === undefined) {
+    throw new UnexpectedError(`Corrupt order data: order ${order.id.toString()} has no history`);
+  }
+  const totals = order.totals;
+  const billingAddress = order.billingAddress;
+  return {
+    id: order.id.toString(),
+    orderNumber: order.orderNumber.value,
+    customerRef: order.customerRef,
+    status: order.status,
+    currency: order.currency,
+    totalMinor: order.totalAmount().amountMinor,
+    createdAt: firstEvent.occurredAt.toISOString(),
+    items: order.items.map((item) => ({
+      id: item.id.toString(),
+      productId: item.snapshot.productId,
+      name: item.snapshot.name,
+      unitPriceMinor: item.snapshot.unitPrice.amountMinor,
+      quantity: item.quantity,
+      lineTotalMinor: item.lineTotal.amountMinor,
+    })),
+    shippingAddress: {
+      line1: order.shippingAddress.line1,
+      city: order.shippingAddress.city,
+      postalCode: order.shippingAddress.postalCode,
+      country: order.shippingAddress.country,
+    },
+    billingAddress:
+      billingAddress === undefined
+        ? null
+        : {
+            line1: billingAddress.line1,
+            city: billingAddress.city,
+            postalCode: billingAddress.postalCode,
+            country: billingAddress.country,
+          },
+    totals:
+      totals === undefined
+        ? null
+        : {
+            subtotalMinor: totals.subtotalMinor,
+            taxMinor: totals.taxMinor,
+            shippingMinor: totals.shippingMinor,
+            discountMinor: totals.discountMinor,
+            totalMinor: totals.totalMinor,
+            currency: totals.currency,
+          },
+    checkoutRef: order.checkoutRef ?? null,
+    paymentRef: order.paymentRef ?? null,
+    fulfillmentRef: order.fulfillmentRef ?? null,
+    history: order.history.map((entry) => ({
+      type: entry.type,
+      occurredAt: entry.occurredAt.toISOString(),
+    })),
+  };
+}
+
+/**
+ * `Customer` (`@platform/identity`) is an `Entity` — same DTO discipline as {@link toOrderListItemDto}.
+ */
+export interface CustomerConsentDto {
+  readonly scope: string;
+  readonly granted: boolean;
+  readonly occurredAt: string;
+}
+
+export interface CustomerDetailDto {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly addresses: readonly OrderAddressDto[];
+  /** Full append-only consent log, occurrence order — current state per scope is the latest record. */
+  readonly consents: readonly CustomerConsentDto[];
+}
+
+function toCustomerDetailDto(customer: Customer): CustomerDetailDto {
+  return {
+    id: customer.id.toString(),
+    name: customer.name,
+    email: customer.email.value,
+    addresses: customer.addresses.map((address) => ({
+      line1: address.line1,
+      city: address.city,
+      postalCode: address.postalCode,
+      country: address.country,
+    })),
+    consents: customer.consents.map((consent) => ({
+      scope: consent.scope.value,
+      granted: consent.granted,
+      occurredAt: consent.occurredAt.toISOString(),
+    })),
+  };
+}
+
+/** Flat row shape for the Customers list screen — no addresses/consents, just enough to search and navigate to detail. */
+export interface CustomerListItemDto {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+}
+
+function toCustomerListItemDto(customer: Customer): CustomerListItemDto {
+  return { id: customer.id.toString(), name: customer.name, email: customer.email.value };
 }
 
 /**
@@ -203,6 +393,7 @@ const setProductSeoBody = z.object({
   description: z.string().min(1).optional(),
 });
 const setProductBrandBody = z.object({ brandId: z.string().min(1).nullable() });
+const productInventoryParams = z.object({ productId: z.string().min(1) });
 const assignCategoriesBody = z.object({ categoryIds: z.array(z.string().min(1)) });
 const assetIdParams = z.object({ productId: z.string().min(1), assetId: z.string().min(1) });
 const attachMediaBody = z.object({ assetId: z.string().min(1) });
@@ -399,6 +590,111 @@ const registerWarehouseBody = z.object({ code: z.string().min(1), name: z.string
 const warehouseIdParams = z.object({ warehouseId: z.string().min(1) });
 
 /**
+ * `Product` (`@platform/catalog`) is an `Entity` — same DTO discipline as {@link toOrderListItemDto}.
+ * `admin.products.listProducts`/`getProduct` used to return the raw aggregate's `props` verbatim
+ * (Catalog's presenter has no DTO mapping, unlike Orders/Customers/PaymentIntent); these mappers
+ * close that gap for the admin Products screen (Phase A.30) without touching Catalog itself.
+ */
+export interface ProductVariantDto {
+  readonly id: string;
+  readonly sku: string;
+  readonly priceAmountMinor: number;
+  readonly currency: string;
+  readonly selection: Readonly<Record<string, string>> | null;
+}
+
+export interface ProductOptionDto {
+  readonly name: string;
+  readonly values: readonly string[];
+}
+
+export interface ProductListItemDto {
+  readonly id: string;
+  readonly sku: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly status: string;
+  readonly variantCount: number;
+  readonly priceAmountMinor: number | null;
+  readonly currency: string | null;
+}
+
+export interface ProductDetailDto {
+  readonly id: string;
+  readonly sku: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly status: string;
+  readonly scheduledAt: string | null;
+  readonly brandId: string | null;
+  readonly categoryIds: readonly string[];
+  readonly options: readonly ProductOptionDto[];
+  readonly seoTitle: string | null;
+  readonly seoDescription: string | null;
+  readonly variants: readonly ProductVariantDto[];
+  readonly mediaAssetIds: readonly string[];
+}
+
+function toProductListItemDto(product: Product): ProductListItemDto {
+  const firstVariant = product.variants[0];
+  return {
+    id: product.id.toString(),
+    sku: product.sku.value,
+    name: product.name,
+    slug: product.slug.value,
+    status: product.status.value,
+    variantCount: product.variants.length,
+    priceAmountMinor: firstVariant?.price.amountMinor ?? null,
+    currency: firstVariant?.price.currency ?? null,
+  };
+}
+
+function toProductDetailDto(product: Product): ProductDetailDto {
+  return {
+    id: product.id.toString(),
+    sku: product.sku.value,
+    name: product.name,
+    slug: product.slug.value,
+    status: product.status.value,
+    scheduledAt: product.scheduledAt?.toISOString() ?? null,
+    brandId: product.brand?.brandId ?? null,
+    categoryIds: product.categories.map((category) => category.categoryId),
+    options: product.options.map((option) => ({ name: option.name, values: option.values })),
+    seoTitle: product.seo?.title ?? null,
+    seoDescription: product.seo?.description ?? null,
+    variants: product.variants.map((variant) => ({
+      id: variant.id.toString(),
+      sku: variant.sku.value,
+      priceAmountMinor: variant.price.amountMinor,
+      currency: variant.price.currency,
+      selection: variant.selection?.values ?? null,
+    })),
+    mediaAssetIds: product.media.map((media) => media.assetId),
+  };
+}
+
+/**
+ * Admin projection of a product's stock — one row per warehouse (Phase A.30: Inventory had no
+ * "stock by product" query at all; `InventoryItemRepository.findByProduct` closed that gap). The
+ * live `reservations` set is withheld, same discipline as the public inventory DTO.
+ */
+export interface ProductInventoryRowDto {
+  readonly warehouseId: string;
+  readonly onHand: number;
+  readonly reserved: number;
+  readonly available: number;
+}
+
+function toProductInventoryRowDto(item: InventoryItem): ProductInventoryRowDto {
+  return {
+    warehouseId: item.warehouseId.value,
+    onHand: item.stockLevel.onHand,
+    reserved: item.stockLevel.reserved,
+    available: item.stockLevel.available,
+  };
+}
+
+/**
  * The v1 admin HTTP surface (Sprint 2.6): pure delegation to the existing admin facade
  * controllers — zod validates the boundary, the facade authorizes + audits (AdminGuard), the
  * contexts own all behavior and presentation. Zero business logic here, by construction.
@@ -424,7 +720,8 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       permission: "products:read",
       summary: "List/search products (cursor-paginated)",
       schema: { querystring: listProductsQuery },
-      handle: ({ query, context }) => admin.products.listProducts(context.principal, query),
+      handle: async ({ query, context }) =>
+        mapPage(await admin.products.listProducts(context.principal, query), toProductListItemDto),
     }),
     defineRoute({
       method: "GET",
@@ -433,7 +730,31 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       permission: "products:read",
       summary: "Get a product",
       schema: { params: productIdParams },
-      handle: ({ params, context }) => admin.products.getProduct(context.principal, params),
+      handle: async ({ params, context }): Promise<AdminResponse> => {
+        const response = await admin.products.getProduct(context.principal, params);
+        if (response.status !== 200) {
+          return response;
+        }
+        return { status: 200, body: toProductDetailDto(response.body as Product) };
+      },
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/products/:productId/inventory",
+      version: 1,
+      permission: "inventory:read",
+      summary: "Get a product's stock across every warehouse",
+      schema: { params: productInventoryParams },
+      handle: async ({ params, context }): Promise<AdminResponse> => {
+        const response = await admin.inventory.inventoryForProduct(context.principal, params);
+        if (response.status !== 200) {
+          return response;
+        }
+        return {
+          status: 200,
+          body: (response.body as readonly InventoryItem[]).map(toProductInventoryRowDto),
+        };
+      },
     }),
     defineRoute({
       method: "POST",
@@ -810,8 +1131,43 @@ export function adminRoutes(admin: WiredAdmin): readonly RouteDefinition[] {
       permission: "orders:read",
       summary: "Get a single order",
       schema: { params: orderIdParams },
-      handle: ({ params, context }) =>
-        admin.orders.getOrder(context.principal, { orderId: params.orderId }),
+      handle: async ({ params, context }): Promise<AdminResponse> => {
+        const response = await admin.orders.getOrder(context.principal, {
+          orderId: params.orderId,
+        });
+        if (response.status !== 200) {
+          return response;
+        }
+        return { status: 200, body: toOrderDetailDto(response.body as Order) };
+      },
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/customers",
+      version: 1,
+      permission: "customers:read",
+      summary: "List customers, most recently registered first (cursor-paginated)",
+      schema: { querystring: listCustomersQuery },
+      handle: async ({ query, context }) =>
+        mapPage(
+          await admin.customers.listCustomers(context.principal, query),
+          toCustomerListItemDto,
+        ),
+    }),
+    defineRoute({
+      method: "GET",
+      path: "/customers/:customerId",
+      version: 1,
+      permission: "customers:read",
+      summary: "Get a single customer",
+      schema: { params: customerIdParams },
+      handle: async ({ params, context }): Promise<AdminResponse> => {
+        const response = await admin.customers.getCustomer(context.principal, params);
+        if (response.status !== 200) {
+          return response;
+        }
+        return { status: 200, body: toCustomerDetailDto(response.body as Customer) };
+      },
     }),
     defineRoute({
       method: "POST",
