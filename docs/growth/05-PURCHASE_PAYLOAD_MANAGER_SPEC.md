@@ -9,22 +9,22 @@
 > ([arch 09](../architecture/09-tracking-and-server-side-tracking.md)) defined in the architecture
 > contract. No application code.
 >
-> **Frozen-UI note:** **net-new surface, requires approval** ([`../ui/`](../ui/README.md)); would live
+> **Design system note:** **net-new surface, requires approval** ([`../ui/`](../ui/README.md)); would live
 > under Settings → Integrations. Spec defines capability, not UI.
 
 ## 1. Cross-cutting compliance baseline
 
-| Concern | Requirement |
-|---|---|
-| Tracking | Operates on `purchase_completed` / `order_refunded` ([arch 16 §10.7](../architecture/16-tracking-specification.md)); forwards carry the shared `dedup_id` |
-| Analytics | Forward results visible in the Event Health Center ([growth 04](04-EVENT_HEALTH_CENTER_SPEC.md)) |
-| Audit logs | Profile create/edit/publish → `audit.entry.recorded` (WORM) |
-| Permissions | Edit vs. publish a profile separated; step-up to publish ([arch 07](../architecture/07-auth-and-authorization.md)) |
-| Feature flags | Per-destination forwarding toggle + kill switch ([growth 06](06-FEATURE_MANAGEMENT_SPEC.md)) |
-| Dark mode / Responsive | Operator surface uses frozen tokens + responsive rules |
-| Localization | Labels i18n-keyed; currency/locale-aware value formatting |
-| Accessibility | WCAG 2.2 AA |
-| Version history | Every profile is versioned with rollback (§9) |
+| Concern                | Requirement                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tracking               | Operates on `purchase_completed` / `order_refunded` ([arch 16 §10.7](../architecture/16-tracking-specification.md)); forwards carry the shared `dedup_id` |
+| Analytics              | Forward results visible in the Event Health Center ([growth 04](04-EVENT_HEALTH_CENTER_SPEC.md))                                                          |
+| Audit logs             | Profile create/edit/publish → `audit.entry.recorded` (WORM)                                                                                               |
+| Permissions            | Edit vs. publish a profile separated; step-up to publish ([arch 07](../architecture/07-auth-and-authorization.md))                                        |
+| Feature flags          | Per-destination forwarding toggle + kill switch ([growth 06](06-FEATURE_MANAGEMENT_SPEC.md))                                                              |
+| Dark mode / Responsive | Operator surface uses frozen tokens + responsive rules                                                                                                    |
+| Localization           | Labels i18n-keyed; currency/locale-aware value formatting                                                                                                 |
+| Accessibility          | WCAG 2.2 AA                                                                                                                                               |
+| Version history        | Every profile is versioned with rollback (§9)                                                                                                             |
 
 ## 2. Concept
 
@@ -45,16 +45,16 @@ From `purchase_completed` ([arch 16 §10.7 + §6.3](../architecture/16-tracking-
 `Hashed` = SHA-256 normalized, server-side. `Dedup` = the field that receives our shared `dedup_id`.
 Click IDs captured/persisted per [arch 17 §2.2](../architecture/17-attribution-specification.md).
 
-| Destination | Required | Optional | Hashed identifiers | Click ID | Dedup field |
-|---|---|---|---|---|---|
-| **GA4** | transaction_id, value, currency, items[], client_id/user_id | tax, shipping, coupon, affiliation | user-provided email/phone (UPDC) | gclid | transaction_id |
-| **Meta** | event_name=Purchase, event_time, action_source, ≥1 user_data id, value, currency | contents[], content_ids, num_items, order_id, fbc, fbp | em, ph, fn, ln, ct, st, zp, country, external_id | fbclid→fbc | event_id |
-| **TikTok** | event=CompletePayment, event_id, event_time, ≥1 user id, value, currency, contents[] | content_type, order_id, ip, user_agent | email, phone, external_id | ttclid→ttp | event_id |
-| **Snap** | event_type=PURCHASE, event_conversion_type, timestamp, ≥1 hashed id, price, currency | transaction_id, item_ids, number_items | hashed_email, hashed_phone | scclid→sc_click_id | client_dedup_id |
-| **Google Ads** | conversion_action, conversion_date_time, conversion_value, currency_code, + gclid/gbraid/wbraid OR enhanced-conversion identifiers | order_id | email, phone, address (Enhanced Conversions) | gclid/gbraid/wbraid | order_id |
-| **Pinterest** | event_name=checkout, event_id, action_source, ≥1 user_data id, value, currency | content_ids, contents, num_items, order_id | em, ph | epik | event_id |
-| **Microsoft Ads** | purchase event, value, currency, transaction_id (UET) / msclkid + conversion (offline) | order_id | email, phone (Enhanced Conversions) | msclkid | transaction_id |
-| **Server Side** | canonical superset; fans out to all enabled destinations | all of the above | full hashed identifier set | all captured click IDs | `dedup_id` (shared with client pixels) |
+| Destination       | Required                                                                                                                           | Optional                                               | Hashed identifiers                               | Click ID               | Dedup field                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------ | ---------------------- | -------------------------------------- |
+| **GA4**           | transaction_id, value, currency, items[], client_id/user_id                                                                        | tax, shipping, coupon, affiliation                     | user-provided email/phone (UPDC)                 | gclid                  | transaction_id                         |
+| **Meta**          | event_name=Purchase, event_time, action_source, ≥1 user_data id, value, currency                                                   | contents[], content_ids, num_items, order_id, fbc, fbp | em, ph, fn, ln, ct, st, zp, country, external_id | fbclid→fbc             | event_id                               |
+| **TikTok**        | event=CompletePayment, event_id, event_time, ≥1 user id, value, currency, contents[]                                               | content_type, order_id, ip, user_agent                 | email, phone, external_id                        | ttclid→ttp             | event_id                               |
+| **Snap**          | event_type=PURCHASE, event_conversion_type, timestamp, ≥1 hashed id, price, currency                                               | transaction_id, item_ids, number_items                 | hashed_email, hashed_phone                       | scclid→sc_click_id     | client_dedup_id                        |
+| **Google Ads**    | conversion_action, conversion_date_time, conversion_value, currency_code, + gclid/gbraid/wbraid OR enhanced-conversion identifiers | order_id                                               | email, phone, address (Enhanced Conversions)     | gclid/gbraid/wbraid    | order_id                               |
+| **Pinterest**     | event_name=checkout, event_id, action_source, ≥1 user_data id, value, currency                                                     | content_ids, contents, num_items, order_id             | em, ph                                           | epik                   | event_id                               |
+| **Microsoft Ads** | purchase event, value, currency, transaction_id (UET) / msclkid + conversion (offline)                                             | order_id                                               | email, phone (Enhanced Conversions)              | msclkid                | transaction_id                         |
+| **Server Side**   | canonical superset; fans out to all enabled destinations                                                                           | all of the above                                       | full hashed identifier set                       | all captured click IDs | `dedup_id` (shared with client pixels) |
 
 ## 5. Mapping and transformation rules
 

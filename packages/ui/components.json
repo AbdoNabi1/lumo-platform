@@ -5,8 +5,8 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "../../apps/storefront/src/app/globals.css",
-    "baseColor": "neutral",
+    "css": "../../apps/admin-web/src/app/globals.css",
+    "baseColor": "slate",
     "cssVariables": true,
     "prefix": ""
   },

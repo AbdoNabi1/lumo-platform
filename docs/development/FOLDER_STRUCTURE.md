@@ -7,7 +7,7 @@ apps/services).
 platform/
 ├── apps/
 │   ├── storefront/             Next.js 15 app shell (foundation; no business pages)
-│   └── admin/prototype/        FROZEN admin UI prototype (source of truth — do not edit)
+│   └── admin-web/              Next.js admin surface — the Lumo Dashboard (docs/ui/)
 ├── packages/
 │   ├── ui/                     @platform/ui — shadcn primitives, theme provider, cn
 │   ├── design/                 @platform/design — frozen design tokens + Tailwind v4 theme

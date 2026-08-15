@@ -53,7 +53,7 @@
 2. **Real persistence** — replace the in-memory repositories with Prisma + per-context Postgres schemas (outbox row written in the same DB transaction); Redis for the live cart; S3/MinIO for media.
 3. **Broker wiring** — Redpanda publisher/consumer + Debezium CDC + Apicurio + a production `EventSerializer` (Avro/Protobuf); live-broker integration tests.
 4. **The purchase-saga orchestration** — Checkout drives Pricing → Inventory → Payments → Orders with compensation on `payment.failed`, via **Temporal** + generated **gRPC** sync clients (`@platform/api-clients`).
-5. **Transport + admin cross-cutting** — an HTTP/GraphQL + gRPC transport (so the frozen admin UI and storefront call the contexts/`apps/admin` facades); the admin baseline (tracking, audit-on-mutation `audit.entry.recorded`, RBAC/ReBAC via Ory/Keto, feature-flag gating, bulk-action jobs).
+5. **Transport + admin cross-cutting** — an HTTP/GraphQL + gRPC transport (so the admin UI and storefront call the contexts/`apps/admin` facades); the admin baseline (tracking, audit-on-mutation `audit.entry.recorded`, RBAC/ReBAC via Ory/Keto, feature-flag gating, bulk-action jobs).
 6. **Phase-1 exit criteria** ([roadmap §51](implementation/IMPLEMENTATION_ROADMAP.md)) verified end-to-end on real infra: a real order placed + paid (test PSP), stock reserved/decremented atomically, immutable order events, working refunds, admin screens rendering 1:1 on real data, contract tests green.
 
 All six require a Docker-capable host (or cloud infra) that is unavailable here.

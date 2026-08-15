@@ -5,7 +5,7 @@
 
 ## 1. Monorepo structure
 
-Single **Turborepo** monorepo, pnpm workspaces. Top level separates by deployment axis; feature-first lives *inside* apps and services.
+Single **Turborepo** monorepo, pnpm workspaces. Top level separates by deployment axis; feature-first lives _inside_ apps and services.
 
 ```
 /
@@ -15,7 +15,7 @@ Single **Turborepo** monorepo, pnpm workspaces. Top level separates by deploymen
 ├── packages/        SHARED — reusable libraries (never deployed alone)
 ├── infrastructure/  IaC, k8s, ci-cd, argocd, observability, database (partition automation)
 ├── tooling/         generators (new-feature/new-service), codemods, shared lint/ts config
-└── docs/            architecture/ (this contract), ui/ (frozen UI contract), adr/
+└── docs/            architecture/ (this contract), ui/ (Lumo Design System contract), adr/
 ```
 
 This is the same physical layout established for the project; the admin app's UI is governed by
@@ -25,12 +25,12 @@ This is the same physical layout established for the project; the admin app's UI
 
 Three tiers; promotion follows the **rule of three** (≥3 consumers ⇒ promote to `packages/`).
 
-| Tier | Examples | Rule |
-|---|---|---|
-| Shared kernel (`packages/core`) | Money, Email, Address, Slug, Result, IDs (UUIDv7), typed errors | Strict semver; breaking change ⇒ ADR |
-| Cross-cutting libs | logger, telemetry, http, cache, outbox, validation, feature-flags, config, testing | Stable, framework-light |
-| Contracts | `domain-events` (Avro/Protobuf), `api-clients` (generated) | The **only** allowed coupling between services |
-| Growth kits | tracking SDK, analytics SDK, page-builder-kit, marketing-kit, automation-kit | Single source of truth for each growth capability |
+| Tier                            | Examples                                                                           | Rule                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Shared kernel (`packages/core`) | Money, Email, Address, Slug, Result, IDs (UUIDv7), typed errors                    | Strict semver; breaking change ⇒ ADR              |
+| Cross-cutting libs              | logger, telemetry, http, cache, outbox, validation, feature-flags, config, testing | Stable, framework-light                           |
+| Contracts                       | `domain-events` (Avro/Protobuf), `api-clients` (generated)                         | The **only** allowed coupling between services    |
+| Growth kits                     | tracking SDK, analytics SDK, page-builder-kit, marketing-kit, automation-kit       | Single source of truth for each growth capability |
 
 Rules: packages never import from `apps/` or `services/`. Apps/services import packages, never each other's internals. Versioning via changesets; alignment via Renovate.
 

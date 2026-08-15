@@ -6,23 +6,23 @@
 > ([arch 17](../architecture/17-attribution-specification.md)), and external connectors via the
 > Integrations Hub ([growth 03](03-INTEGRATIONS_HUB_SPEC.md)). No application code.
 >
-> **Frozen-UI note:** the frozen admin has a **Funnels** screen — funnel analysis extends that
+> **Design system note:** the frozen admin has a **Funnels** screen — funnel analysis extends that
 > screen's functionality (no redesign). The **per-order session-replay viewer** is a **net-new
 > surface and requires approval** (the frozen Orders screen has no detail drawer per [`../ui/`](../ui/README.md)).
 
 ## 1. Cross-cutting compliance baseline
 
-| Concern | Requirement |
-|---|---|
-| Tracking | Funnels are built on first-party events ([arch 16](../architecture/16-tracking-specification.md)); the internal pipeline is the authoritative funnel source |
-| Analytics | Funnel/drop-off computed in ClickHouse ([arch 10](../architecture/10-analytics-and-feed-engine.md)) |
-| Audit logs | Viewing a replay / exporting → `audit.entry.recorded` (WORM) — replays contain behavior data |
-| Permissions | Replay/PII view is a restricted permission ([arch 07](../architecture/07-auth-and-authorization.md)); step-up to view |
-| Feature flags | Replay capture + per-source integration toggles |
-| Dark mode / Responsive | Operator surface uses frozen tokens + responsive rules |
-| Localization | Labels i18n-keyed; timestamps locale/timezone-aware |
-| Accessibility | WCAG 2.2 AA |
-| Version history | Funnel definitions versioned |
+| Concern                | Requirement                                                                                                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tracking               | Funnels are built on first-party events ([arch 16](../architecture/16-tracking-specification.md)); the internal pipeline is the authoritative funnel source |
+| Analytics              | Funnel/drop-off computed in ClickHouse ([arch 10](../architecture/10-analytics-and-feed-engine.md))                                                         |
+| Audit logs             | Viewing a replay / exporting → `audit.entry.recorded` (WORM) — replays contain behavior data                                                                |
+| Permissions            | Replay/PII view is a restricted permission ([arch 07](../architecture/07-auth-and-authorization.md)); step-up to view                                       |
+| Feature flags          | Replay capture + per-source integration toggles                                                                                                             |
+| Dark mode / Responsive | Operator surface uses frozen tokens + responsive rules                                                                                                      |
+| Localization           | Labels i18n-keyed; timestamps locale/timezone-aware                                                                                                         |
+| Accessibility          | WCAG 2.2 AA                                                                                                                                                 |
+| Version history        | Funnel definitions versioned                                                                                                                                |
 
 ## 2. Data sources
 
@@ -34,11 +34,11 @@ flowchart LR
   U --> ORD[Per-order / per-session view]
 ```
 
-| Source | Role | Connector |
-|---|---|---|
-| Internal tracking | Authoritative funnels, journeys, drop-off (first-party) | native ([arch 16](../architecture/16-tracking-specification.md)) |
-| Microsoft Clarity | Session replay, heatmaps, scroll depth, click maps | Clarity API/MCP ([growth 03](03-INTEGRATIONS_HUB_SPEC.md)) |
-| Google Analytics 4 | Cross-check funnels/explorations | GA4 connector ([growth 03](03-INTEGRATIONS_HUB_SPEC.md)) |
+| Source             | Role                                                    | Connector                                                        |
+| ------------------ | ------------------------------------------------------- | ---------------------------------------------------------------- |
+| Internal tracking  | Authoritative funnels, journeys, drop-off (first-party) | native ([arch 16](../architecture/16-tracking-specification.md)) |
+| Microsoft Clarity  | Session replay, heatmaps, scroll depth, click maps      | Clarity API/MCP ([growth 03](03-INTEGRATIONS_HUB_SPEC.md))       |
+| Google Analytics 4 | Cross-check funnels/explorations                        | GA4 connector ([growth 03](03-INTEGRATIONS_HUB_SPEC.md))         |
 
 Internal tracking is the source of truth; Clarity and GA4 enrich/corroborate. Stitching key:
 shared `visitor_id`/`session_id`/`journey_id` ([arch 17](../architecture/17-attribution-specification.md)).
@@ -70,7 +70,7 @@ landing page, new vs. returning, segment.
 
 ## 7. Frozen-UI surface mapping
 
-Funnel analysis extends the frozen **Funnels** screen (functionality only). The per-order replay
+Funnel analysis extends the **Funnels** screen (functionality only). The per-order replay
 viewer is a net-new surface — **requires approval** ([`../ui/`](../ui/README.md)).
 
 ## Requires ADR to change

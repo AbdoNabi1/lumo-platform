@@ -5,17 +5,18 @@ A Turborepo + pnpm monorepo. Workspaces are globbed in `pnpm-workspace.yaml`: `a
 
 ## Apps
 
-| App          | Stack                                     | Notes                                                                                                                                                                                                          |
-| ------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storefront` | Next.js 15 + React 19 + Tailwind v4       | Foundation shell (no business pages yet)                                                                                                                                                                       |
-| `admin`      | Framework-agnostic TS (`@platform/admin`) | Sprint 1.6 admin **wiring**: facade controllers binding the frozen admin screens to Catalog/Inventory/Orders/Identity/Pricing (pure delegation, no HTTP). The frozen UI HTML lives at `apps/admin/prototype/`. |
+| App          | Stack                                     | Notes                                                                                                                                                                       |
+| ------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storefront` | Next.js 15 + React 19 + Tailwind v4       | Foundation shell (no business pages yet)                                                                                                                                    |
+| `admin`      | Framework-agnostic TS (`@platform/admin`) | Sprint 1.6 admin **wiring**: facade controllers binding the admin screens to Catalog/Inventory/Orders/Identity/Pricing (pure delegation, no HTTP). Backend only — no React. |
+| `admin-web`  | Next.js + React                           | The admin's visual surface: the **Lumo Dashboard**, built entirely from `@platform/ui` on Lumo Design System tokens.                                                        |
 
 > `apps/` is the **composition seam**: unlike `services/` (a context may not import another context —
 > `no-cross-service-internals`), an app may import several contexts' public `@platform/*` APIs. That is
 > why the admin cross-context wiring lives in `apps/admin`, not in a service.
 >
 > The admin React + Vite front-end (per `docs/architecture/01`) that consumes this wiring over a
-> transport adapter is a later-phase concern; the UI (`docs/ui/`) is **frozen**.
+> transport adapter is a later-phase concern; the UI follows the Lumo Design System (`docs/ui/`).
 
 ## Services
 
@@ -85,11 +86,11 @@ Grouped by Clean Architecture layer (lower layers never depend on higher ones).
 
 ### UI + build config
 
-| Package                                                                        | Responsibility                                                                        |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `@platform/ui`                                                                 | shadcn/ui base primitives, theme provider, `cn`. No business components.              |
-| `@platform/design`                                                             | Design tokens — encodes the **frozen** UI design system (`docs/ui/DESIGN_SYSTEM.md`). |
-| `@platform/eslint-config` · `@platform/tsconfig` · `@platform/prettier-config` | Shared ESLint / TypeScript / Prettier configs.                                        |
+| Package                                                                        | Responsibility                                                                                                 |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `@platform/ui`                                                                 | shadcn/ui base primitives, theme provider, `cn`. No business components.                                       |
+| `@platform/design`                                                             | **Lumo Design System** tokens — primitives, semantic layer, Tailwind bridge (`docs/ui/LUMO_DESIGN_SYSTEM.md`). |
+| `@platform/eslint-config` · `@platform/tsconfig` · `@platform/prettier-config` | Shared ESLint / TypeScript / Prettier configs.                                                                 |
 
 ## Dependency rules (enforced in CI via `pnpm arch` — dependency-cruiser)
 

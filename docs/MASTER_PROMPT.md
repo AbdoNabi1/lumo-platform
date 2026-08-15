@@ -34,7 +34,7 @@ Dependencies always point **inward**: `kernel → domain → application → inf
 - **Domain:** business rules only; no infrastructure, frameworks, DB, networking, clock, or id generation. Deterministic.
 - **Application:** orchestrates use-cases; depends on domain + ports; never imports infrastructure directly; uses DI.
 - **Infrastructure:** implements ports; owns DB, external APIs, queues, storage, auth, messaging.
-- **Presentation:** UI only (the admin UI is **frozen** — see [`docs/ui/`](ui/README.md)).
+- **Presentation:** UI only (the admin UI follows the **Lumo Design System** — see [`docs/ui/`](ui/README.md)).
 
 ## 4. Reuse, never duplicate
 

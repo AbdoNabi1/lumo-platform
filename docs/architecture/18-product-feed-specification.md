@@ -12,15 +12,15 @@ certs) are mapped to channel fields and custom labels.
 
 ## 2. Channels and formats
 
-| Channel | Primary integration | Formats supported |
-|---|---|---|
-| Google Merchant Center | Content API + scheduled file | XML (RSS 2.0), JSON, CSV/TSV |
-| Meta Commerce Manager | Catalog API + scheduled feed | CSV, XML (RSS/ATOM), JSON |
-| TikTok Catalog | Catalog API + file | CSV, XML |
-| Snap Catalog | Catalog API + CSV | CSV, XML |
-| Pinterest Catalog | API + scheduled feed | CSV, TSV, XML (RSS) |
-| Microsoft Merchant Center | Content API + file | TSV, XML |
-| Generic export | file/url | CSV, XML, JSON, RSS, **API feed** (pull endpoint) |
+| Channel                   | Primary integration          | Formats supported                                 |
+| ------------------------- | ---------------------------- | ------------------------------------------------- |
+| Google Merchant Center    | Content API + scheduled file | XML (RSS 2.0), JSON, CSV/TSV                      |
+| Meta Commerce Manager     | Catalog API + scheduled feed | CSV, XML (RSS/ATOM), JSON                         |
+| TikTok Catalog            | Catalog API + file           | CSV, XML                                          |
+| Snap Catalog              | Catalog API + CSV            | CSV, XML                                          |
+| Pinterest Catalog         | API + scheduled feed         | CSV, TSV, XML (RSS)                               |
+| Microsoft Merchant Center | Content API + file           | TSV, XML                                          |
+| Generic export            | file/url                     | CSV, XML, JSON, RSS, **API feed** (pull endpoint) |
 
 **API Feed** = a versioned, paginated, cacheable pull endpoint partners/channels fetch on demand
 (in addition to push via each channel's API).
@@ -53,17 +53,17 @@ flowchart LR
 
 Declarative, per-channel mapping (config, not code). Core mapped attributes:
 
-| Concept | Feed field (Google baseline) |
-|---|---|
-| Id / parent | `id`, `item_group_id` |
-| Title / description | `title`, `description` |
-| Availability / price | `availability`, `price`, `sale_price`, `sale_price_effective_date` |
-| Brand / GTIN / MPN | `brand`, `gtin`, `mpn`, `identifier_exists` |
-| Category | `google_product_category`, `product_type` (§7) |
-| Images | `image_link`, `additional_image_link` (§11) |
-| Shipping / tax | `shipping`, `shipping_weight`, `tax` (§9) |
-| Custom labels | `custom_label_0..4` (§6) |
-| Age (educational) | `age_group` + custom labels for age-band-in-months/learning outcomes |
+| Concept              | Feed field (Google baseline)                                         |
+| -------------------- | -------------------------------------------------------------------- |
+| Id / parent          | `id`, `item_group_id`                                                |
+| Title / description  | `title`, `description`                                               |
+| Availability / price | `availability`, `price`, `sale_price`, `sale_price_effective_date`   |
+| Brand / GTIN / MPN   | `brand`, `gtin`, `mpn`, `identifier_exists`                          |
+| Category             | `google_product_category`, `product_type` (§7)                       |
+| Images               | `image_link`, `additional_image_link` (§11)                          |
+| Shipping / tax       | `shipping`, `shipping_weight`, `tax` (§9)                            |
+| Custom labels        | `custom_label_0..4` (§6)                                             |
+| Age (educational)    | `age_group` + custom labels for age-band-in-months/learning outcomes |
 
 Channel-specific names (Meta `availability`/`condition`, Pinterest `link`, etc.) are produced by the per-channel mapping profile from the same canonical model.
 
@@ -112,7 +112,7 @@ Tracked per feed × channel × country: last successful sync, item counts (activ
 pending/excluded), error/warning counts by code, coverage % (synced vs. eligible), price/stock
 freshness lag, sync duration, and channel approval status. Alerts on: sync failure, disapproval
 spike, coverage drop, or staleness beyond SLA. (Operational surfacing of this dashboard in the
-admin UI is governed by the frozen UI contract — `../ui/` — and requires approval to add a screen.)
+admin UI is governed by the Lumo Design System contract — `../ui/`.)
 
 ## Requires ADR to change
 

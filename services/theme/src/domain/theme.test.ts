@@ -4,7 +4,7 @@ import { Theme } from "./theme";
 import { ThemeVariables } from "./value-objects/theme-variables";
 
 function variables(): ThemeVariables {
-  return ThemeVariables.create({ accent: "#5b53e0" }, { fontSans: "sans-serif" }, { root: "14px" });
+  return ThemeVariables.create({ accent: "#635bff" }, { fontSans: "sans-serif" }, { root: "14px" });
 }
 
 describe("Theme", () => {

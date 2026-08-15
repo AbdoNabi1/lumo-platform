@@ -138,3 +138,111 @@ ingress/WAF. **Verify** — rate normalises. **Escalate** — coordinated attack
 **Diagnose** — check Keto health and the edge policy cache hit ratio (`policy_cache_hits`).
 **Mitigate** — a cold/low cache hit ratio after deploy self-warms; if Keto is slow, follow
 [dependency-down](#dependency-down). **Verify** — p95 < 150 ms. **Escalate** — Keto capacity → platform on-call.
+
+---
+
+## cdc-connector-task-failed
+
+**Symptom** — `CdcConnectorTaskFailed`: the `cdc_connector_task_failed{connector,task}` gauge (Phase
+A.23's watchdog job, `apps/runtime/src/scheduler.ts`) has read 1 for 3m — a Kafka Connect task has
+been in state `FAILED` across at least 6 watchdog polls.
+
+**Diagnose**
+
+```bash
+curl -sf http://<debezium-connect-host>:8083/connectors/lumo-outbox/status | jq
+kubectl -n lumo-runtime logs deploy/runtime-scheduler --since=10m | grep "cdc watchdog"
+```
+
+The scheduler log line tells you which branch fired: `restarted FAILED task` (it's retrying and
+should clear soon), `restart call failed`/`restart call errored` (Kafka Connect's REST API itself is
+unreachable — check `KAFKA_CONNECT_URL` and the `allow-debezium-connect-ingress` NetworkPolicy), or
+`restart cap reached` (see [cdc-watchdog-restart-cap-reached](#cdc-watchdog-restart-cap-reached)).
+
+**Mitigate** — A.22 proved the manual recovery primitive always works if the watchdog itself can't
+reach Connect: `curl -X POST http://<connect-host>:8083/connectors/lumo-outbox/tasks/0/restart`.
+WAL retention means no event is lost regardless of how long the task stays FAILED (bounded by disk —
+see [WAL safety, PHASE_A22 report §8](../../PHASE_A22_CDC_RESILIENCE_AND_INTEGRATION_REPORT.md)).
+
+**Verify** — `cdc_connector_task_failed == 0` and the connector status shows `"state":"RUNNING"`.
+**Escalate** — if restarts succeed but the task fails again within minutes, the root cause is
+PostgreSQL-side (connectivity, `wal_level`, replication slot dropped) — page the DB on-call, not the
+Kafka Connect owner.
+
+---
+
+## cdc-watchdog-restart-cap-reached
+
+**Symptom** — `CdcWatchdogRestartCapReached`: the watchdog issued its `CDC_WATCHDOG_MAX_RESTARTS`th
+restart for this connector/task inside `CDC_WATCHDOG_RESTART_WINDOW_MS` and stopped trying further
+(Task 4 Case D — the loop guard exists specifically so a task that fails immediately on every restart
+attempt doesn't get hammered forever). This is a page, not a ticket: automatic recovery has stopped.
+
+**Diagnose** — same first two commands as
+[cdc-connector-task-failed](#cdc-connector-task-failed), plus check whether the task's failure reason
+changed between attempts (a stable `UnknownHostException`/connection-refused across every restart
+usually means the _database_, not Connect, is still down or unreachable — restarting the Connect task
+repeatedly cannot fix that).
+
+**Mitigate** — fix the underlying cause (Postgres reachability, credentials, dropped replication slot)
+first, THEN issue one manual restart:
+`curl -X POST http://<connect-host>:8083/connectors/lumo-outbox/tasks/0/restart`. The watchdog's
+rolling window means it will resume trying automatically once `CDC_WATCHDOG_RESTART_WINDOW_MS` has
+elapsed since the oldest counted attempt, but don't wait on that for an active incident — restart
+manually.
+
+**Verify** — `cdc_connector_task_failed == 0` and `rate(cdc_watchdog_restarts_skipped_total[5m]) == 0`.
+**Escalate** — Postgres unreachable → DB on-call; Kafka Connect worker itself unhealthy (distinct from
+the task) → platform on-call, per PHASE_A22's §6 note that this deployment runs a single Connect
+worker with no failover.
+
+---
+
+## docker-desktop-wsl2-startup-crash
+
+**Symptom** — Docker Desktop's backend crash-loops on startup (`docker info`/`docker ps` fail).
+`com.docker.backend.exe.log` shows `starting services: initializing <Module> manager: listening on
+unix://...: remove ...: The file cannot be accessed by the system`, naming a different module each
+relaunch (Inference → Secrets Engine → Ethernet vfkit) because it stops at the first stale socket it
+can't clear. Root-caused and recovered twice on this project's dev machine (Phases A.19 and A.25).
+
+**Do not assume a missing/corrupted `docker-desktop-data` WSL distro** — a `wsl --import` recovery for
+that architecture will not fix this and wastes time. Docker Desktop 4.79.0 on this machine registers
+only a single `docker-desktop` distro (no separate data distro); WSL2 itself is typically healthy
+throughout (verify via `wsl -l -v` and `HKCU\...\Lxss` — expect exactly `docker-desktop` + the
+workspace distro, e.g. `Ubuntu-24.04`, no orphaned third entry).
+
+**Diagnose** — the crash-loop line above names the stuck file: 0-byte AF_UNIX socket reparse points
+orphaned by an earlier unclean shutdown/crash/force-kill, typically under
+`%LOCALAPPDATA%\Docker\run\` (`dockerInference`, `dockerEthernetVfkit`, `userAnalyticsOtlpHttp.sock`)
+or `%LOCALAPPDATA%\docker-secrets-engine\engine.sock`. Since the backend only reports the _first_
+stuck file it hits and stops there, relaunching after clearing just that one can walk you into a
+second crash naming the next one (confirmed on Phase A.26: Inference cleared, relaunch crashed on
+Secrets Engine next). Faster: `wsl -d Ubuntu-24.04 -- ls -la /mnt/c/Users/<user>/AppData/Local/Docker/run/`
+to see every stale file at once and clear them all in a single pass before relaunching.
+
+**Mitigate** — no native Windows tool can remove these files (`Remove-Item`, `fsutil reparsepoint
+delete`, elevated `takeown`, .NET `File.Delete` all fail with `ERROR_CANT_ACCESS_FILE`). Delete them
+through WSL's Linux filesystem layer instead, then relaunch Docker Desktop:
+
+```powershell
+wsl -d Ubuntu-24.04 -- rm -fv /mnt/c/Users/<user>/AppData/Local/Docker/run/dockerInference `
+  /mnt/c/Users/<user>/AppData/Local/Docker/run/dockerEthernetVfkit `
+  /mnt/c/Users/<user>/AppData/Local/Docker/run/userAnalyticsOtlpHttp.sock `
+  /mnt/c/Users/<user>/AppData/Local/docker-secrets-engine/engine.sock
+```
+
+**What did not help (documented to save time):** a reboot alone (clears one socket, but a second can
+corrupt independently and survive a second clean reboot); Windows Defender exclusions (harmless, not
+causal); `Stop-Process -Force` on a Docker process that hasn't fully crashed yet (appears to _cause_
+further socket corruption — only force-kill once it's already crashed and idle).
+
+**Verify no data loss** — this fix never touches the VHDX, named volumes, or WSL registration. Confirm
+with `docker volume ls` (named volumes, e.g. `lumo_postgres-data`, still present) and
+`docker exec lumo-postgres-1 psql -U lumo -d lumo -c "SELECT 1"` +
+`prisma migrate status` → `Database schema is up to date!`. PostgreSQL's WAL-based crash recovery
+replays cleanly on next start with no manual intervention needed.
+
+**Escalate** — if `wsl -l -v` shows a genuinely corrupted or missing distro (not just stuck sockets),
+that is a different and more serious failure than this runbook covers — do not assume the same fix
+applies.
