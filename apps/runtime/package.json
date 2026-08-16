@@ -16,6 +16,7 @@
     "dev": "node scripts/dev-all.mjs",
     "dev:api": "tsx watch src/api.ts",
     "start:api": "tsx src/api.ts",
+    "start": "tsx src/api.ts",
     "start:worker": "tsx src/worker.ts",
     "start:scheduler": "tsx src/scheduler.ts",
     "sandbox:stripe": "tsx scripts/c2-2-stripe-sandbox-validation.ts"
