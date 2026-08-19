@@ -14,6 +14,8 @@ overrides:
   find-my-way: ">=9.6.1"
   "@fastify/static": ">=10.1.2"
   postcss: ">=8.5.23"
+  nanoid: ">=3.3.18 <4"
+  js-yaml: ">=4.3.1 <5"
 
 # Approve build scripts for these trusted dependencies. pnpm sandboxes dependency
 # build scripts by default; these are required to run (Prisma query engine, esbuild
@@ -42,6 +44,26 @@ allowBuilds:
 #     major — lint-time only regardless)
 #   - GHSA-v2hh-gcrm-f6hx / GHSA-7p8r-x3mc-p8w7 / GHSA-4c8g-83qw-93j6 — fast-uri, via ajv used by
 #     commitlint and dependency-cruiser (commit-time/lint-time schema validation only)
+#   - GHSA-ggr8-5vv4-36mx — deepmerge-ts@7.1.5, via @prisma/config (the prisma CLI's
+#     config-file loader) <- prisma <- @prisma/client. Unlike the entries above, this one IS
+#     resolved into the `--prod` graph (pnpm resolves `prisma` as @prisma/client's declared
+#     peerDependency), so it can't be waved off as devDependencies-only — verified instead by
+#     reading code: @prisma/client@6.19.3 ships zero runtime `dependencies` (peerDependency
+#     only), and none of its bundled query-runtime files (runtime/{client,library,binary}.js)
+#     contain a require/import of @prisma/config — the sole textual hit is an inert stringified
+#     package.json blob, not executable code. @prisma/config only loads (and only calls
+#     deepmerge-ts's merge, the advisory's trigger) inside `prisma generate`/`migrate`/`studio`,
+#     which this repo runs at build/dev/CI time (see packages/db's postinstall), never inside
+#     the deployed apps/runtime process. Even there the merge input is the developer-authored
+#     prisma.config.ts + CLI flags, not attacker-reachable data, so the advisory's DoS trigger
+#     (a crafted recursive object graph from an untrusted source) has no path in. No override:
+#     deepmerge-ts's fix is 8.0.0, a major bump inside Prisma's own dependency tree — Prisma
+#     hasn't taken it in any release up to and including 7.9.1 (checked via `npm view
+#     @prisma/config@<version> dependencies` across 6.19.3 and latest 7.x), so forcing it via
+#     pnpm override would run an untested deepmerge-ts major under Prisma's config loader for
+#     no production benefit. Revisit if: Prisma ships a release that bumps deepmerge-ts itself,
+#     or @prisma/config/deepmerge-ts's call sites are ever wired into a path that runs inside
+#     apps/runtime (or any other deployed process) instead of CLI/build tooling.
 auditConfig:
   ignoreGhsas:
     - GHSA-5xrq-8626-4rwp
@@ -52,3 +74,4 @@ auditConfig:
     - GHSA-7p8r-x3mc-p8w7
     - GHSA-rgw5-rvv9-x895
     - GHSA-4c8g-83qw-93j6
+    - GHSA-ggr8-5vv4-36mx
