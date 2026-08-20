@@ -95,3 +95,25 @@ spec:
     - name: http
       port: 3000
       targetPort: http
+---
+# Phase A.34: the admin-web Ingress backend and in-cluster endpoint. Hydra/Kratos/Keto's own
+# Services are defined alongside their Deployments (71-hydra.yaml, 72-kratos.yaml, 73-keto.yaml)
+# rather than here, matching debezium-connect's precedent (70-debezium.yaml) of keeping a
+# workload's Service with its Deployment when the workload was added as its own numbered file.
+apiVersion: v1
+kind: Service
+metadata:
+  name: admin-web
+  namespace: lumo-runtime
+  labels:
+    app.kubernetes.io/part-of: lumo
+    app.kubernetes.io/name: admin-web
+    app.kubernetes.io/component: admin-web
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: admin-web
+  ports:
+    - name: http
+      port: 3100
+      targetPort: http

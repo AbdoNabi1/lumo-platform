@@ -63,6 +63,11 @@ spec:
           protocol: TCP
         - port: 4444 # ory hydra public (jwks)
           protocol: TCP
+        # Phase A.34: admin-web (now in-cluster, 77-deployment-admin-web.yaml) calls Hydra's admin
+        # API server-side for the login/consent flows (login/page.tsx, consent/page.tsx) — the
+        # exact reason admin-web runs in-cluster instead of on Vercel (see that file's comment).
+        - port: 4445 # ory hydra admin
+          protocol: TCP
         - port: 443 # outbound TLS (external issuer / secret manager)
           protocol: TCP
 ---
@@ -222,4 +227,142 @@ spec:
               app.kubernetes.io/name: storefront
       ports:
         - port: 3080
+          protocol: TCP
+---
+# Phase A.34 — public/business traffic to admin-web only, from the ingress controller.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-web-ingress
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: admin-web
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - port: 3100
+          protocol: TCP
+---
+# admin-web's Server Components/Route Handlers call the Runtime API in-cluster
+# (RUNTIME_API_URL in 76-admin-web-config.yaml) — same pair-of-rules shape as the storefront rules
+# immediately above (egress from admin-web + matching ingress on runtime-api).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-web-egress-to-api
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: admin-web
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: runtime-api
+      ports:
+        - port: 3080
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-web-to-api-ingress
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: runtime-api
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: admin-web
+      ports:
+        - port: 3080
+          protocol: TCP
+---
+# Phase A.34 (A.33 P0 #2) — public self-service traffic to Hydra's/Kratos's PUBLIC ports only, from
+# the ingress controller. Their admin ports are deliberately not opened to ingress-nginx here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-identity-public-ingress
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [hydra, kratos]
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - port: 4444 # hydra public
+          protocol: TCP
+        - port: 4433 # kratos public
+          protocol: TCP
+---
+# Hydra's/Kratos's admin APIs (zero auth of their own, by Ory's design) are reachable only from
+# admin-web's pods — the one in-cluster caller (login/page.tsx, consent/page.tsx, logout/route.ts).
+# Least-privilege by pod selector, not just by port, unlike the debezium-register Job's namespace-
+# wide `from: podSelector: {}` precedent — there's a single known caller here, so this is scoped to it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-admin-web-to-identity-admin-ingress
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [hydra, kratos]
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: admin-web
+      ports:
+        - port: 4445 # hydra admin
+          protocol: TCP
+        - port: 4434 # kratos admin
+          protocol: TCP
+---
+# Keto's read/write APIs are called by runtime-api (KetoAccessControl) and by the OAuth client
+# registration Job's Keto-grant step (scripts/ops/register-oauth-client.mjs is run out-of-cluster
+# by an operator against the public... no — Keto is never public; grants are applied via
+# `kubectl exec`/`kubectl port-forward` or a one-off in-cluster Job, both of which originate as
+# pods matched by this same namespace, so the permissive namespace-wide shape (matching the
+# existing debezium-register-outbox precedent) is kept here rather than invented narrower.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-keto-ingress
+  namespace: lumo-runtime
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keto
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - port: 4466
+          protocol: TCP
+        - port: 4467
           protocol: TCP

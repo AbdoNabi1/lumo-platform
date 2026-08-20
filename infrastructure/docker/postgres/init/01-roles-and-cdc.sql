@@ -24,6 +24,20 @@ CREATE ROLE debezium LOGIN REPLICATION PASSWORD 'debezium';
 CREATE ROLE apicurio LOGIN PASSWORD 'apicurio';
 CREATE DATABASE apicurio OWNER apicurio;
 
+-- ── Ory Hydra/Kratos/Keto persistence (Phase A.34 — production auth persistence) ─────────
+-- Dedicated least-privilege role+database per service, same convention as `apicurio` above.
+-- Local dev docker-compose keeps `dsn: memory` for all three by default (unchanged, per
+-- Phase A.34's "do not modify local dev behavior unnecessarily") — these are provisioned so
+-- 1) a local operator can opt into persistence by pointing DSN at these, and 2) this same
+-- init script works unmodified against a real production Postgres cluster, where the k8s
+-- manifests (infrastructure/k8s/71-hydra.yaml, 72-kratos.yaml, 73-keto.yaml) DO set DSN.
+CREATE ROLE hydra LOGIN PASSWORD 'hydra';
+CREATE DATABASE hydra OWNER hydra;
+CREATE ROLE kratos LOGIN PASSWORD 'kratos';
+CREATE DATABASE kratos OWNER kratos;
+CREATE ROLE keto LOGIN PASSWORD 'keto';
+CREATE DATABASE keto OWNER keto;
+
 -- ── Prepared-but-disabled (production notes; DO NOT enable locally) ──────────────────────
 -- PITR: archive_mode=on + archive_command to the `backups` bucket (doc 15 §2.5).
 -- Replicas: max_wal_senders/replication_slots already sized (server args) for one CDC slot

@@ -339,6 +339,84 @@ services:
       - messaging
       - data
 
+  # ── Identity & workflow plane (Runtime Platform boot) ──────────────────────────────────
+
+  # Ory Keto — authorization decision point (D-048). In-memory DSN (dev); the `permissions`
+  # namespace holds grant tuples. Read API 4466 (KetoAccessControl), write API 4467 (seeding).
+  keto:
+    image: oryd/keto:v0.12.0
+    restart: unless-stopped
+    command: ["serve", "-c", "/home/ory/keto.yml"]
+    volumes:
+      - ./keto/keto.yml:/home/ory/keto.yml:ro
+    ports:
+      - "4466:4466"
+      - "4467:4467"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4466/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 192m
+    networks:
+      - data
+
+  # Ory Kratos — identity/session management (D-048). `serve --dev` auto-migrates the
+  # in-memory DSN and relaxes dev-secret checks. Public 4433 (whoami), admin 4434.
+  kratos:
+    image: oryd/kratos:v1.1.0
+    restart: unless-stopped
+    command: ["serve", "--dev", "--watch-courier", "-c", "/etc/config/kratos/kratos.yml"]
+    volumes:
+      - ./kratos:/etc/config/kratos:ro
+    ports:
+      - "4433:4433"
+      - "4434:4434"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4434/admin/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    networks:
+      - data
+
+  # Ory Hydra — OAuth2/OIDC server (Identity Platform Phase). The REAL JWKS issuer the runtime's
+  # JwtVerifier verifies against (D-048c). RS256 JWT access tokens; JWKS at :4444/.well-known/jwks.json.
+  # `serve all --dev` allows the http issuer + auto-migrates the in-memory DSN. Public 4444, admin 4445.
+  hydra:
+    image: oryd/hydra:v2.2.0
+    restart: unless-stopped
+    command: ["serve", "all", "--dev", "-c", "/etc/config/hydra/hydra.yml"]
+    environment:
+      # System secret (cookie/token encryption) — Hydra requires >=16 chars. Dev value; NOT a JWKS.
+      SECRETS_SYSTEM: dev-hydra-system-secret-change-me-32
+    volumes:
+      - ./hydra:/etc/config/hydra:ro
+    ports:
+      - "4444:4444"
+      - "4445:4445"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4445/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    networks:
+      - data
+
   # ── Observability plane (infrastructure bootstrap only — application instrumentation is
   #    a later sprint; the collector's OTLP endpoints are the prepared seam) ──────────────
 
