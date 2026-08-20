@@ -160,7 +160,7 @@ export function CommandSearch({
                           onOpenChange(false);
                         }}
                         className={cn(
-                          "flex cursor-default items-center gap-3 rounded-sm px-2 py-2 text-base",
+                          "flex cursor-default items-center gap-3 rounded-lg px-2.5 py-2 text-base",
                           selected
                             ? "bg-accent text-accent-foreground"
                             : "text-secondary-foreground",
@@ -211,8 +211,9 @@ export function CommandSearchTrigger({
       type="button"
       onClick={onClick}
       className={cn(
-        "border-border bg-card text-muted-foreground flex h-9 items-center gap-2 rounded-md border px-3 text-base",
-        "duration-(--duration-fast) hover:border-border-strong hover:text-foreground transition-colors ease-out",
+        "border-border/60 bg-muted/60 text-muted-foreground flex h-10 items-center gap-2 rounded-xl border px-4 text-base",
+        "duration-(--duration-fast) transition-[border-color,background-color,box-shadow] ease-out",
+        "hover:border-border-strong hover:bg-card hover:text-foreground hover:shadow-sm",
         focusRing,
         className,
       )}

@@ -35,7 +35,7 @@ export function ThemeToggle({ className, ...props }: React.ComponentProps<"div">
     <div
       role="radiogroup"
       aria-label="Colour theme"
-      className={cn("bg-secondary inline-flex items-center gap-1 rounded-md p-1", className)}
+      className={cn("bg-secondary inline-flex items-center gap-1 rounded-full p-1", className)}
       {...props}
     >
       {OPTIONS.map(({ value, label, Icon }) => {
@@ -49,10 +49,10 @@ export function ThemeToggle({ className, ...props }: React.ComponentProps<"div">
             aria-label={label}
             onClick={() => setTheme(value)}
             className={cn(
-              "inline-flex size-7 items-center justify-center rounded-sm",
-              "duration-(--duration-fast) transition-colors ease-out",
+              "inline-flex size-7 items-center justify-center rounded-full",
+              "duration-(--duration-fast) transition-[background-color,color,box-shadow] ease-out",
               selected
-                ? "bg-primary text-primary-foreground"
+                ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-accent hover:text-foreground",
               focusRing,
             )}

@@ -6,28 +6,28 @@ import { focusRing } from "../../lib/focus";
 /**
  * Lumo Card.
  *
- * The default is a white surface with a hairline border, 12px radius, and no shadow —
- * separation in Lumo comes from borders first. `elevated` opts into the secondary
- * mechanism; `interactive` adds hover/focus affordances for cards that are themselves
- * a control.
+ * The default is a soft, spacious surface: 20px radius, a hairline border, and the
+ * restrained brand-tinted `shadow-card` that makes every card read as gently floating
+ * above the canvas. `elevated` opts into a stronger shadow for surfaces that must read
+ * above the rest (e.g. a card floating over other cards); `interactive`/`kpi` add the
+ * hover lift for cards that are themselves a control or carry live data.
  */
-const cardVariants = cva("rounded-lg border bg-card text-card-foreground", {
-  variants: {
-    variant: {
-      default: "border-border",
-      bordered: "border-border-strong",
-      elevated: "border-border shadow-md",
-      interactive: cn(
-        "border-border transition-colors duration-(--duration-fast) ease-out",
-        "hover:border-border-strong hover:bg-accent/40",
-        focusRing,
-      ),
-      kpi: "border-border",
-      compact: "border-border",
+const cardVariants = cva(
+  "rounded-2xl border border-border/60 bg-card text-card-foreground shadow-card transition-[box-shadow,transform] duration-(--duration-normal) ease-out",
+  {
+    variants: {
+      variant: {
+        default: "",
+        bordered: "border-border-strong shadow-none",
+        elevated: "shadow-xl",
+        interactive: cn("cursor-pointer hover:-translate-y-0.5 hover:shadow-card-hover", focusRing),
+        kpi: "hover:-translate-y-0.5 hover:shadow-card-hover",
+        compact: "",
+      },
     },
+    defaultVariants: { variant: "default" },
   },
-  defaultVariants: { variant: "default" },
-});
+);
 
 export interface CardProps extends React.ComponentProps<"div">, VariantProps<typeof cardVariants> {}
 

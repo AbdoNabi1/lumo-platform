@@ -10,13 +10,16 @@ import { focusRing } from "../../lib/focus";
  *
  * Six variants, four sizes, and the six states the design system defines
  * (default / hover / active / focus / disabled / loading). Colour comes only from tokens —
- * `primary` resolves to `--primary` (#635BFF) with `--primary-foreground` on top.
+ * `primary` resolves to `--primary` (#635BFF) with `--primary-foreground` on top. Every
+ * variant gets the same tactile micro-interaction: a barely-there scale on hover/press,
+ * so the whole button system feels soft rather than static.
  */
 const buttonVariants = cva(
   [
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md",
-    "font-medium transition-colors duration-(--duration-fast) ease-out",
-    "disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl",
+    "font-medium transition-[background-color,color,box-shadow,transform] duration-(--duration-fast) ease-out",
+    "hover:scale-[1.01] active:scale-[0.98]",
+    "disabled:pointer-events-none disabled:opacity-50 disabled:hover:scale-100",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
     focusRing,
   ],
@@ -24,14 +27,14 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active",
+          "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover hover:shadow-md active:bg-primary-active",
         secondary: "bg-secondary text-secondary-foreground hover:bg-border active:bg-border-strong",
         outline:
           "border border-border-strong bg-card text-foreground hover:bg-accent hover:text-accent-foreground active:bg-secondary",
         ghost: "text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
         destructive:
-          "bg-destructive text-destructive-foreground hover:opacity-90 active:opacity-80",
-        link: "text-primary underline-offset-4 hover:underline",
+          "bg-destructive-subtle text-destructive-subtle-foreground hover:bg-destructive hover:text-destructive-foreground active:opacity-90",
+        link: "text-primary underline-offset-4 hover:underline hover:scale-100 active:scale-100",
       },
       size: {
         sm: "h-8 px-3 text-xs [&_svg]:size-4",

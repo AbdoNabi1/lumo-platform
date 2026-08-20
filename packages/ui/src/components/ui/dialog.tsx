@@ -47,7 +47,7 @@ const POSITION_CLASSES: Readonly<Record<DialogPosition, string>> = {
   // fight a transform and the entry animation can stay transform-free.
   center: cn(
     "inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto",
-    "rounded-xl border border-border p-6 shadow-xl",
+    "rounded-3xl border border-border/60 p-6 shadow-xl",
     "data-[state=open]:animate-surface-in data-[state=closed]:animate-surface-out",
   ),
   "inline-start": cn(

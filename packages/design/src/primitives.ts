@@ -82,20 +82,27 @@ export const spacing = {
   "80": "80px",
 } as const;
 
-/** Border radius. Inputs 6–8, buttons 8, cards 12, large surfaces 16, pills full. */
+/**
+ * Border radius. Inputs/dropdowns 16, buttons 16, cards 20, large surfaces/modals 28,
+ * pills full. `2xl`/`3xl` exist for the soft-premium surfaces (cards, KPI tiles, modals) —
+ * everything else keeps using the smaller steps.
+ */
 export const radius = {
   xs: "4px",
   sm: "6px",
   md: "8px",
   lg: "12px",
   xl: "16px",
+  "2xl": "20px",
+  "3xl": "28px",
   full: "9999px",
 } as const;
 
 /**
  * Elevation. Borders are the primary separation mechanism in Lumo; shadows are secondary
  * and deliberately restrained. `lg`/`xl` are reserved for floating surfaces (dropdown,
- * dialog, drawer, toast).
+ * dialog, drawer, toast). `card` is the soft, brand-tinted shadow that makes a resting
+ * card read as gently floating above the canvas — used as the *default* card shadow.
  */
 export const elevation = {
   light: {
@@ -103,12 +110,16 @@ export const elevation = {
     md: "0 2px 4px -1px rgb(15 23 42 / 0.06), 0 4px 8px -2px rgb(15 23 42 / 0.06)",
     lg: "0 4px 8px -2px rgb(15 23 42 / 0.06), 0 12px 24px -4px rgb(15 23 42 / 0.08)",
     xl: "0 8px 16px -4px rgb(15 23 42 / 0.08), 0 24px 48px -8px rgb(15 23 42 / 0.12)",
+    card: "0 1px 2px 0 rgb(99 91 255 / 0.04), 0 12px 28px -8px rgb(99 91 255 / 0.10)",
+    cardHover: "0 2px 4px 0 rgb(99 91 255 / 0.06), 0 16px 36px -8px rgb(99 91 255 / 0.16)",
   },
   dark: {
     sm: "0 1px 2px 0 rgb(2 6 23 / 0.5)",
     md: "0 2px 4px -1px rgb(2 6 23 / 0.6), 0 4px 8px -2px rgb(2 6 23 / 0.5)",
     lg: "0 4px 8px -2px rgb(2 6 23 / 0.6), 0 12px 24px -4px rgb(2 6 23 / 0.55)",
     xl: "0 8px 16px -4px rgb(2 6 23 / 0.7), 0 24px 48px -8px rgb(2 6 23 / 0.6)",
+    card: "0 1px 2px 0 rgb(0 0 0 / 0.3), 0 12px 28px -8px rgb(0 0 0 / 0.45)",
+    cardHover: "0 2px 4px 0 rgb(0 0 0 / 0.35), 0 16px 36px -8px rgb(0 0 0 / 0.55)",
   },
 } as const;
 

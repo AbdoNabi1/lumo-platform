@@ -121,6 +121,16 @@
   --lumo-shadow-md: 0 2px 4px -1px rgb(15 23 42 / 0.06), 0 4px 8px -2px rgb(15 23 42 / 0.06);
   --lumo-shadow-lg: 0 4px 8px -2px rgb(15 23 42 / 0.06), 0 12px 24px -4px rgb(15 23 42 / 0.08);
   --lumo-shadow-xl: 0 8px 16px -4px rgb(15 23 42 / 0.08), 0 24px 48px -8px rgb(15 23 42 / 0.12);
+  /* Soft, brand-tinted "floating card" shadow — the default resting/hover elevation for
+     every card surface in the soft-premium design language. */
+  --lumo-shadow-card: 0 1px 2px 0 rgb(99 91 255 / 0.04), 0 12px 28px -8px rgb(99 91 255 / 0.1);
+  --lumo-shadow-card-hover:
+    0 2px 4px 0 rgb(99 91 255 / 0.06), 0 16px 36px -8px rgb(99 91 255 / 0.16);
+
+  /* Atmospheric background glow — an almost-white canvas with a whisper of lavender and
+     blue light. Applied via the `.lumo-canvas` utility (below), never the whole page. */
+  --lumo-glow-purple: color-mix(in srgb, var(--lumo-primary-300) 22%, transparent);
+  --lumo-glow-blue: color-mix(in srgb, var(--lumo-info) 14%, transparent);
 
   /* Typography. Apps assign --font-geist / --font-arabic when they load the webfonts. */
   --font-sans:
@@ -197,6 +207,11 @@
   --lumo-shadow-md: 0 2px 4px -1px rgb(2 6 23 / 0.6), 0 4px 8px -2px rgb(2 6 23 / 0.5);
   --lumo-shadow-lg: 0 4px 8px -2px rgb(2 6 23 / 0.6), 0 12px 24px -4px rgb(2 6 23 / 0.55);
   --lumo-shadow-xl: 0 8px 16px -4px rgb(2 6 23 / 0.7), 0 24px 48px -8px rgb(2 6 23 / 0.6);
+  --lumo-shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 12px 28px -8px rgb(0 0 0 / 0.45);
+  --lumo-shadow-card-hover: 0 2px 4px 0 rgb(0 0 0 / 0.35), 0 16px 36px -8px rgb(0 0 0 / 0.55);
+
+  --lumo-glow-purple: color-mix(in srgb, var(--lumo-primary-800) 30%, transparent);
+  --lumo-glow-blue: color-mix(in srgb, var(--lumo-info) 10%, transparent);
 }
 
 /* ------------------------------------------------------- 3. Tailwind utility bridge */
@@ -261,11 +276,15 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 28px;
 
   --shadow-sm: var(--lumo-shadow-sm);
   --shadow-md: var(--lumo-shadow-md);
   --shadow-lg: var(--lumo-shadow-lg);
   --shadow-xl: var(--lumo-shadow-xl);
+  --shadow-card: var(--lumo-shadow-card);
+  --shadow-card-hover: var(--lumo-shadow-card-hover);
 
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -355,6 +374,21 @@
   [lang="ar"],
   [lang^="ar-"] {
     font-family: var(--font-arabic);
+  }
+
+  /*
+   * Atmospheric page canvas: an almost-white/near-black surface with two soft, fixed
+   * radial glows (lavender top-start, blue bottom-end). Logical positioning (`start`)
+   * flips correctly under RTL without a separate rule. Apply once, on the page's
+   * outermost scroll container — never per-card.
+   */
+  .lumo-canvas {
+    background-color: var(--background);
+    background-image:
+      radial-gradient(60rem 34rem at 12% -10%, var(--lumo-glow-purple), transparent 60%),
+      radial-gradient(50rem 30rem at 100% 30%, var(--lumo-glow-blue), transparent 55%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
   }
 
   /* Motion is a state signal; users who ask for less get none. */
