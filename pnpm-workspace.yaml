@@ -47,23 +47,37 @@ allowBuilds:
 #   - GHSA-ggr8-5vv4-36mx — deepmerge-ts@7.1.5, via @prisma/config (the prisma CLI's
 #     config-file loader) <- prisma <- @prisma/client. Unlike the entries above, this one IS
 #     resolved into the `--prod` graph (pnpm resolves `prisma` as @prisma/client's declared
-#     peerDependency), so it can't be waved off as devDependencies-only — verified instead by
-#     reading code: @prisma/client@6.19.3 ships zero runtime `dependencies` (peerDependency
-#     only), and none of its bundled query-runtime files (runtime/{client,library,binary}.js)
-#     contain a require/import of @prisma/config — the sole textual hit is an inert stringified
-#     package.json blob, not executable code. @prisma/config only loads (and only calls
-#     deepmerge-ts's merge, the advisory's trigger) inside `prisma generate`/`migrate`/`studio`,
-#     which this repo runs at build/dev/CI time (see packages/db's postinstall), never inside
-#     the deployed apps/runtime process. Even there the merge input is the developer-authored
-#     prisma.config.ts + CLI flags, not attacker-reachable data, so the advisory's DoS trigger
-#     (a crafted recursive object graph from an untrusted source) has no path in. No override:
+#     peerDependency), so it can't be waved off as devDependencies-only. Verified by direct
+#     instrumentation (a Node module hook logging every real deepmerge-ts call + stack trace,
+#     run against `prisma validate`, which shares the same config-bootstrap path as every other
+#     prisma subcommand): deepmerge-ts's merge DOES execute on every single Prisma CLI
+#     invocation, unconditionally — including Railway's `runtime-api` preDeployCommand
+#     (`prisma migrate deploy`, infrastructure/railway/runtime-api.railway.json). This is
+#     broader than earlier phrasing here implied; it is not a rare/theoretical code path.
+#     What's actually merged, traced to @prisma/config's own call into c12's loadConfig
+#     (c12 merges configs.overrides/main/rc/packageJson/defaultConfig — @prisma/config passes
+#     rcFile/packageJson/giget/extend: false, so only the `main` slot, i.e. a prisma.config.ts
+#     default export, can ever be non-null; this repo has no prisma.config.ts, so all 5 args
+#     traced as null): the sole potentially non-null input is developer/repository-controlled
+#     Prisma config code, never external data. The advisory itself (GHSA-ggr8-5vv4-36mx,
+#     CWE-674 Uncontrolled Recursion, fetched directly from GitHub Advisories) requires a
+#     self-referential/circular JS object graph (e.g. `left.self = left`) — its own text states
+#     plain JSON alone does not create the condition, and JSON.parse structurally cannot produce
+#     a circular reference. That rules out every HTTP/API/DB/env-var vector definitively, not
+#     just practically: there is no serialization boundary that can carry the trigger shape.
+#     The only way to get a circular object into this merge call would be planting one directly
+#     in a committed prisma.config.ts, which jiti then loads and executes as real code with no
+#     sandbox — an attacker in a position to do that already has code-execution-level control
+#     over the Prisma CLI/deploy environment, a strictly worse compromise than this DoS, and
+#     outside the external-attacker threat model this exception addresses. No override:
 #     deepmerge-ts's fix is 8.0.0, a major bump inside Prisma's own dependency tree — Prisma
 #     hasn't taken it in any release up to and including 7.9.1 (checked via `npm view
 #     @prisma/config@<version> dependencies` across 6.19.3 and latest 7.x), so forcing it via
 #     pnpm override would run an untested deepmerge-ts major under Prisma's config loader for
-#     no production benefit. Revisit if: Prisma ships a release that bumps deepmerge-ts itself,
-#     or @prisma/config/deepmerge-ts's call sites are ever wired into a path that runs inside
-#     apps/runtime (or any other deployed process) instead of CLI/build tooling.
+#     no production benefit. Revisit if: Prisma changes its config-loading behavior, an
+#     untrusted/external source becomes able to reach the merge inputs, this repo starts
+#     building Prisma config dynamically from external data, or Prisma ships a release that
+#     bumps deepmerge-ts itself.
 auditConfig:
   ignoreGhsas:
     - GHSA-5xrq-8626-4rwp
