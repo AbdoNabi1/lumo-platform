@@ -106,7 +106,7 @@ export function OrdersToolbar({ t }: { readonly t: Dictionary }) {
           id="orders-status-filter"
           value={currentStatus}
           onChange={(event) => pushParams({ status: event.target.value })}
-          className="border-input bg-card text-foreground hover:border-foreground/40 h-9 rounded-sm border px-3 text-base"
+          className="border-input bg-card text-foreground hover:border-foreground/40 duration-(--duration-fast) h-9 rounded-xl border px-3.5 text-base transition-colors ease-out"
         >
           <option value="">{t.ordersPage.allStatuses}</option>
           {ORDER_STATUS_VALUES.map((status) => (

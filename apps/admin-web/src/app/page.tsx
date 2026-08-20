@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { InfoIcon } from "lucide-react";
-import { AppShell, type CurrentUser } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { KpiCard } from "@/components/dashboard/kpi-card";
 import {
@@ -11,6 +11,7 @@ import {
 import { SalesByChannel } from "@/components/dashboard/sales-by-channel";
 import { SalesOverview } from "@/components/dashboard/sales-overview";
 import { TopProducts } from "@/components/dashboard/top-products";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { getDashboardData } from "@/data/dashboard";
 import { formatDateRange } from "@/lib/format";
 import { DEFAULT_LOCALE, dictionaryFor, isLocale, LOCALE_COOKIE } from "@/lib/i18n";
@@ -24,19 +25,11 @@ import { DEFAULT_LOCALE, dictionaryFor, isLocale, LOCALE_COOKIE } from "@/lib/i1
  * resolves the real `GET /orders` endpoint in its own Suspense boundary (`RecentOrdersSection`).
  */
 
-// There is no authenticated session in this app yet, so the operator shown in the chrome is
-// declared here rather than invented inside a component. Replace this with the real session
-// read once Identity is wired in — nothing else on the page has to change.
-const CURRENT_USER: CurrentUser = {
-  name: "Abdullah Nabil",
-  role: "Owner",
-  initials: "AN",
-};
-
 export default async function DashboardPage() {
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale = isLocale(stored) ? stored : DEFAULT_LOCALE;
   const t = dictionaryFor(locale);
+  const user = await getCurrentUser();
   const data = await getDashboardData();
 
   const rangeLabel = formatDateRange(locale, data.period.startIso, data.period.endIso);
@@ -47,11 +40,11 @@ export default async function DashboardPage() {
   );
 
   return (
-    <AppShell t={t} locale={locale} activeNavId="dashboard" user={CURRENT_USER}>
+    <AppShell t={t} locale={locale} activeNavId="dashboard" user={user}>
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 sm:gap-8">
         <DashboardHeader
           t={t}
-          userName={CURRENT_USER.name.split(" ")[0] ?? CURRENT_USER.name}
+          userName={user.name.split(" ")[0] ?? user.name}
           rangeLabel={rangeLabel}
           provenance={data.provenance}
         />
@@ -60,7 +53,7 @@ export default async function DashboardPage() {
           <>
             <p
               role="note"
-              className="border-warning-subtle bg-warning-subtle text-warning-foreground flex items-start gap-2.5 rounded-lg border px-4 py-3 text-base"
+              className="bg-warning-subtle text-warning-foreground flex items-start gap-3 rounded-2xl px-5 py-4 text-base"
             >
               <InfoIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {t.data.demoExplanation}

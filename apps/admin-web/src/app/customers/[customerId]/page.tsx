@@ -4,7 +4,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { AlertTriangleIcon, ArrowLeftIcon, LockIcon, MailIcon, SearchXIcon } from "lucide-react";
 import { Avatar, AvatarFallback, Button, Card, CardContent } from "@platform/ui";
-import { AppShell, type CurrentUser } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 import { CustomerAddressesCard } from "@/components/customers/customer-addresses-card";
 import { CustomerConsentCard } from "@/components/customers/customer-consent-card";
 import {
@@ -12,14 +12,8 @@ import {
   CustomerOrdersCardSkeleton,
 } from "@/components/customers/customer-orders-card";
 import { fetchCustomer } from "@/lib/api/customers";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { DEFAULT_LOCALE, dictionaryFor, isLocale, LOCALE_COOKIE } from "@/lib/i18n";
-
-/** No authenticated session in admin-web yet — see `app/page.tsx`'s identical placeholder. */
-const CURRENT_USER: CurrentUser = {
-  name: "Abdullah Nabil",
-  role: "Owner",
-  initials: "AN",
-};
 
 function initialsOf(name: string): string {
   return name
@@ -44,13 +38,14 @@ export default async function CustomerDetailPage({ params }: CustomerDetailPageP
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale = isLocale(stored) ? stored : DEFAULT_LOCALE;
   const t = dictionaryFor(locale);
+  const user = await getCurrentUser();
   const { customerId } = await params;
 
   const result = await fetchCustomer(customerId);
 
   if (result.outcome === "unauthorized") {
     return (
-      <AppShell t={t} locale={locale} activeNavId="customers" user={CURRENT_USER}>
+      <AppShell t={t} locale={locale} activeNavId="customers" user={user}>
         <StatePanel
           icon={<LockIcon aria-hidden="true" className="size-5" />}
           message={t.customerDetail.unauthorized}
@@ -61,7 +56,7 @@ export default async function CustomerDetailPage({ params }: CustomerDetailPageP
   }
   if (result.outcome === "not_found") {
     return (
-      <AppShell t={t} locale={locale} activeNavId="customers" user={CURRENT_USER}>
+      <AppShell t={t} locale={locale} activeNavId="customers" user={user}>
         <StatePanel
           icon={<SearchXIcon aria-hidden="true" className="size-5" />}
           message={t.customerDetail.notFound}
@@ -72,7 +67,7 @@ export default async function CustomerDetailPage({ params }: CustomerDetailPageP
   }
   if (result.outcome === "error") {
     return (
-      <AppShell t={t} locale={locale} activeNavId="customers" user={CURRENT_USER}>
+      <AppShell t={t} locale={locale} activeNavId="customers" user={user}>
         <StatePanel
           icon={<AlertTriangleIcon aria-hidden="true" className="size-5" />}
           message={t.customerDetail.error}
@@ -85,7 +80,7 @@ export default async function CustomerDetailPage({ params }: CustomerDetailPageP
   const customer = result.customer;
 
   return (
-    <AppShell t={t} locale={locale} activeNavId="customers" user={CURRENT_USER}>
+    <AppShell t={t} locale={locale} activeNavId="customers" user={user}>
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
         <div>
           <Button variant="ghost" size="sm" asChild className="-ms-2 mb-2">

@@ -50,12 +50,12 @@ export function AppShell({ children, t, locale, activeNavId, user }: AppShellPro
   const nav = <SidebarNav t={t} locale={locale} activeId={activeNavId} collapsible />;
 
   return (
-    <div className="bg-background flex min-h-dvh">
+    <div className="lumo-canvas flex min-h-dvh">
       {/* Sidebar — hidden below md, icon rail at md, full at lg */}
       <aside
         className={cn(
-          "border-border bg-card sticky top-0 hidden h-dvh shrink-0 flex-col gap-6 border-e py-4",
-          "md:flex md:w-[76px] lg:w-[260px]",
+          "border-border/50 bg-card/90 sticky top-0 hidden h-dvh shrink-0 flex-col gap-8 border-e py-5 backdrop-blur-sm",
+          "md:flex md:w-[76px] lg:w-[264px]",
         )}
       >
         <div className="flex items-center gap-2.5 px-5 max-lg:justify-center max-lg:px-2">
@@ -66,7 +66,7 @@ export function AppShell({ children, t, locale, activeNavId, user }: AppShellPro
         {nav}
 
         <div className="mt-auto flex flex-col gap-3 px-3">
-          <Separator />
+          <Separator className="opacity-60" />
           <div className="flex items-center gap-3 px-2 max-lg:justify-center max-lg:px-0">
             <Avatar>
               <AvatarFallback>{user.initials}</AvatarFallback>
@@ -81,7 +81,7 @@ export function AppShell({ children, t, locale, activeNavId, user }: AppShellPro
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="border-border bg-card sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b px-4 sm:px-6">
+        <header className="border-border/50 bg-card/80 sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b px-4 backdrop-blur-sm sm:px-6">
           <MobileNav
             openLabel={t.nav.openMenu}
             title={t.brand}
@@ -146,8 +146,9 @@ export function AppShell({ children, t, locale, activeNavId, user }: AppShellPro
 
             <LocaleSwitch locale={locale} label={t.topbar.language} />
 
-            {/* The sidebar owns the theme control at lg+; below that the sidebar is a rail or gone. */}
-            <ThemeToggle className="hidden sm:inline-flex lg:hidden" />
+            {/* Mirrors the sidebar's theme control at lg+ (matches the reference topbar), and is
+                the only theme control below that, where the sidebar is a rail or gone. */}
+            <ThemeToggle className="hidden sm:inline-flex" />
 
             <Avatar className="ms-1 size-8">
               <AvatarFallback>{user.initials}</AvatarFallback>
@@ -156,9 +157,9 @@ export function AppShell({ children, t, locale, activeNavId, user }: AppShellPro
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+        <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">{children}</main>
 
-        <footer className="border-border text-muted-foreground flex flex-col gap-2 border-t px-4 py-4 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <footer className="border-border/50 text-muted-foreground flex flex-col gap-2 border-t px-4 py-4 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>{t.footer.copyright.replace("{year}", "2025")}</p>
           <nav aria-label={t.footer.navLabel} className="flex flex-wrap items-center gap-4">
             <Link href="/legal/privacy" className="hover:text-foreground">

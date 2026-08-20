@@ -107,7 +107,7 @@ export function RecentOrdersSkeleton({
           {Array.from({ length: 5 }, (_, index) => (
             <li
               key={index}
-              className="border-border flex items-center gap-3 border-t px-4 py-3 sm:px-5"
+              className="border-border/60 flex items-center gap-3 border-t px-4 py-3.5 sm:px-5"
             >
               <Skeleton className="size-10 shrink-0 rounded-full" />
               <div className="flex min-w-0 flex-1 flex-col gap-2">

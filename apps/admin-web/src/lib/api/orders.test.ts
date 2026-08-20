@@ -1,5 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchRecentOrders } from "./orders";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { cookiesMock, jwtVerifyMock } = vi.hoisted(() => ({
+  cookiesMock: vi.fn(),
+  jwtVerifyMock: vi.fn(),
+}));
+vi.mock("next/headers", () => ({ cookies: cookiesMock }));
+vi.mock("jose", () => ({
+  createRemoteJWKSet: vi.fn(() => ({})),
+  jwtVerify: jwtVerifyMock,
+}));
+
+const { fetchRecentOrders } = await import("./orders");
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -8,9 +19,16 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
+beforeEach(() => {
+  // No session cookie by default — matches the pre-Phase-A.32 "no session yet" baseline every
+  // test below except the new session-forwarding case was already written against.
+  cookiesMock.mockResolvedValue({ get: () => undefined });
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.resetAllMocks();
 });
 
 describe("fetchRecentOrders", () => {
@@ -122,5 +140,23 @@ describe("fetchRecentOrders", () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = init.headers as Record<string, string>;
     expect(headers["authorization"]).toBe("Bearer secret-token");
+  });
+
+  it("forwards the logged-in staff member's session token instead of ADMIN_API_TOKEN when both are present", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse(200, { items: [], pageInfo: { hasNextPage: false, endCursor: null } }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("ADMIN_API_TOKEN", "server-to-server-fallback-token");
+    cookiesMock.mockResolvedValue({ get: () => ({ value: "staff-session-jwt" }) });
+    jwtVerifyMock.mockResolvedValue({ payload: { sub: "identity-1", kind: "staff", roles: [] } });
+
+    await fetchRecentOrders(5);
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect(headers["authorization"]).toBe("Bearer staff-session-jwt");
   });
 });

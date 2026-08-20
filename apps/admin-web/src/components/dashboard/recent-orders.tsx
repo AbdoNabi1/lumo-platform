@@ -71,7 +71,7 @@ export function RecentOrders({
           {orders.map((order) => (
             <li
               key={order.id}
-              className="border-border flex items-center gap-3 border-t px-4 py-3 sm:px-5"
+              className="border-border/60 hover:bg-accent/40 duration-(--duration-fast) flex items-center gap-3 border-t px-4 py-3.5 transition-colors ease-out sm:px-5"
             >
               <Avatar>
                 <AvatarFallback>{order.customerInitials}</AvatarFallback>

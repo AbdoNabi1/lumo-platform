@@ -1,15 +1,9 @@
 import { cookies } from "next/headers";
 import { BlocksIcon } from "lucide-react";
 import { Card, CardContent } from "@platform/ui";
-import { AppShell, type CurrentUser } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { DEFAULT_LOCALE, dictionaryFor, isLocale, LOCALE_COOKIE } from "@/lib/i18n";
-
-/** No authenticated session in admin-web yet — see `app/page.tsx`'s identical placeholder. */
-const CURRENT_USER: CurrentUser = {
-  name: "Abdullah Nabil",
-  role: "Owner",
-  initials: "AN",
-};
 
 /**
  * The Integrations screen (Phase A.30). Audited: `docs/growth/03-INTEGRATIONS_HUB_SPEC.md` is a
@@ -22,9 +16,10 @@ export default async function IntegrationsPage() {
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale = isLocale(stored) ? stored : DEFAULT_LOCALE;
   const t = dictionaryFor(locale);
+  const user = await getCurrentUser();
 
   return (
-    <AppShell t={t} locale={locale} activeNavId="integrations" user={CURRENT_USER}>
+    <AppShell t={t} locale={locale} activeNavId="integrations" user={user}>
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
         <header>
           <h1 className="text-4xl font-semibold tracking-tight">{t.integrationsPage.title}</h1>
@@ -34,7 +29,7 @@ export default async function IntegrationsPage() {
         <Card>
           <CardContent className="flex flex-col items-center gap-4 py-16 text-center">
             <span
-              className="bg-secondary text-secondary-foreground flex size-12 items-center justify-center rounded-lg"
+              className="bg-secondary text-secondary-foreground flex size-12 items-center justify-center rounded-2xl"
               aria-hidden="true"
             >
               <BlocksIcon className="size-6" />

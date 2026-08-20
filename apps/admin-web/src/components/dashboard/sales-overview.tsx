@@ -93,6 +93,13 @@ export function SalesOverview({
               role="img"
               aria-label={t.sales.chartLabel}
             >
+              <defs>
+                <linearGradient id="sales-overview-area" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+
               {[0.25, 0.5, 0.75, 1].map((fraction) => (
                 <line
                   key={fraction}
@@ -102,11 +109,12 @@ export function SalesOverview({
                   y2={scaleY(maxRevenue * fraction, maxRevenue)}
                   stroke="var(--border)"
                   strokeWidth={1}
+                  opacity={0.5}
                   vectorEffect="non-scaling-stroke"
                 />
               ))}
 
-              <path d={areaPath} fill="var(--primary-subtle)" opacity={0.7} />
+              <path d={areaPath} fill="url(#sales-overview-area)" />
               <path
                 d={ordersPath}
                 fill="none"
@@ -114,6 +122,7 @@ export function SalesOverview({
                 strokeWidth={2}
                 strokeDasharray="5 4"
                 strokeLinecap="round"
+                strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
               />
               <path

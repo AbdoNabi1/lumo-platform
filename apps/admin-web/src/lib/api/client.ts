@@ -7,12 +7,21 @@
  * `RUNTIME_API_URL`/`TENANT_DEFAULT_ID` reuse the same env vars `apps/storefront/src/lib/
  * runtime-api.ts` already reads for the same runtime process — not new configuration surface.
  *
- * `admin-web` has no session yet, so there is no logged-in staff token to forward.
- * `ADMIN_API_TOKEN` is the server-to-server credential until that lands. Its absence or
- * rejection by the API is a normal, expected outcome here (`"unauthorized"`), not an error to
- * hide — and deliberately NOT a hardcoded dev secret minted on the fly (see `runtime-api.ts`'s
- * own doc comment for why that pattern was removed as a real security finding elsewhere).
+ * Phase A.32: `admin-web` now has a real per-request session (the Hydra-issued JWT in the
+ * `lumo_admin_session` cookie — see `lib/auth/session.ts` and `middleware.ts`), so the logged-in
+ * staff member's own token is forwarded when present. `ADMIN_API_TOKEN` remains the fallback
+ * server-to-server credential for contexts with no session (e.g. build-time rendering) — its
+ * absence or rejection by the API is a normal, expected outcome here (`"unauthorized"`), not an
+ * error to hide.
+ *
+ * Phase A.34 (A.33 P0 #7, P1 #6): `RUNTIME_API_URL`/`TENANT_DEFAULT_ID` now fail closed outside
+ * `APP_ENV=local|development` instead of silently targeting `localhost` (`lib/env.ts`), and every
+ * fetch has a timeout (`lib/fetch-with-timeout.ts`) so a hung Admin API no longer hangs this
+ * Suspense boundary indefinitely.
  */
+import { readSession } from "@/lib/auth/session";
+import { requireProdEnv } from "@/lib/env";
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 
 const DEFAULT_RUNTIME_API_URL = "http://localhost:3080";
 const DEFAULT_TENANT_ID = "tenant-local";
@@ -28,9 +37,10 @@ export async function getAdminApi<T>(
   path: string,
   isValid: (value: unknown) => value is T,
 ): Promise<ApiResult<T>> {
-  const runtimeApiUrl = process.env["RUNTIME_API_URL"] ?? DEFAULT_RUNTIME_API_URL;
-  const tenantId = process.env["TENANT_DEFAULT_ID"] ?? DEFAULT_TENANT_ID;
-  const token = process.env["ADMIN_API_TOKEN"];
+  const runtimeApiUrl = requireProdEnv("RUNTIME_API_URL", DEFAULT_RUNTIME_API_URL);
+  const tenantId = requireProdEnv("TENANT_DEFAULT_ID", DEFAULT_TENANT_ID);
+  const session = await readSession();
+  const token = session?.token ?? process.env["ADMIN_API_TOKEN"];
 
   const headers: Record<string, string> = { "x-tenant-id": tenantId };
   if (token !== undefined && token.length > 0) {
@@ -39,7 +49,7 @@ export async function getAdminApi<T>(
 
   let response: Response;
   try {
-    response = await fetch(`${runtimeApiUrl}${path}`, { headers, cache: "no-store" });
+    response = await fetchWithTimeout(`${runtimeApiUrl}${path}`, { headers, cache: "no-store" });
   } catch (error) {
     return {
       outcome: "error",

@@ -30,10 +30,10 @@ function NavLink({ item, t, locale, active, collapsible }: NavLinkProps) {
         aria-current={active ? "page" : undefined}
         {...(item.external === true ? { target: "_blank", rel: "noreferrer" } : {})}
         className={cn(
-          "group flex items-center gap-3 rounded-md px-3 py-2 font-medium",
-          "duration-(--duration-fast) transition-colors ease-out",
+          "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium",
+          "duration-(--duration-fast) transition-[background-color,color] ease-out",
           active
-            ? "bg-primary-subtle text-primary-subtle-foreground"
+            ? "bg-primary-subtle text-primary-subtle-foreground before:bg-primary before:absolute before:inset-y-1.5 before:start-0 before:w-1 before:rounded-full"
             : "text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
           collapsible && "max-lg:justify-center max-lg:px-2 lg:justify-start",
           focusRingInset,

@@ -3,20 +3,14 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { AlertTriangleIcon, LockIcon, SearchXIcon, UsersIcon } from "lucide-react";
 import { Card, CardContent, Skeleton } from "@platform/ui";
-import { AppShell, type CurrentUser } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 import { CustomersPagination } from "@/components/customers/customers-pagination";
 import { CustomersTable } from "@/components/customers/customers-table";
 import { CustomersToolbar } from "@/components/customers/customers-toolbar";
 import { fetchCustomersPage } from "@/lib/api/customers";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { DEFAULT_LOCALE, dictionaryFor, isLocale, LOCALE_COOKIE } from "@/lib/i18n";
 import type { Dictionary } from "@/messages/en";
-
-/** No authenticated session in admin-web yet — see `app/page.tsx`'s identical placeholder. */
-const CURRENT_USER: CurrentUser = {
-  name: "Abdullah Nabil",
-  role: "Owner",
-  initials: "AN",
-};
 
 const PAGE_SIZE = 20;
 
@@ -34,10 +28,11 @@ export default async function CustomersPage({ searchParams }: CustomersPageProps
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale = isLocale(stored) ? stored : DEFAULT_LOCALE;
   const t = dictionaryFor(locale);
+  const user = await getCurrentUser();
   const params = await searchParams;
 
   return (
-    <AppShell t={t} locale={locale} activeNavId="customers" user={CURRENT_USER}>
+    <AppShell t={t} locale={locale} activeNavId="customers" user={user}>
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
         <header>
           <h1 className="text-4xl font-semibold tracking-tight">{t.customersPage.title}</h1>

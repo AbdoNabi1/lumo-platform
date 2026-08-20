@@ -496,6 +496,17 @@ export const en = {
     body: "The navigation lists the full Lumo operator surface, but only the Dashboard is implemented so far. This destination has no screen behind it yet.",
     backToDashboard: "Back to the dashboard",
   },
+  forbidden: {
+    title: "Access denied",
+    body: "Your account doesn't have permission to view this page. If you believe this is a mistake, ask an administrator to review your role.",
+    backToDashboard: "Back to the dashboard",
+  },
+  errorPage: {
+    title: "Something went wrong",
+    body: "An unexpected error occurred. Try again, or come back to the dashboard.",
+    retry: "Try again",
+    backToDashboard: "Back to the dashboard",
+  },
   footer: {
     navLabel: "Legal and support",
     copyright: "© {year} Lumo. All rights reserved.",

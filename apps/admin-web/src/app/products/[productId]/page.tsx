@@ -4,7 +4,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { AlertTriangleIcon, ArrowLeftIcon, LockIcon, SearchXIcon } from "lucide-react";
 import { Button, Card, CardContent } from "@platform/ui";
-import { AppShell, type CurrentUser } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 import {
   ProductInventoryCard,
   ProductInventoryCardSkeleton,
@@ -14,15 +14,9 @@ import { ProductOrganizationCard } from "@/components/products/product-organizat
 import { ProductStatusBadge } from "@/components/products/product-status-badge";
 import { ProductVariantsCard } from "@/components/products/product-variants-card";
 import { fetchProduct } from "@/lib/api/products";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { formatDateTime } from "@/lib/format";
 import { DEFAULT_LOCALE, dictionaryFor, isLocale, LOCALE_COOKIE } from "@/lib/i18n";
-
-/** No authenticated session in admin-web yet — see `app/page.tsx`'s identical placeholder. */
-const CURRENT_USER: CurrentUser = {
-  name: "Abdullah Nabil",
-  role: "Owner",
-  initials: "AN",
-};
 
 interface ProductDetailPageProps {
   readonly params: Promise<{ readonly productId: string }>;
@@ -38,13 +32,14 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale = isLocale(stored) ? stored : DEFAULT_LOCALE;
   const t = dictionaryFor(locale);
+  const user = await getCurrentUser();
   const { productId } = await params;
 
   const result = await fetchProduct(productId);
 
   if (result.outcome === "unauthorized") {
     return (
-      <AppShell t={t} locale={locale} activeNavId="products" user={CURRENT_USER}>
+      <AppShell t={t} locale={locale} activeNavId="products" user={user}>
         <StatePanel
           icon={<LockIcon aria-hidden="true" className="size-5" />}
           message={t.productDetail.unauthorized}
@@ -55,7 +50,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   }
   if (result.outcome === "not_found") {
     return (
-      <AppShell t={t} locale={locale} activeNavId="products" user={CURRENT_USER}>
+      <AppShell t={t} locale={locale} activeNavId="products" user={user}>
         <StatePanel
           icon={<SearchXIcon aria-hidden="true" className="size-5" />}
           message={t.productDetail.notFound}
@@ -66,7 +61,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   }
   if (result.outcome === "error") {
     return (
-      <AppShell t={t} locale={locale} activeNavId="products" user={CURRENT_USER}>
+      <AppShell t={t} locale={locale} activeNavId="products" user={user}>
         <StatePanel
           icon={<AlertTriangleIcon aria-hidden="true" className="size-5" />}
           message={t.productDetail.error}
@@ -79,7 +74,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   const product = result.product;
 
   return (
-    <AppShell t={t} locale={locale} activeNavId="products" user={CURRENT_USER}>
+    <AppShell t={t} locale={locale} activeNavId="products" user={user}>
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
         <div>
           <Button variant="ghost" size="sm" asChild className="-ms-2 mb-2">

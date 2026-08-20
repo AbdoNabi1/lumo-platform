@@ -4,7 +4,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { AlertTriangleIcon, ArrowLeftIcon, LockIcon, SearchXIcon } from "lucide-react";
 import { Button, Card, CardContent } from "@platform/ui";
-import { AppShell, type CurrentUser } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 import { OrderAddressesCard } from "@/components/orders/order-addresses-card";
 import {
   OrderCustomerCard,
@@ -24,15 +24,9 @@ import {
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { fetchOrder } from "@/lib/api/orders";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { formatDateTime } from "@/lib/format";
 import { DEFAULT_LOCALE, dictionaryFor, isLocale, LOCALE_COOKIE } from "@/lib/i18n";
-
-/** No authenticated session in admin-web yet — see `app/page.tsx`'s identical placeholder. */
-const CURRENT_USER: CurrentUser = {
-  name: "Abdullah Nabil",
-  role: "Owner",
-  initials: "AN",
-};
 
 interface OrderDetailPageProps {
   readonly params: Promise<{ readonly orderId: string }>;
@@ -48,13 +42,14 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale = isLocale(stored) ? stored : DEFAULT_LOCALE;
   const t = dictionaryFor(locale);
+  const user = await getCurrentUser();
   const { orderId } = await params;
 
   const result = await fetchOrder(orderId);
 
   if (result.outcome === "unauthorized") {
     return (
-      <AppShell t={t} locale={locale} activeNavId="orders" user={CURRENT_USER}>
+      <AppShell t={t} locale={locale} activeNavId="orders" user={user}>
         <StatePanel
           icon={<LockIcon aria-hidden="true" className="size-5" />}
           message={t.orderDetail.unauthorized}
@@ -65,7 +60,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   }
   if (result.outcome === "not_found") {
     return (
-      <AppShell t={t} locale={locale} activeNavId="orders" user={CURRENT_USER}>
+      <AppShell t={t} locale={locale} activeNavId="orders" user={user}>
         <StatePanel
           icon={<SearchXIcon aria-hidden="true" className="size-5" />}
           message={t.orderDetail.notFound}
@@ -76,7 +71,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   }
   if (result.outcome === "error") {
     return (
-      <AppShell t={t} locale={locale} activeNavId="orders" user={CURRENT_USER}>
+      <AppShell t={t} locale={locale} activeNavId="orders" user={user}>
         <StatePanel
           icon={<AlertTriangleIcon aria-hidden="true" className="size-5" />}
           message={t.orderDetail.error}
@@ -89,7 +84,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   const order = result.order;
 
   return (
-    <AppShell t={t} locale={locale} activeNavId="orders" user={CURRENT_USER}>
+    <AppShell t={t} locale={locale} activeNavId="orders" user={user}>
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
         <div>
           <Button variant="ghost" size="sm" asChild className="-ms-2 mb-2">

@@ -1,16 +1,10 @@
 import { cookies } from "next/headers";
 import { InfoIcon } from "lucide-react";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@platform/ui";
-import { AppShell, type CurrentUser } from "@/components/app-shell";
+import { AppShell } from "@/components/app-shell";
 import { LocaleSwitch } from "@/components/locale-switch";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { DEFAULT_LOCALE, dictionaryFor, isLocale, LOCALE_COOKIE } from "@/lib/i18n";
-
-/** No authenticated session in admin-web yet — see `app/page.tsx`'s identical placeholder. */
-const CURRENT_USER: CurrentUser = {
-  name: "Abdullah Nabil",
-  role: "Owner",
-  initials: "AN",
-};
 
 /**
  * The Settings screen (Phase A.30). Split by real ownership rather than presented as one flat
@@ -26,9 +20,10 @@ export default async function SettingsPage() {
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale = isLocale(stored) ? stored : DEFAULT_LOCALE;
   const t = dictionaryFor(locale);
+  const user = await getCurrentUser();
 
   return (
-    <AppShell t={t} locale={locale} activeNavId="settings" user={CURRENT_USER}>
+    <AppShell t={t} locale={locale} activeNavId="settings" user={user}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <header>
           <h1 className="text-4xl font-semibold tracking-tight">{t.settingsPage.title}</h1>

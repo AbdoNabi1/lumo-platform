@@ -21,6 +21,18 @@ const ICONS: Readonly<Record<KpiId, LucideIcon>> = {
   conversionRate: UsersIcon,
 };
 
+/** A distinct pastel accent per KPI, plus a soft colour-matched glow — purely visual
+ *  grouping, no change in meaning. */
+const ACCENT: Readonly<Record<KpiId, string>> = {
+  revenue: "bg-info-subtle text-info-foreground shadow-[0_0_20px_-2px_var(--info-subtle)]",
+  orders:
+    "bg-primary-subtle text-primary-subtle-foreground shadow-[0_0_20px_-2px_var(--primary-subtle)]",
+  averageOrderValue:
+    "bg-success-subtle text-success-foreground shadow-[0_0_20px_-2px_var(--success-subtle)]",
+  conversionRate:
+    "bg-warning-subtle text-warning-foreground shadow-[0_0_20px_-2px_var(--warning-subtle)]",
+};
+
 function titleFor(id: KpiId, t: Dictionary): string {
   switch (id) {
     case "revenue":
@@ -72,7 +84,10 @@ export function KpiCard({
       <CardContent className="flex flex-col gap-4 pt-4 sm:pt-5">
         <div className="flex items-center gap-3">
           <span
-            className="bg-primary-subtle text-primary-subtle-foreground flex size-9 shrink-0 items-center justify-center rounded-md"
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-full",
+              ACCENT[kpi.id],
+            )}
             aria-hidden="true"
           >
             <Icon className="size-5" />
