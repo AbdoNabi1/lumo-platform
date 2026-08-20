@@ -25,7 +25,14 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-  schemas  = ["platform", "catalog", "media", "pricing", "inventory", "cart", "checkout", "orders", "payments", "identity", "finance", "fulfillment", "shipping", "returns", "notifications", "promotions", "coupons", "loyalty", "wishlist", "reviews", "search", "recommendations", "reporting", "feature_flags", "experiment", "automation", "content", "localization", "seo", "components", "theme", "experience", "pages", "tenancy", "licensing", "feature_registry", "security", "tracking", "customer_360"]
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Phase A.43 — Supabase pooler prep: DATABASE_URL points at the Transaction Pooler (port 6543,
+  // pgbouncer transaction mode) for runtime queries; directUrl points at Supabase's direct/session
+  // connection (port 5432) and is used exclusively by Prisma's migration/introspection tooling
+  // (`migrate`, `db pull`, `studio`), which need a real session (prepared statements, advisory
+  // locks) that a transaction-mode pooler cannot provide. Locally both env vars can point at the
+  // same docker-compose Postgres. See docs/development/SETUP.md / .env.example.
+  directUrl = env("DIRECT_URL")
+  schemas   = ["platform", "catalog", "media", "pricing", "inventory", "cart", "checkout", "orders", "payments", "identity", "finance", "fulfillment", "shipping", "returns", "notifications", "promotions", "coupons", "loyalty", "wishlist", "reviews", "search", "recommendations", "reporting", "feature_flags", "experiment", "automation", "content", "localization", "seo", "components", "theme", "experience", "pages", "tenancy", "licensing", "feature_registry", "security", "tracking", "customer_360"]
 }
